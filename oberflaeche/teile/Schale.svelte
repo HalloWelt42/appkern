@@ -28,12 +28,14 @@
   // `form`: "leiste" (Vorgabe: Seitenleiste links) oder "kopf" (KINO-2, nach dem Vorbild der Radio-App: Schriftzug in
   // Prägung, Pillen-Navigation im Kopf, `fuss` als Leiste über die ganze Breite, Schriftstufen über `ansicht.schrift`);
   // dazu `schriftzug` (sonst der Name in Großbuchstaben), `unterzeile`, `praegung` und `auftraegeTitel` (etwa Vorgänge).
+  // `kopfNavigation`: "pillen" (Schiene mit Tastenlicht, ragt in den Inhalt) oder "schlicht" (eine Reihe im Kopf, spart
+  // Raum; KINO-29).
   let { bereiche = [], fassung, ruhig, oeffnen, einstellungen = [], ansicht = {}, kopf, kopfMitte, navigation: navZusatz, fuss,
-        auftraegeReiter = true, form = "leiste", schriftzug, unterzeile, praegung, auftraegeTitel }: {
+        auftraegeReiter = true, form = "leiste", schriftzug, unterzeile, praegung, auftraegeTitel, kopfNavigation = "pillen" }: {
     bereiche?: Bereich[]; fassung: string; ruhig?: () => boolean; oeffnen?: (a: Anfrage) => Promise<string> | string;
     einstellungen?: EinstellungsReiter[]; ansicht?: AnzeigeVorgabe; kopf?: Snippet; kopfMitte?: Snippet; navigation?: Snippet;
     fuss?: Snippet; auftraegeReiter?: boolean; form?: "leiste" | "kopf"; schriftzug?: string; unterzeile?: string;
-    praegung?: "silber" | "gold"; auftraegeTitel?: string } = $props();
+    praegung?: "silber" | "gold"; auftraegeTitel?: string; kopfNavigation?: "pillen" | "schlicht" } = $props();
 
   anzeigeStarten(untrack(() => ansicht));     // nur die Vorgabe beim Start; danach gilt die Wahl im Browser
   // Flächenfarbe des Symbols aus der App-Angabe (Kopf, Anmeldung)
@@ -76,7 +78,7 @@
 {:else if geraet.mobil}
   <MobilSchale bereiche={bereiche.filter((b) => b.geraete !== "rechner")} {oeffnen} {einstellungen} {auftraegeReiter} />
 {:else if form === "kopf"}
-  <KopfRechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {fuss} {schriftzug} {unterzeile} {praegung} {auftraegeTitel} />
+  <KopfRechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {fuss} {schriftzug} {unterzeile} {praegung} {auftraegeTitel} {kopfNavigation} />
 {:else}
   <Rechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {kopfMitte} navigation={navZusatz} {fuss} />
 {/if}

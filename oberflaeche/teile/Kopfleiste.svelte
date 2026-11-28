@@ -3,7 +3,9 @@
   // links der Schriftzug der App in Prägung (Silber oder Gold wie BASIC und PRO der Radio-App) mit Unterzeile, mittig die
   // Pillen-Navigation, die in den Inhalt ragt (Bereiche der App, dann die Aufträge der App), jede Taste mit Tastenlicht;
   // rechts Verbindungen, was die App dort zeigt (`rechts`), Darstellung (Thema und Schrift), Protokoll, Einstellungen und
-  // Abmelden. Unter 700 Pixeln stehen in der Navigation nur Symbole, die gewählte mit Namen.
+  // Abmelden. Unter 700 Pixeln stehen in der Navigation nur Symbole, die gewählte mit Namen. `navigation` "schlicht"
+  // (KINO-29): die Bereiche als eine Reihe im Kopf, ohne Schiene und Tastenlicht, die Wahl über Fläche und Schrift;
+  // laufende Aufträge zeigt die Zahl an Aufträge.
   import type { Snippet } from "svelte";
   import { anzeige, anzeigeSetzen, schriftSchritt, SCHRIFTSTUFEN, THEMEN, type Thema } from "../lib/anzeige.svelte";
   import { auftraege } from "../lib/auftraege.svelte";
@@ -14,9 +16,9 @@
   import { gestoert as istGestoert, verbindungen } from "../lib/verbindungen.svelte";
   import { fest } from "../lib/stelle.svelte";
 
-  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", auftraegeTitel = "Aufträge", rechts }: {
+  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", auftraegeTitel = "Aufträge", rechts, navigation = "pillen" }: {
     bereiche: Bereich[]; seite: string; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold";
-    auftraegeTitel?: string; rechts?: Snippet } = $props();
+    auftraegeTitel?: string; rechts?: Snippet; navigation?: "pillen" | "schlicht" } = $props();
 
   const app = $derived(sitzung.app!);
   const konto = $derived(sitzung.konto!);
@@ -40,7 +42,7 @@
 
 <svelte:window onclick={schliessen} />
 
-<header class="ak-kopfleiste" use:fest={"oben"}>
+<header class="ak-kopfleiste" data-navigation={navigation} use:fest={"oben"}>
   <div class="ak-kopf-marke">
     <a class="ak-schriftzug" data-praegung={praegung} href="/" aria-label={app.name}
        onclick={(e) => { e.preventDefault(); gehe(bereiche[0]?.schluessel ?? "auftraege"); }}>{schriftzug ?? app.name.toUpperCase()}</a>
@@ -52,15 +54,15 @@
       {@const l = lichtVon(b)}
       <button class="ak-pille" type="button" aria-current={seite === b.schluessel ? "page" : undefined}
               title={b.hinweis ? `${b.titel}: ${b.hinweis}` : b.titel} onclick={() => gehe(b.schluessel)}>
-        <span class="ak-tastenlicht" data-farbe={l?.farbe ?? ""} class:an={!!l} class:blinkt={l?.blinkt} aria-hidden="true"></span>
+        {#if navigation === "pillen"}<span class="ak-tastenlicht" data-farbe={l?.farbe ?? ""} class:an={!!l} class:blinkt={l?.blinkt} aria-hidden="true"></span>{/if}
         <i class="fa-solid {b.symbol}"></i><span class="ak-pille-text">{b.titel}</span>
         <span class="ak-unsichtbar">(Taste {i + 1})</span>
       </button>
     {/each}
     <button class="ak-pille" type="button" aria-current={seite === "auftraege" ? "page" : undefined}
             title="{auftraegeTitel}: was die App im Hintergrund erledigt{offen ? `, ${offen} offen` : ''}" onclick={() => gehe("auftraege")}>
-      <span class="ak-tastenlicht" data-farbe={auftragsLicht?.farbe ?? ""} class:an={!!auftragsLicht} aria-hidden="true"></span>
-      <i class="fa-solid fa-gears"></i><span class="ak-pille-text">{auftraegeTitel}</span>
+      {#if navigation === "pillen"}<span class="ak-tastenlicht" data-farbe={auftragsLicht?.farbe ?? ""} class:an={!!auftragsLicht} aria-hidden="true"></span>{/if}
+      <i class="fa-solid fa-gears"></i><span class="ak-pille-text">{auftraegeTitel}</span>{#if navigation === "schlicht" && offen}<span class="ak-pille-zahl">{offen}</span>{/if}
     </button>
   </div></nav>
 

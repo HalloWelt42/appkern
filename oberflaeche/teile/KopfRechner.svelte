@@ -17,9 +17,10 @@
   import Kopfleiste from "./Kopfleiste.svelte";
   import Protokoll from "./Protokoll.svelte";
 
-  let { bereiche, oeffnen, einstellungen = [], kopf, fuss, schriftzug, unterzeile, praegung, auftraegeTitel }: {
+  let { bereiche, oeffnen, einstellungen = [], kopf, fuss, schriftzug, unterzeile, praegung, auftraegeTitel, kopfNavigation = "pillen" }: {
     bereiche: Bereich[]; oeffnen?: (a: Anfrage) => Promise<string> | string; einstellungen?: EinstellungsReiter[];
-    kopf?: Snippet; fuss?: Snippet; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold"; auftraegeTitel?: string } = $props();
+    kopf?: Snippet; fuss?: Snippet; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold"; auftraegeTitel?: string;
+    kopfNavigation?: "pillen" | "schlicht" } = $props();
 
   onMount(() => {
     const auftraegeStoppen = verfolgen();
@@ -35,8 +36,8 @@
   const fehlend = $derived(verbindungen.liste.filter(gestoert));
 </script>
 
-<div class="fenster-voll ak-kopfschale">
-  <Kopfleiste {bereiche} {seite} {schriftzug} {unterzeile} {praegung} {auftraegeTitel} rechts={kopf} />
+<div class="fenster-voll ak-kopfschale" data-navigation={kopfNavigation}>
+  <Kopfleiste {bereiche} {seite} {schriftzug} {unterzeile} {praegung} {auftraegeTitel} navigation={kopfNavigation} rechts={kopf} />
   {#if !verbindung.ok}
     <AppWeg />
   {:else if fassung.neu}

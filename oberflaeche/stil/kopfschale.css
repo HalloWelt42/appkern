@@ -57,6 +57,18 @@
 @keyframes ak-tastenlicht-blinken { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .ak-tastenlicht.blinkt { animation: none; } .ak-schriftzug { transition: none; } }
 
+/* Navigation "schlicht" (KINO-29): eine Reihe im Kopf, ohne Schiene, ohne Überstand, ohne Tastenlicht; die Wahl über
+   Fläche und Schrift; der Kopf so niedrig wie seine höchste Zeile */
+.ak-kopfschale[data-navigation="schlicht"] { --ak-ueberstand: 0px; }
+.ak-kopfleiste[data-navigation="schlicht"] { padding-bottom: var(--a2); }
+.ak-kopfleiste[data-navigation="schlicht"] .ak-kopf-marke, .ak-kopfleiste[data-navigation="schlicht"] .ak-kopf-rechts { padding-bottom: 0; }
+.ak-kopfleiste[data-navigation="schlicht"] .ak-pillen { align-self: center; margin-bottom: 0; }
+.ak-kopfleiste[data-navigation="schlicht"] .ak-pillen-schiene { padding: 0; gap: 2px; border-radius: 0; background: none; box-shadow: none; }
+.ak-kopfleiste[data-navigation="schlicht"] .ak-pille { min-block-size: var(--knopf-hoehe); padding: 0 var(--a3); border-radius: var(--r2); color: var(--text-2); }
+.ak-kopfleiste[data-navigation="schlicht"] .ak-pille:hover { color: var(--text); }
+.ak-kopfleiste[data-navigation="schlicht"] .ak-pille[aria-current="page"] { color: var(--akzent); background-color: var(--flaeche-2); background-image: none; box-shadow: none; }
+.ak-pille-zahl { font-family: var(--schrift-zahl); color: var(--akzent); }
+
 /* Störung im Kopf: ein Knopf wie "Darstellung", das Tastenlicht oben mittig innen */
 .ak-kopf-meldung { position: relative; padding-top: 6px; }
 
