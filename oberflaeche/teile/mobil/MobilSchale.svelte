@@ -12,6 +12,7 @@
   import type { Anfrage, Bereich, EinstellungsReiter } from "../../lib/typen";
   import { gestoert, verbindungen, verbindungenVerfolgen } from "../../lib/verbindungen.svelte";
   import Vermisst from "../Vermisst.svelte";
+  import Fassungsmarke from "../Fassungsmarke.svelte";
   import Einstellungen from "../Einstellungen.svelte";
   import Protokoll from "../Protokoll.svelte";
   import MobilAuftraege from "./MobilAuftraege.svelte";
@@ -68,6 +69,7 @@
     <h1>{navigation.titel || titel}</h1>
     {#if navigation.kennzeichen}<span class="pille"><i class="fa-solid {navigation.kennzeichen.symbol}"></i>{navigation.kennzeichen.text}</span>{/if}
     {#if navigation.aktionen}<span class="t-aktionen">{@render navigation.aktionen()}</span>{/if}
+    <Fassungsmarke />
     <Vermisst />
     {#if offen && seite !== "auftraege"}<button class="pille aktiv" style="border:0" onclick={() => gehe("auftraege")}><i class="fa-solid fa-gears"></i>{offen}</button>{/if}
   </div>

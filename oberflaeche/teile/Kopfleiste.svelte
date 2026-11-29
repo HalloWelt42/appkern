@@ -15,6 +15,7 @@
   import type { Bereich, Tastenlicht } from "../lib/typen";
   import { gestoert as istGestoert, verbindungen } from "../lib/verbindungen.svelte";
   import { fest } from "../lib/stelle.svelte";
+  import Fassungsmarke from "./Fassungsmarke.svelte";
 
   let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", auftraegeTitel = "Aufträge", rechts, navigation = "pillen" }: {
     bereiche: Bereich[]; seite: string; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold";
@@ -47,6 +48,7 @@
     <a class="ak-schriftzug" data-praegung={praegung} href="/" aria-label={app.name}
        onclick={(e) => { e.preventDefault(); gehe(bereiche[0]?.schluessel ?? "auftraege"); }}>{schriftzug ?? app.name.toUpperCase()}</a>
     {#if unterzeile}<span class="ak-kopf-unterzeile">{unterzeile}</span>{/if}
+    <Fassungsmarke />
   </div>
 
   <nav class="ak-pillen" aria-label="Bereiche"><div class="ak-pillen-schiene">
