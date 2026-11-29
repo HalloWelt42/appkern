@@ -10,7 +10,9 @@
 .anmeldung .marke .symbol { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--auf-akzent); background: var(--symbol-flaeche); }
 .anmeldung .marke .symbol i { font-size: 16px; }
 .anmeldung .marke .symbol-bild { width: 44px; height: 44px; display: block; }
-.anmeldung .rolle { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: var(--klein); color: var(--text-2); }
+/* die Rolle der App darf umbrechen (KINO-68): mittig und ohne Umbruch schnitt ein langer Satz quer beide Ränder ab */
+.anmeldung .rolle { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: var(--klein); color: var(--text-2);
+  white-space: normal; overflow: visible; text-align: center; }
 .anmeldung .rolle i { color: var(--text-3); }
 .anmeldung label { font-size: var(--klein); color: var(--text-2); display: flex; flex-direction: column; gap: 6px; }
 .anmeldung .eingabe { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border-radius: var(--r2); border: 1px solid var(--rand); background: var(--flaeche); width: 100%; }
