@@ -192,6 +192,14 @@ export async function entfernen(id: string): Promise<void> {
   auftraege.liste = auftraege.liste.filter((a) => a.id !== id);
   auftraege.gesamt = Math.max(0, auftraege.gesamt - 1);
   if (auftraege.gewaehlt === id) auftraege.gewaehlt = auftraege.liste[0]?.id ?? null;
+  zaehlenBald();                                       // die Zahlen in Kopf und Fußleiste ziehen nach
+}
+
+/** Nach dem Aufräumen (KINO-40): Liste und Zahlen neu, die Auswahl fällt weg, wenn ihr Auftrag entfernt ist. */
+export async function nachAufraeumen(signal?: AbortSignal): Promise<void> {
+  await laden(signal);
+  if (auftraege.gewaehlt && !auftraege.liste.some((a) => a.id === auftraege.gewaehlt)) auftraege.gewaehlt = null;
+  zaehlenBald();
 }
 
 // Stand je Phase für die Schrittanzeige.

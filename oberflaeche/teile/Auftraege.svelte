@@ -2,16 +2,19 @@
   // Aufträge: Liste mit Filter und Suche, rechts in der Leiste der gewählte Auftrag.
   import { onDestroy } from "svelte";
   import { seitenFehler, seitenSignal } from "../lib/api.svelte";
-  import { auftraege, entfernen, laden, mehrLaden, phasenStand, type Filter } from "../lib/auftraege.svelte";
+  import { auftraege, entfernen, laden, mehrLaden, nachAufraeumen, phasenStand, type Filter } from "../lib/auftraege.svelte";
   import { beiRueckkehr } from "../lib/erreichbar.svelte";
   import { dauer, wann } from "../lib/format";
   import { adresse, gehe } from "../lib/navigation.svelte";
   import AuftragZeile from "./AuftragZeile.svelte";
+  import Aufraeumen from "./Aufraeumen.svelte";
   import Leiste from "./Leiste.svelte";
 
   // `titel`: wie die App ihre Aufträge nennt (etwa Vorgänge im Kinosaal); sonst Aufträge
   let { mitLeiste = true, titel: seitenTitel = "Aufträge" }: { mitLeiste?: boolean; titel?: string } = $props();
   let fehler = $state("");
+  let aufraeumen = $state(false);
+  let entfernt = $state("");
   let suchTakt: ReturnType<typeof setTimeout> | null = null;
   const signal = seitenSignal();
 
@@ -55,7 +58,16 @@
     </span>
     <span class="suche"><i class="fa-solid fa-magnifying-glass"></i><input name="input" class="eingabe-roh" placeholder="Titel suchen"
           value={auftraege.suche} oninput={(e) => suchen(e.currentTarget.value)} /></span>
+    <button class="knopf still" class:aktiv={aufraeumen} aria-expanded={aufraeumen} title="Beendete Vorgänge entfernen"
+            onclick={() => ((aufraeumen = !aufraeumen), (entfernt = ""))}><i class="fa-solid fa-broom"></i>Aufräumen</button>
+    {#if entfernt}<span class="still" role="status">{entfernt}</span>{/if}
   </div>
+  {#if aufraeumen}
+    <Aufraeumen pfad="/auftraege/aufraeumen" feld="zustand" einheit={["Vorgang", "Vorgänge"]}
+                wahl={[["fertig", "Fertig"], ["fehler", "Fehler"], ["abgebrochen", "Abgebrochen"], ["unterbrochen", "Unterbrochen"]]}
+                onschliessen={() => (aufraeumen = false)}
+                onfertig={(n) => ((aufraeumen = false), (entfernt = `${n.toLocaleString("de-DE")} entfernt`), void nachAufraeumen(signal).catch(() => {}))} />
+  {/if}
   <div class="rollfeld">
     {#if fehler}<div class="fehlertext">{fehler}</div>{/if}
     {#each auftraege.liste as a (a.id)}

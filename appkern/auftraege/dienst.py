@@ -32,7 +32,7 @@ from appkern.datenbank import Datenbank
 from appkern.leitstelle.arbeit import LAUFENDE_ARBEIT
 from appkern.protokoll import Protokoll
 
-from .modelle import OFFEN, WIEDERHOLBAR, Angabe, Auftrag, Herkunft, Phase, Seite, Zahlen, Zustand
+from .modelle import BEENDET, OFFEN, WIEDERHOLBAR, Angabe, Auftrag, Herkunft, Phase, Seite, Zahlen, Zustand
 
 logger = logging.getLogger("appkern.auftraege")
 
@@ -357,11 +357,29 @@ class Auftraege:
         await self.db.ausfuehren("DELETE FROM auftrag WHERE id=?", (auftrag_id,))
 
     async def aufraeumen(self) -> int:
-        """Beendete Aufträge, älter als `aufbewahren_tage`, aus der Liste nehmen."""
-        grenze = (datetime.now(timezone.utc) - timedelta(days=self.aufbewahren_tage)).isoformat()
-        return await self.db.ausfuehren(
-            "DELETE FROM auftrag WHERE zustand NOT IN ('wartet','laeuft') AND beendet_am IS NOT NULL AND beendet_am < ?",
-            (grenze,))
+        """Beendete Aufträge, älter als `aufbewahren_tage`, aus der Liste nehmen (tägliche Pflege)."""
+        return await self.beendete_entfernen(aelter_als_tage=self.aufbewahren_tage)
+
+    @staticmethod
+    def _beendete_bedingung(zustaende: Sequence[Zustand], aelter_als_tage: int | None) -> tuple[str, list[Any]]:
+        gewaehlt = [z for z in (zustaende or BEENDET) if z in BEENDET]   # offene nie
+        sql, werte = f"zustand IN ({','.join('?' * len(gewaehlt))})", list(gewaehlt)
+        if aelter_als_tage is not None:
+            sql += " AND coalesce(beendet_am, erstellt_am) < ?"
+            werte.append((datetime.now(timezone.utc) - timedelta(days=aelter_als_tage)).isoformat())
+        return sql, werte
+
+    async def beendete_zaehlen(self, *, zustaende: Sequence[Zustand] = (), aelter_als_tage: int | None = None) -> int:
+        """Vorschau zum Aufräumen (KINO-40): so viele beendete Aufträge träfe `beendete_entfernen`."""
+        sql, werte = self._beendete_bedingung(zustaende, aelter_als_tage)
+        zeile = await self.db.zeile(f"SELECT count(*) AS n FROM auftrag WHERE {sql}", tuple(werte))
+        return int(zeile["n"]) if zeile else 0
+
+    async def beendete_entfernen(self, *, zustaende: Sequence[Zustand] = (), aelter_als_tage: int | None = None) -> int:
+        """Beendete Aufträge (fertig, Fehler, abgebrochen, unterbrochen oder eine Auswahl davon), wahlweise nur ältere,
+        aus der Liste nehmen; offene bleiben immer. Die Ergebnisse der App bleiben, wo sie sind."""
+        sql, werte = self._beendete_bedingung(zustaende, aelter_als_tage)
+        return await self.db.ausfuehren(f"DELETE FROM auftrag WHERE {sql}", tuple(werte))
 
     async def ereignisse(self, herzschlag_s: float | None = None) -> AsyncIterator[Auftrag | None]:
         """Jeder neue Stand eines Auftrags. Zuerst die offenen, dann alles, was geschieht. Mit `herzschlag_s` kommt

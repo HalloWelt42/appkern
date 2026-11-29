@@ -9,6 +9,8 @@ from fastapi import APIRouter, Query
 from fastapi.params import Depends
 
 from .dienst import Protokoll
+from appkern.auftraege.modelle import Aufraeumen
+
 from .modelle import Seite, Stufe
 
 
@@ -27,6 +29,17 @@ def protokoll_router(protokoll: Protokoll, *, prefix: str = "/api/v1/protokoll",
         return await protokoll.liste(ereignis=ereignis, stufe=stufe, bezug_id=bezug_id, tag=tag, ab=ab, suche=suche,
                                      grenze=grenze, versatz=versatz, ereignisse=ereignisse, stufen=stufen, arten=arten,
                                      ohne=ohne, bis=bis.astimezone(timezone.utc).isoformat() if bis else None)
+
+    # Aufräumen (KINO-40): erst die Vorschau (wie viele), dann ausdrücklich löschen
+    @router.get("/aufraeumen", response_model=Aufraeumen)
+    async def aufraeumen_vorschau(stufen: list[Stufe] = Query(default=[]),
+                                  aelter_als_tage: int | None = Query(None, ge=0, le=36500)) -> Aufraeumen:
+        return Aufraeumen(anzahl=await protokoll.zaehlen(stufen=stufen, aelter_als_tage=aelter_als_tage))
+
+    @router.post("/aufraeumen", response_model=Aufraeumen)
+    async def aufraeumen(stufen: list[Stufe] = Query(default=[]),
+                         aelter_als_tage: int | None = Query(None, ge=0, le=36500)) -> Aufraeumen:
+        return Aufraeumen(anzahl=await protokoll.loeschen(stufen=stufen, aelter_als_tage=aelter_als_tage))
 
     return router
 

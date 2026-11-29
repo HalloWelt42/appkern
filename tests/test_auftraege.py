@@ -476,3 +476,24 @@ async def test_gegenstand_kein_doppel_uebernommen_und_abgeraeumt(db):
         assert (await db.zeile("SELECT gegenstand FROM auftrag WHERE id='x'"))["gegenstand"] == "c.zim"
     finally:
         await dienst.stoppen()
+
+
+async def test_aufraeumen_mit_vorschau_nach_zustand_und_alter(dienst):
+    """KINO-40: erst zählen, dann entfernen; nur beendete, wahlweise nach Zustand und Alter; offene bleiben immer."""
+    ids = [(await dienst.einreihen("zaehlen", {"texte": ["x"]})).id for _ in range(3)]
+    for i in ids:
+        await bis(dienst, i, "fertig")
+    await dienst.db.ausfuehren("UPDATE auftrag SET zustand='fehler' WHERE id=?", (ids[0],))
+    await dienst.db.ausfuehren("UPDATE auftrag SET beendet_am='2020-01-01T00:00:00+00:00' WHERE id=?", (ids[1],))
+    await dienst.db.ausfuehren("UPDATE auftrag SET zustand='wartet', beendet_am=NULL WHERE id=?", (ids[2],))
+    assert await dienst.beendete_zaehlen() == 2
+    assert await dienst.beendete_zaehlen(zustaende=["fehler"]) == 1
+    assert await dienst.beendete_zaehlen(zustaende=["wartet"]) == 0          # offene sind nie wählbar
+    assert await dienst.beendete_zaehlen(aelter_als_tage=30) == 1
+    app = FastAPI()
+    app.include_router(auftrags_router(dienst))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        assert (await c.get("/api/v1/auftraege/aufraeumen", params={"zustand": "fehler"})).json() == {"anzahl": 1}
+        assert (await c.post("/api/v1/auftraege/aufraeumen", params={"zustand": "fehler"})).json() == {"anzahl": 1}
+        assert (await c.post("/api/v1/auftraege/aufraeumen")).json() == {"anzahl": 1}
+    assert [a.id for a in (await dienst.liste()).eintraege] == [ids[2]]

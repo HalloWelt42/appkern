@@ -7,6 +7,7 @@
   import { ereignisName } from "../lib/ereignisse";
   import { isoTag, tagAusText, wann } from "../lib/format";
   import type { ProtokollEintrag, Seite, Stufe } from "../lib/typen";
+  import Aufraeumen from "./Aufraeumen.svelte";
 
   let { kompakt = false }: { kompakt?: boolean } = $props();
   const GROESSE = 100;
@@ -19,6 +20,8 @@
   let versatz = $state(0);
   let seite = $state<Seite<ProtokollEintrag>>({ eintraege: [], gesamt: 0 });
   let fehler = $state("");
+  let aufraeumen = $state(false);
+  let entfernt = $state("");
   let takt: ReturnType<typeof setTimeout> | null = null;
   let breite = $state(0);
   const alsListe = $derived(kompakt || (breite > 0 && breite < 980));
@@ -75,7 +78,16 @@
     {/if}
     <span class="suche"><i class="fa-solid fa-magnifying-glass"></i>
       <input name="suche" class="eingabe-roh" placeholder="Name oder Text" bind:value={suche} oninput={() => neu(true)} /></span>
+    <button class="knopf still" class:aktiv={aufraeumen} aria-expanded={aufraeumen} title="Einträge löschen"
+            onclick={() => ((aufraeumen = !aufraeumen), (entfernt = ""))}><i class="fa-solid fa-broom"></i>Aufräumen</button>
+    {#if entfernt}<span class="still" role="status">{entfernt}</span>{/if}
   </div>
+  {#if aufraeumen}
+    <Aufraeumen pfad="/protokoll/aufraeumen" feld="stufen" einheit={["Eintrag", "Einträge"]}
+                wahl={[["info", "Info"], ["warnung", "Warnung"], ["fehler", "Fehler"]]}
+                onschliessen={() => (aufraeumen = false)}
+                onfertig={(n) => ((aufraeumen = false), (entfernt = `${n.toLocaleString("de-DE")} gelöscht`), neu())} />
+  {/if}
   <div class="rollfeld">
     {#if fehler}<div class="fehlertext">{fehler}</div>{/if}
     {#if alsListe}

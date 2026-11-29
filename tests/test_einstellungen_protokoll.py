@@ -299,3 +299,23 @@ def test_grundeinstellungen_kellerwolke_per_qr():
     from appkern.app.einstellungen import Grundeinstellungen
     extra = {n: (f.json_schema_extra or {}).get("qr") for n, f in Grundeinstellungen.model_fields.items()}
     assert extra["kellerwolke_adresse"] == "kellerwolke" and extra["kellerwolke_schluessel"] == "schluessel"
+
+
+async def test_protokoll_aufraeumen_mit_vorschau(db):
+    """KINO-40: Einträge zählen und löschen, wahlweise nach Stufe und Alter."""
+    from fastapi import FastAPI
+    import httpx
+    from appkern.protokoll.api import protokoll_router
+    p = Protokoll(db)
+    await p.starten()
+    for stufe in ("info", "info", "warnung", "fehler"):
+        await p.eintragen("probe", stufe=stufe)
+    await db.ausfuehren("UPDATE protokoll SET zeit='2020-01-01T00:00:00+00:00' WHERE stufe='warnung'")
+    assert await p.zaehlen() == 4 and await p.zaehlen(stufen=["info"]) == 2 and await p.zaehlen(aelter_als_tage=30) == 1
+    app = FastAPI()
+    app.include_router(protokoll_router(p))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        assert (await c.get("/api/v1/protokoll/aufraeumen", params={"stufen": "info"})).json() == {"anzahl": 2}
+        assert (await c.post("/api/v1/protokoll/aufraeumen", params={"stufen": "info"})).json() == {"anzahl": 2}
+    p.aufbewahren_tage = 30
+    assert await p.aufraeumen() == 1 and await p.zaehlen() == 1

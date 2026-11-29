@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Zustand = Literal["wartet", "laeuft", "fertig", "fehler", "abgebrochen", "unterbrochen"]
 OFFEN: tuple[Zustand, ...] = ("wartet", "laeuft")
+BEENDET: tuple[Zustand, ...] = ("fertig", "fehler", "abgebrochen", "unterbrochen")
 WIEDERHOLBAR: tuple[Zustand, ...] = ("fehler", "abgebrochen", "unterbrochen")
 
 
@@ -75,6 +76,12 @@ class Auftrag(BaseModel):
 class Seite(BaseModel):
     eintraege: list[Auftrag]
     gesamt: int
+
+
+class Aufraeumen(BaseModel):
+    """Vorschau oder Ergebnis des Aufräumens: wie viele Einträge es trifft oder traf."""
+
+    anzahl: int = 0
 
 
 class Zahlen(BaseModel):

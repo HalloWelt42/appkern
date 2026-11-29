@@ -597,6 +597,7 @@ class Geruest(Generic[E]):
         self.einstellungen.regel(self._anmeldung_regel)       # erst nach dem Festhalten: das gilt ohne Rückfrage
         geduld_setzen(self.einstellungen.stand.leitstelle_geduld_min * 60)
         self.anmeldung.ausfall_s = self.einstellungen.stand.anmeldung_ausfall_h * 3600
+        self._aufbewahren(self.einstellungen.stand)
         await zeiten.messen("Zugänge", self._zugaenge_bauen())
         self.einstellungen.bei_aenderung(self._nach_aenderung)
         self._laeuft = True
@@ -663,8 +664,15 @@ class Geruest(Generic[E]):
             geduld_setzen(stand.leitstelle_geduld_min * 60)
         if "anmeldung_ausfall_h" in geaendert:
             self.anmeldung.ausfall_s = stand.anmeldung_ausfall_h * 3600
+        if {"vorgaenge_aufbewahren_tage", "protokoll_aufbewahren_tage"} & geaendert:
+            self._aufbewahren(stand)
         if "anmeldung" in geaendert:
             await self._einrichtungscode_bereitstellen()
+
+    def _aufbewahren(self, stand: E) -> None:
+        """Fristen der täglichen Pflege aus den Einstellungen (KINO-40)."""
+        self.auftraege.aufbewahren_tage = stand.vorgaenge_aufbewahren_tage
+        self.protokoll.aufbewahren_tage = stand.protokoll_aufbewahren_tage
 
     async def _taeglich(self) -> None:
         while True:

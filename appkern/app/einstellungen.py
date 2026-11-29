@@ -17,6 +17,7 @@ from appkern.sicherung import VORGABE
 VERBINDUNGEN = {"gruppe": "Verbindungen"}
 ZUGANG = {"gruppe": "Zugang"}
 SICHERUNG = {"gruppe": "Sicherung"}
+PFLEGE = {"gruppe": "Pflege"}
 
 Anmeldeart = Literal["kellerwolke", "ohne"]
 MIT_KELLERWOLKE: Anmeldeart = "kellerwolke"
@@ -78,6 +79,15 @@ class Grundeinstellungen(BaseModel):
                                                  "Anmeldung weiter, wenn die Kellerwolke gerade nicht erreichbar ist; so "
                                                  "bleibt die App bedienbar, und ihre Adresse lässt sich hier berichtigen. "
                                                  "Neue Anmeldungen brauchen die Kellerwolke immer. 0: keine.")
+    vorgaenge_aufbewahren_tage: int = Field(30, ge=1, le=3650, title="Beendete Vorgänge aufbewahren",
+                                            json_schema_extra={**PFLEGE, "einheit": "Tage"},
+                                            description="So lange bleiben fertige, fehlgeschlagene und abgebrochene "
+                                                        "Vorgänge in der Liste; danach nimmt die tägliche Pflege sie heraus. "
+                                                        "Von Hand geht es jederzeit unter Vorgänge, Aufräumen (KINO-40).")
+    protokoll_aufbewahren_tage: int = Field(90, ge=1, le=3650, title="Protokoll aufbewahren",
+                                            json_schema_extra={**PFLEGE, "einheit": "Tage"},
+                                            description="So lange bleiben Einträge im Protokoll; danach löscht die tägliche "
+                                                        "Pflege sie. Von Hand geht es jederzeit unter Protokoll, Aufräumen.")
     sicherung_abstand_tage: int = Field(VORGABE.abstand_tage, ge=1, le=365, title="Regelmäßige Sicherung",
                                         json_schema_extra={**SICHERUNG, "einheit": "Tage"},
                                         description="So viele Tage nach der jüngsten Sicherung legt die App von selbst "

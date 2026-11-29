@@ -112,8 +112,30 @@ class Protokoll:
                      gesamt=gesamt)
 
     async def aufraeumen(self) -> int:
-        grenze = (datetime.now(timezone.utc) - timedelta(days=self.aufbewahren_tage)).isoformat()
-        return await self.db.ausfuehren("DELETE FROM protokoll WHERE zeit < ?", (grenze,))
+        """Einträge älter als `aufbewahren_tage` löschen (tägliche Pflege)."""
+        return await self.loeschen(aelter_als_tage=self.aufbewahren_tage)
+
+    @staticmethod
+    def _bedingung(stufen: Sequence[Stufe], aelter_als_tage: int | None) -> tuple[str, list[Any]]:
+        teile, werte = ["1=1"], []
+        if stufen:
+            teile.append(f"stufe IN ({','.join('?' * len(stufen))})")
+            werte += list(stufen)
+        if aelter_als_tage is not None:
+            teile.append("zeit < ?")
+            werte.append((datetime.now(timezone.utc) - timedelta(days=aelter_als_tage)).isoformat())
+        return " AND ".join(teile), werte
+
+    async def zaehlen(self, *, stufen: Sequence[Stufe] = (), aelter_als_tage: int | None = None) -> int:
+        """Vorschau zum Aufräumen (KINO-40): so viele Einträge träfe `loeschen`."""
+        sql, werte = self._bedingung(stufen, aelter_als_tage)
+        zeile = await self.db.zeile(f"SELECT count(*) AS n FROM protokoll WHERE {sql}", tuple(werte))
+        return int(zeile["n"]) if zeile else 0
+
+    async def loeschen(self, *, stufen: Sequence[Stufe] = (), aelter_als_tage: int | None = None) -> int:
+        """Einträge löschen, wahlweise nur bestimmter Stufen und nur ältere; ohne Angabe alle."""
+        sql, werte = self._bedingung(stufen, aelter_als_tage)
+        return await self.db.ausfuehren(f"DELETE FROM protokoll WHERE {sql}", tuple(werte))
 
 
 def _like(text: str) -> str:

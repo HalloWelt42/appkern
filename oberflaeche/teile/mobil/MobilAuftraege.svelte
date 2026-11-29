@@ -2,9 +2,10 @@
   // Aufträge am Telefon: Filter oben, Karten untereinander, ohne Leiste.
   import { onDestroy } from "svelte";
   import { seitenSignal } from "../../lib/api.svelte";
-  import { auftraege, laden, mehrLaden, type Filter } from "../../lib/auftraege.svelte";
+  import { auftraege, laden, mehrLaden, nachAufraeumen, type Filter } from "../../lib/auftraege.svelte";
   import { beiRueckkehr } from "../../lib/erreichbar.svelte";
   import AuftragZeile from "../AuftragZeile.svelte";
+  import Aufraeumen from "../Aufraeumen.svelte";
 
   // ob die App antwortet, zeigt die Schale; sobald sie wieder antwortet, lädt die Liste neu
   const signal = seitenSignal();
@@ -16,12 +17,25 @@
     neu();
   }
   const FILTER: [Filter, string][] = [["offen", "Offen"], ["fertig", "Fertig"], ["fehler", "Fehler"], ["alle", "Alle"]];
+  let aufraeumen = $state(false);
+  let entfernt = $state("");
   const zahl = (f: Filter) => (f === "offen" ? auftraege.laufen + auftraege.warten : f === "fehler" ? auftraege.fehler : 0);
 </script>
 
-<div class="segment" style="margin-bottom:10px">
-  {#each FILTER as [f, t] (f)}<button class:aktiv={auftraege.filter === f} onclick={() => filtern(f)}>{t}{zahl(f) ? ` ${zahl(f)}` : ""}</button>{/each}
+<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px">
+  <div class="segment">
+    {#each FILTER as [f, t] (f)}<button class:aktiv={auftraege.filter === f} onclick={() => filtern(f)}>{t}{zahl(f) ? ` ${zahl(f)}` : ""}</button>{/each}
+  </div>
+  <button class="knopf still" class:aktiv={aufraeumen} aria-expanded={aufraeumen} aria-label="Aufräumen" title="Beendete Vorgänge entfernen"
+          onclick={() => ((aufraeumen = !aufraeumen), (entfernt = ""))}><i class="fa-solid fa-broom"></i></button>
+  {#if entfernt}<span class="still" role="status">{entfernt}</span>{/if}
 </div>
+{#if aufraeumen}
+  <Aufraeumen pfad="/auftraege/aufraeumen" feld="zustand" einheit={["Vorgang", "Vorgänge"]}
+              wahl={[["fertig", "Fertig"], ["fehler", "Fehler"], ["abgebrochen", "Abgebrochen"], ["unterbrochen", "Unterbrochen"]]}
+              onschliessen={() => (aufraeumen = false)}
+              onfertig={(n) => ((aufraeumen = false), (entfernt = `${n.toLocaleString("de-DE")} entfernt`), void nachAufraeumen(signal).catch(() => {}))} />
+{/if}
 {#each auftraege.liste as a (a.id)}
   <AuftragZeile auftrag={a} />
 {:else}

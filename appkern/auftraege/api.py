@@ -13,7 +13,7 @@ from fastapi.params import Depends as Abhaengigkeit
 from fastapi.responses import StreamingResponse
 
 from .dienst import Auftraege, FalscherZustand, NichtGefunden, UnbekannteArt
-from .modelle import Auftrag, Seite, Zahlen, Zustand
+from .modelle import Aufraeumen, Auftrag, Seite, Zahlen, Zustand
 
 HERZSCHLAG_S = 15.0
 
@@ -59,6 +59,17 @@ def auftrags_router(auftraege: Auftraege, *, prefix: str = "/api/v1/auftraege",
                     yield f"event: auftrag\ndata: {auftrag.model_dump_json()}\n\n".encode()
 
         return StreamingResponse(strom(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+    # Aufräumen (KINO-40): erst die Vorschau (wie viele), dann ausdrücklich entfernen; offene bleiben immer
+    @router.get("/aufraeumen", response_model=Aufraeumen)
+    async def aufraeumen_vorschau(zustand: list[Zustand] = Query(default=[]),
+                                  aelter_als_tage: int | None = Query(None, ge=0, le=36500)) -> Aufraeumen:
+        return Aufraeumen(anzahl=await auftraege.beendete_zaehlen(zustaende=zustand, aelter_als_tage=aelter_als_tage))
+
+    @router.post("/aufraeumen", response_model=Aufraeumen)
+    async def aufraeumen(zustand: list[Zustand] = Query(default=[]),
+                         aelter_als_tage: int | None = Query(None, ge=0, le=36500)) -> Aufraeumen:
+        return Aufraeumen(anzahl=await auftraege.beendete_entfernen(zustaende=zustand, aelter_als_tage=aelter_als_tage))
 
     @router.get("/{auftrag_id}", response_model=Auftrag)
     async def stand(auftrag_id: str) -> Auftrag:
