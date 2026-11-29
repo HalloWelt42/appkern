@@ -12,6 +12,8 @@ from fastapi.responses import Response, StreamingResponse
 from appkern.anmeldung import Konto
 from appkern.kellerwolke import Kellerwolke, Knoten
 
+from .lesevorrat import VORRAT, Lesevorrat
+
 _BEREICH = re.compile(r"^bytes=(\d*)-(\d*)$")
 
 
@@ -24,8 +26,9 @@ def herunterladen_kopf(dateiname: str) -> dict[str, str]:
     return {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(dateiname)}"}
 
 
-async def inhalt_reichen(kw: Kellerwolke, knoten: Knoten, request: Request) -> Response:
-    """Inhalt einer Datei durchreichen, mit Bereichen (Range) für Spulen im Spieler."""
+async def inhalt_reichen(kw: Kellerwolke, knoten: Knoten, request: Request, *, vorrat: Lesevorrat = VORRAT) -> Response:
+    """Inhalt einer Datei durchreichen, mit Bereichen (Range) für Spulen im Spieler. Kleine Bereiche kommen aus dem
+    Lesevorrat (KINO-55: Safari liest nach dem Springen 64 KB je Abruf), große fließen direkt in einem Abruf."""
     gesamt = knoten.groesse or 0
     typ = knoten.inhaltstyp or "application/octet-stream"
     kopf = {"Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600"}
@@ -41,7 +44,7 @@ async def inhalt_reichen(kw: Kellerwolke, knoten: Knoten, request: Request) -> R
         if start > ende or start >= gesamt:
             return Response(status_code=416, headers={"Content-Range": f"bytes */{gesamt}"})
         kopf.update({"Content-Range": f"bytes {start}-{ende}/{gesamt}", "Content-Length": str(ende - start + 1)})
-        return StreamingResponse(kw.lesen(knoten.id, start=start, ende=ende), status_code=206, media_type=typ,
-                                 headers=kopf)
+        daten = vorrat.lesen(kw, knoten, start, ende) if vorrat.klein(ende - start + 1) else kw.lesen(knoten.id, start=start, ende=ende)
+        return StreamingResponse(daten, status_code=206, media_type=typ, headers=kopf)
     kopf["Content-Length"] = str(gesamt)
     return StreamingResponse(kw.lesen(knoten.id), media_type=typ, headers=kopf)
