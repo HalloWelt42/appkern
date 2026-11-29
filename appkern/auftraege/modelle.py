@@ -61,6 +61,7 @@ class Auftrag(BaseModel):
     phasen: list[Phase] = Field(default_factory=list)
     abbruch_gewuenscht: bool = False
     fortsetzbar: bool = False             # Wiederholen setzt am Zwischenstand an
+    wiederholbar: bool = True             # False: kommt von außen, die Oberfläche bietet kein Wiederholen (KINO-47)
     stapel: str | None = None
     wiederholung_von: str | None = None
     von: str = ""                         # wer oder was ihn angestoßen hat (Konto, App, Zeitplan); leer: unbekannt

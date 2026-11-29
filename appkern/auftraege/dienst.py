@@ -119,6 +119,12 @@ class Art:
     fortsetzbar: bool = False
     nach_neustart: Literal["fortsetzen", "anhalten"] = "anhalten"
     hoechstens: int = 0
+    wiederholbar: bool = True
+    """False für Aufträge, deren Arbeit von außen kommt (etwa ein Werkzeug, das seinen Stand meldet): Wiederholen
+    hätte niemanden, der ihn weiterführt, die Oberfläche zeigt die Taste dann nicht (KINO-47)."""
+    neustart_unschaedlich: bool = False
+    """True, wenn ein Neustart der App einem laufenden Auftrag dieser Art nicht schadet (etwa weil ein Werkzeug außen
+    nach dem Neustart weitermeldet); er zählt dann nicht zu `laufend`, auf das das Ausrollen wartet (KINO-47)."""
     herkunft: Callable[[dict[str, Any]], Herkunft | None] | None = None
     """Woher ein Auftrag dieser Art kommt, aus seiner Eingabe (etwa der Artikel, der übersetzt wird); gilt auch für
     Aufträge, die schon erledigt sind."""
@@ -261,8 +267,13 @@ class Auftraege:
         return dict(eingabe or {})
 
     async def laufend(self) -> int:
-        """Wie viele Aufträge gerade arbeiten (ein Neustart würde sie unterbrechen)."""
-        zeile = await self.db.zeile("SELECT COUNT(*) AS n FROM auftrag WHERE zustand = 'laeuft'")
+        """Wie viele Aufträge gerade arbeiten, die ein Neustart unterbrechen würde (ohne Arten mit
+        `neustart_unschaedlich`)."""
+        ohne = [n for n, a in self.arten.items() if a.neustart_unschaedlich]
+        sql = "SELECT COUNT(*) AS n FROM auftrag WHERE zustand = 'laeuft'"
+        if ohne:
+            sql += f" AND art NOT IN ({','.join('?' * len(ohne))})"
+        zeile = await self.db.zeile(sql, tuple(ohne))
         return int(zeile["n"]) if zeile else 0
 
     async def zahlen(self) -> Zahlen:
@@ -331,6 +342,8 @@ class Auftraege:
         art = self.arten.get(alt["art"])
         if art is None:
             raise UnbekannteArt(f"Unbekannte Art: {alt['art']}")
+        if not art.wiederholbar:
+            raise FalscherZustand(f"Aufträge der Art {art.titel} lassen sich nicht wiederholen; sie kommen von außen")
         neu_id = str(uuid.uuid4())
         zwischen = alt["zwischenstand"] if art.fortsetzbar else "{}"
         eingabe = alt["eingabe"]
@@ -498,7 +511,7 @@ class Auftraege:
             ergebnis=ergebnis, fehler=z["fehler"],
             fortschritt=z["fortschritt"], schritt=z["schritt"], phase=z["phase"],
             phasen=list(art.phasen) if art else [], abbruch_gewuenscht=bool(z["abbruch"]),
-            fortsetzbar=bool(art and art.fortsetzbar), stapel=z["stapel"], wiederholung_von=z["wiederholung_von"],
+            fortsetzbar=bool(art and art.fortsetzbar), wiederholbar=bool(art is None or art.wiederholbar), stapel=z["stapel"], wiederholung_von=z["wiederholung_von"],
             erstellt_am=z["erstellt_am"], begonnen_am=z["begonnen_am"], beendet_am=z["beendet_am"], von=z.get("von") or "",
             zurueckgestellt=zurueck, herkunft=self._herkunft(art, eingabe), uebernommen_von=uebernommen,
             angaben=self._angaben(art, eingabe, ergebnis))

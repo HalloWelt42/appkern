@@ -497,3 +497,31 @@ async def test_aufraeumen_mit_vorschau_nach_zustand_und_alter(dienst):
         assert (await c.post("/api/v1/auftraege/aufraeumen", params={"zustand": "fehler"})).json() == {"anzahl": 1}
         assert (await c.post("/api/v1/auftraege/aufraeumen")).json() == {"anzahl": 1}
     assert [a.id for a in (await dienst.liste()).eintraege] == [ids[2]]
+
+
+async def test_von_aussen_kein_wiederholen_und_neustart_unschaedlich(db):
+    """KINO-47: Eine Art, deren Arbeit von außen kommt, lässt sich nicht wiederholen, und laufend zählt sie nicht."""
+    halt = asyncio.Event()
+
+    async def warten(k: Kontext):
+        while not halt.is_set():
+            await k.pruefen()
+            await asyncio.sleep(0.01)
+
+    d = Auftraege(db, [Art("aussen", "Von außen", warten, wiederholbar=False, neustart_unschaedlich=True),
+                       Art("innen", "Innen", warten)], gleichzeitig=2)
+    await d.starten()
+    try:
+        a = await d.einreihen("aussen", {})
+        b = await d.einreihen("innen", {})
+        await bis(d, a.id, "laeuft")
+        await bis(d, b.id, "laeuft")
+        assert await d.laufend() == 1                           # nur der innere hält das Ausrollen auf
+        assert (await d.holen(a.id)).wiederholbar is False and (await d.holen(b.id)).wiederholbar is True
+        await d.abbrechen(a.id)
+        await bis(d, a.id, "abgebrochen")
+        with pytest.raises(FalscherZustand):
+            await d.wiederholen(a.id)
+    finally:
+        halt.set()
+        await d.stoppen()

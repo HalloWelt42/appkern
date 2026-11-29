@@ -73,7 +73,7 @@
       <button class="knopf still" title="Ein anderer Auftrag arbeitet schon daran; Wiederholen ist nicht nötig"
               onclick={(e) => { e.stopPropagation(); auftraege.gewaehlt = a.uebernommen_von ?? null; leisteOeffnen(); }}>
         <i class="fa-solid fa-arrow-right"></i> Übernommen</button>
-    {:else if a.zustand !== "fertig"}
+    {:else if a.zustand !== "fertig" && a.wiederholbar !== false}
       <button class="knopf" title={a.fortsetzbar ? "Setzt am Zwischenstand an" : "Beginnt von vorn"}
               onclick={(e) => tun(e, () => wiederholen(a.id))}><i class="fa-solid fa-rotate-right"></i> Wiederholen</button>
     {/if}

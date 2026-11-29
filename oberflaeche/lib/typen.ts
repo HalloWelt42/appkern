@@ -69,6 +69,7 @@ export interface Auftrag {
   phasen: Phase[];
   abbruch_gewuenscht: boolean;
   fortsetzbar: boolean;
+  wiederholbar?: boolean;          // false: kommt von außen, kein Wiederholen (KINO-47)
   stapel: string | null;
   wiederholung_von: string | null;
   von: string;                    // wer oder was ihn angestoßen hat (Konto, App, Zeitplan); leer: unbekannt
