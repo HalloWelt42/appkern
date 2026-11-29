@@ -544,6 +544,10 @@ const wischen = async (richtung, breite, hoehe) => {
 
 fs.mkdirSync(ausgabe, { recursive: true });
 await rufe("Page.enable");
+// Gemessen wird die Web-App vom Startbildschirm, wie die sicheren Ränder (geraetSetzen) sie zeigen: dort behält die
+// Startseite viewport-fit=cover; das Vorab-Skript des Rahmens (lib/rahmen-vorab.ts) nimmt es nur in Safari selbst heraus
+// und gälte hier sonst als fehlend (KINO-50)
+await rufe("Page.addScriptToEvaluateOnNewDocument", { source: "Object.defineProperty(navigator, 'standalone', { get: () => true });" });
 await rufe("Runtime.enable");
 await rufe("Page.navigate", { url: `${basis}/` });
 await warte(800);
