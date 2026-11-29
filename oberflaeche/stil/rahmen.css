@@ -40,7 +40,7 @@
 
 [data-rahmen="app"] {
   box-sizing: border-box; display: flex; flex-direction: column; position: fixed; inset: 0;
-  margin: 0; padding: 0; overflow: hidden;
+  margin: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); overflow: hidden;   /* quer: nie unter der Kamera-Insel (KINO-57) */
 }
 [data-rahmen="kopf"] {
   flex: none; box-sizing: border-box; height: calc(var(--rahmen-kopf) + env(safe-area-inset-top));

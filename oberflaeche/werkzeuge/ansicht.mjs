@@ -351,9 +351,11 @@ const RAHMEN = `(() => {
   const weg = (e) => { const t = []; for (let x = e; x && x !== document.body && t.length < 3; x = x.parentElement)
     t.unshift(x.tagName.toLowerCase() + (x.classList.length ? "." + [...x.classList].slice(0, 2).join(".") : "")); return t.join(" > "); };
   const probe = document.createElement("div");
-  probe.style.cssText = "position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)";
+  probe.style.cssText = "position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);"
+    + "padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)";
   document.body.append(probe);
   const oben = px(getComputedStyle(probe).paddingTop);
+  const seitlich = px(getComputedStyle(probe).paddingLeft) + px(getComputedStyle(probe).paddingRight);   // quer: Kamera-Insel
   probe.remove();
   const meta = (n) => document.querySelector('meta[name="' + n + '"]')?.getAttribute("content") ?? null;
   if (!/viewport-fit\\s*=\\s*cover/.test(meta("viewport") ?? "")) b.push("index.html: viewport ohne viewport-fit=cover");
@@ -409,7 +411,7 @@ const RAHMEN = `(() => {
   const inhalt = app.querySelector('[data-rahmen="inhalt"]');
   if (!inhalt) b.push("kein Inhalt mit data-rahmen=inhalt");
   else {
-    const W = innerWidth;
+    const W = innerWidth - seitlich;          // die sicheren Ränder quer zählen nicht als verschenkt (KINO-57)
     let breitest = 0, welches = null;
     for (const e of inhalt.querySelectorAll("*")) {
       const s = getComputedStyle(e);
@@ -428,7 +430,7 @@ const RAHMEN = `(() => {
         links = vr.left + px(vs.borderLeftWidth) + px(vs.paddingLeft);
         rechts = vr.right - px(vs.borderRightWidth) - px(vs.paddingRight);
       }
-      const w = Math.min(rechts, W) - Math.max(links, 0);
+      const w = Math.min(rechts, innerWidth) - Math.max(links, 0);
       if (w > breitest) { breitest = w; welches = e; }
     }
     if (welches && breitest / W < ${NUTZBAR_MIN}) b.push("Inhalt nutzt nur " + Math.round(breitest / W * 100) + " Prozent der Breite (" + Math.round(breitest)
@@ -464,11 +466,16 @@ const TIPPEN = `(() => {
 })()`;
 
 // Telefon wie am iPhone: sichere Ränder und Fingerbedienung; am Rechner beides aus
+// Ein Telefon quer (höchstens 500 Pixel hoch, KINO-57): Finger wie hoch, sichere Ränder links und rechts (Kamera-Insel)
+// und unten (Home-Balken), oben keiner; so bekommt die App quer dieselbe Schale wie am iPhone
+const QUER_RAENDER = { top: 0, bottom: 21, left: 59, right: 59 };
 const geraetSetzen = async (b, h) => {
   const telefon = TELEFONE.find(([tb, th]) => tb === b && th === h);
-  await rufe("Emulation.setSafeAreaInsetsOverride", { insets: { top: telefon?.[2] ?? 0, bottom: telefon?.[3] ?? 0, left: 0, right: 0 } });
-  await rufe("Emulation.setTouchEmulationEnabled", { enabled: !!telefon, maxTouchPoints: telefon ? 5 : 1 });
-  return !!telefon;
+  const quer = !telefon && h <= 500 && b > h;
+  const raender = quer ? QUER_RAENDER : { top: telefon?.[2] ?? 0, bottom: telefon?.[3] ?? 0, left: 0, right: 0 };
+  await rufe("Emulation.setSafeAreaInsetsOverride", { insets: raender });
+  await rufe("Emulation.setTouchEmulationEnabled", { enabled: !!telefon || quer, maxTouchPoints: telefon || quer ? 5 : 1 });
+  return !!telefon || quer;
 };
 
 // Den befundfreien Rahmenlauf für den Stand von frontend/ festhalten (nur ohne ungesicherte Änderungen dort)
