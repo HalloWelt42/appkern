@@ -2,7 +2,10 @@
    Vorbild ist die Codeschmiede, die als Web-App vom Home-Bildschirm Kopf und Fußleiste richtig zeigt:
    - die Seite selbst rollt nie (html und body fest, overflow hidden), nur Rollfelder im Inhalt; sonst schiebt iOS nach der
      Tastatur oder beim Federn die ganze App samt Kopf unter die Statusleiste;
-   - die App ist genau so hoch wie der Schirm (100dvh, 100vh für alte Browser);
+   - die App liegt fest über dem ganzen Schirm (position: fixed, inset 0) statt im Fluss der Seite: so hat die Seite
+     nichts, was sie rollen könnte. Mit 100dvh im Fluss war die App beim Drehen kurz höher als der Schirm (die Höhe kommt
+     in Safari verspätet nach), iOS rollte die feste Seite mit, und nach dem Zurückdrehen stand alles verschoben, Tippen
+     traf daneben (KINO-50);
    - der Kopf beginnt ganz oben, seine Fläche liegt unter der Statusleiste, sein Inhalt erst unter dem sicheren Rand
      (env(safe-area-inset-top), ohne Zusatzluft und ohne eigene Regel für die Web-App-Ansicht);
    - die Fußleiste steht ganz unten, ohne Abstand über dem Home-Balken (nie safe-area-inset-bottom);
@@ -36,7 +39,7 @@
 :root:has([data-rahmen="app"]), :root:has([data-rahmen="app"]) body { height: 100%; margin: 0; overflow: hidden; }
 
 [data-rahmen="app"] {
-  box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100vh; height: 100dvh;
+  box-sizing: border-box; display: flex; flex-direction: column; position: fixed; inset: 0;
   margin: 0; padding: 0; overflow: hidden;
 }
 [data-rahmen="kopf"] {
