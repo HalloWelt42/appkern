@@ -30,11 +30,12 @@
   // dazu `schriftzug` (sonst der Name in Großbuchstaben), `unterzeile`, `praegung` und `auftraegeTitel` (etwa Vorgänge).
   // `kopfNavigation`: "pillen" (Schiene mit Tastenlicht, ragt in den Inhalt) oder "schlicht" (eine Reihe im Kopf, spart
   // Raum; KINO-29).
+  // `reiterNamen`: false zeigt die Reiter unten am Telefon nur mit Symbolen (HELF-313); Vorgabe mit Namen.
   let { bereiche = [], fassung, ruhig, oeffnen, einstellungen = [], ansicht = {}, kopf, kopfMitte, navigation: navZusatz, fuss,
-        auftraegeReiter = true, form = "leiste", schriftzug, unterzeile, praegung, auftraegeTitel, kopfNavigation = "pillen" }: {
+        auftraegeReiter = true, reiterNamen = true, form = "leiste", schriftzug, unterzeile, praegung, auftraegeTitel, kopfNavigation = "pillen" }: {
     bereiche?: Bereich[]; fassung: string; ruhig?: () => boolean; oeffnen?: (a: Anfrage) => Promise<string> | string;
     einstellungen?: EinstellungsReiter[]; ansicht?: AnzeigeVorgabe; kopf?: Snippet; kopfMitte?: Snippet; navigation?: Snippet;
-    fuss?: Snippet; auftraegeReiter?: boolean; form?: "leiste" | "kopf"; schriftzug?: string; unterzeile?: string;
+    fuss?: Snippet; auftraegeReiter?: boolean; reiterNamen?: boolean; form?: "leiste" | "kopf"; schriftzug?: string; unterzeile?: string;
     praegung?: "silber" | "gold"; auftraegeTitel?: string; kopfNavigation?: "pillen" | "schlicht" } = $props();
 
   anzeigeStarten(untrack(() => ansicht));     // nur die Vorgabe beim Start; danach gilt die Wahl im Browser
@@ -76,7 +77,7 @@
 {:else if !sitzung.angemeldet}
   <Anmeldung />
 {:else if geraet.mobil}
-  <MobilSchale bereiche={bereiche.filter((b) => b.geraete !== "rechner")} {oeffnen} {einstellungen} {auftraegeReiter} />
+  <MobilSchale bereiche={bereiche.filter((b) => b.geraete !== "rechner")} {oeffnen} {einstellungen} {auftraegeReiter} {reiterNamen} />
 {:else if form === "kopf"}
   <KopfRechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {fuss} {schriftzug} {unterzeile} {praegung} {auftraegeTitel} {kopfNavigation} />
 {:else}

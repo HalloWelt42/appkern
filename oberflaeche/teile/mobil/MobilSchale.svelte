@@ -18,9 +18,10 @@
   import MobilAuftraege from "./MobilAuftraege.svelte";
   import MobilMehr from "./MobilMehr.svelte";
 
-  let { bereiche, oeffnen, einstellungen = [], auftraegeReiter = true }: {
+  // `reiterNamen` false: die Reiter unten nur mit Symbolen, der Name bleibt für Vorleser und als Tooltip (HELF-313)
+  let { bereiche, oeffnen, einstellungen = [], auftraegeReiter = true, reiterNamen = true }: {
     bereiche: Bereich[]; oeffnen?: (a: Anfrage) => Promise<string> | string; einstellungen?: EinstellungsReiter[];
-    auftraegeReiter?: boolean } = $props();
+    auftraegeReiter?: boolean; reiterNamen?: boolean } = $props();
 
   onMount(() => {
     const a = verfolgen();
@@ -99,12 +100,12 @@
       <MobilAuftraege />
     {/if}
   </div>
-  <nav class="t-reiter" data-rahmen="fuss" use:fest={"unten"}>
+  <nav class="t-reiter" class:nur-symbole={!reiterNamen} data-rahmen="fuss" use:fest={"unten"}>
     {#each reiter as b (b.schluessel)}
-      <button class:aktiv={seite === b.schluessel} onclick={() => gehe(b.schluessel)}><i class="fa-solid {b.symbol}"></i><span class="t-reiter-name">{b.kurz ?? b.titel}</span></button>
+      <button class:aktiv={seite === b.schluessel} aria-label={b.kurz ?? b.titel} title={b.kurz ?? b.titel} onclick={() => gehe(b.schluessel)}><i class="fa-solid {b.symbol}"></i><span class="t-reiter-name">{b.kurz ?? b.titel}</span></button>
     {/each}
-    {#if auftraegeReiter}<button class:aktiv={seite === "auftraege"} onclick={() => gehe("auftraege")}><i class="fa-solid fa-list-check"></i><span class="t-reiter-name">Aufträge</span></button>{/if}
-    <button class:aktiv={seite === "mehr" || unterMehr} aria-expanded={seite === "mehr"} title={seite === "mehr" ? "Menü schließen" : "Mehr"}
+    {#if auftraegeReiter}<button class:aktiv={seite === "auftraege"} aria-label="Aufträge" title="Aufträge" onclick={() => gehe("auftraege")}><i class="fa-solid fa-list-check"></i><span class="t-reiter-name">Aufträge</span></button>{/if}
+    <button class:aktiv={seite === "mehr" || unterMehr} aria-expanded={seite === "mehr"} aria-label={seite === "mehr" ? "Menü schließen" : "Mehr"} title={seite === "mehr" ? "Menü schließen" : "Mehr"}
             onclick={mehrTippen}><i class="fa-solid {seite === 'mehr' ? 'fa-xmark' : 'fa-ellipsis'}"></i><span class="t-reiter-name">Mehr</span></button>
   </nav>
 </div>

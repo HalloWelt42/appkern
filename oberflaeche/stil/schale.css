@@ -234,6 +234,7 @@ a.herkunft i { font-size: var(--marke); }
 .mobil .t-reiter button i { font-size: 21px; }
 /* viele Reiter: der Name kürzt sich mit Auslassung, statt in den Nachbarn zu laufen */
 .mobil .t-reiter-name { max-width: 100%; padding-inline: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobil .t-reiter.nur-symbole .t-reiter-name { display: none; }      /* HELF-313: Name nur noch für Vorleser und Tooltip */
 .mobil .t-reiter button.aktiv { color: var(--akzent); font-weight: 600; }
 .mobil .t-gruppe { font-size: var(--marke); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); padding: 16px 4px 6px; }
 .mobil .t-liste { background: var(--flaeche); border-radius: var(--r3); overflow: hidden; }

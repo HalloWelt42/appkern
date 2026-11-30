@@ -91,13 +91,14 @@
 :root[data-vorlage="hifi"] :is(.knopf, .auswahl-knopf, .rund):active:not(:disabled) { transform: translateY(1px); box-shadow: var(--hifi-mulde); background-image: none; }
 /* gesperrt: versenkt und matt statt erhaben (wie die gesperrten Taster) */
 :root[data-vorlage="hifi"] :is(.knopf, .auswahl-knopf, .rund):is(:disabled, .gesperrt) { background-image: none; box-shadow: var(--hifi-mulde); color: var(--ak-gesperrt-tinte); }
-:root[data-vorlage="hifi"] .knopf:is(.primaer, .haupt):not(:disabled, .gesperrt) { background-color: var(--akzent-flaeche);
+/* die Schrift auf der Akzentfläche gehört dazu (KINO-70: hell auf Orange gab Kontrast 1,82) */
+:root[data-vorlage="hifi"] .knopf:is(.primaer, .haupt):not(:disabled, .gesperrt) { background-color: var(--akzent-flaeche); color: var(--auf-akzent);
   box-shadow: var(--hifi-lichtkante-primaer), 0 1px 2px rgb(0 0 0 / calc(.35 * var(--hifi-tiefe))),
               0 0 calc(18px * var(--ak-leuchten)) color-mix(in srgb, var(--akzent-flaeche) 38%, transparent); }
 :root[data-vorlage="hifi"] .knopf:is(.primaer, .haupt):hover:not(:disabled) { background-color: var(--hifi-primaer-hover); }
 :root[data-vorlage="hifi"] .knopf.gefahr { color: var(--gefahr); }
 :root[data-vorlage="hifi"] .knopf:is(.still, .ohne) { background: transparent; box-shadow: none; }
-:root[data-vorlage="hifi"] .knopf.gefahr-voll { background-color: var(--gefahr-flaeche); }
+:root[data-vorlage="hifi"] .knopf.gefahr-voll { background-color: var(--gefahr-flaeche); color: var(--auf-farbe); }
 /* Fokus der Tastatur an Tasten: schmaler neutraler Rahmen wie an den Instrumenten, kein Akzentlicht */
 :root[data-vorlage="hifi"] :is(.knopf, .auswahl-knopf, .rund, .segment button, .reiterleiste button, .chip.wahl):focus-visible { outline: 1px solid var(--ak-fokus-rand); outline-offset: 3px; }
 
