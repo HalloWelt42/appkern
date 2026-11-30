@@ -715,3 +715,11 @@ def test_marken_binden_die_des_editors_ein(tmp_path):
     ed = next(x for x in m.alle() if x.name == "--ed-grund")
     assert (ed.gruppe, ed.werte) == ("Editor", {"hell": "#ffffff", "dunkel": "#2b2b2b"})
     assert not marken.gehoert_zum_stil(tmp_path / "oberflaeche/stil/editor-marken.css", tmp_path)
+
+
+def test_umgebung_aus_dem_verbund_lesen(tmp_path):
+    """KINO-56: Werte des Verbunds (Ausgabe von handbuch ziel <app> --env) für die .env; Kommentare und Leerzeilen zählen nicht."""
+    from appkern.werkzeuge.ausrollen import umgebung_lesen
+    datei = tmp_path / "umgebung"
+    datei.write_text("# Werte für die .env auf dem Gerät\nKINOSAAL_WANDELDIENST=https://kinosaal-wandeln.mac128.lan\n\nKAPUTT ZEILE\nA_B=x=y\n")
+    assert umgebung_lesen(datei) == {"KINOSAAL_WANDELDIENST": "https://kinosaal-wandeln.mac128.lan", "A_B": "x=y"}

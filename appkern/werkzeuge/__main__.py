@@ -11,7 +11,7 @@
                                                      Handbuch aus Marken und Katalog neu schreiben oder prüfen
     python -m appkern.werkzeuge fassung [patch|minor|major|id]
     python -m appkern.werkzeuge appkern              Appkern in Oberfläche und Backend auf den neuesten Commit heben
-    python -m appkern.werkzeuge ausrollen [--ziel DATEI] [--ergaenzung DATEI] [--auslaufen] [--zugaenge-erneuern]  auf den Pi nach deploy/ausrollen.toml (oder DATEI)
+    python -m appkern.werkzeuge ausrollen [--ziel DATEI] [--ergaenzung DATEI] [--umgebung DATEI] [--auslaufen] [--zugaenge-erneuern]  auf den Pi nach deploy/ausrollen.toml (oder DATEI)
 """
 
 import argparse
@@ -151,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
                      help="Angaben des Ziels, relativ zum Ordner der App (Vorgabe deploy/ausrollen.toml)")
     aus.add_argument("--ergaenzung", type=Path, metavar="DATEI",
                      help="private Angaben des Hauses (TOML: rechner, wurzel, adresse, namen, leitstelle); füllt, was das Ziel nicht nennt")
+    aus.add_argument("--umgebung", type=Path, metavar="DATEI",
+                     help="Werte des Verbunds für die .env auf dem Gerät (SCHLUESSEL=WERT, etwa aus handbuch ziel <app> --env)")
     a = teiler.parse_args(argv)
     wurzel = _wurzel()
 
@@ -158,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
         print(hochzaehlen(wurzel / "version.json", a.art))
         return 0
     if a.befehl == "ausrollen":
-        return ausrollen(wurzel, a.sofort, a.ziel, a.auslaufen, a.ergaenzung, a.zugaenge_erneuern)
+        return ausrollen(wurzel, a.sofort, a.ziel, a.auslaufen, a.ergaenzung, a.zugaenge_erneuern, a.umgebung)
     if a.befehl == "gestaltung":
         if not gestaltung.ist_quelle(wurzel):
             print("Abbruch: die Gestaltung entsteht nur im Appkern (Marken und Katalog fehlen hier)", file=sys.stderr)

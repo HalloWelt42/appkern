@@ -697,8 +697,34 @@ def aufgeraeumt(abbilder: str, baucache: str, grenze_gb: int) -> str:
             f"Baucache {frei_baucache.group(1) if frei_baucache else '0B'} freigegeben (Grenze {grenze_gb} GB)")
 
 
+def umgebung_lesen(datei: Path) -> dict[str, str]:
+    """Zeilen SCHLUESSEL=WERT (Ausgabe von `handbuch ziel <app> --env`); Leerzeilen und Kommentare zählen nicht."""
+    werte: dict[str, str] = {}
+    for zeile in datei.read_text(encoding="utf-8").splitlines():
+        zeile = zeile.strip()
+        if zeile and not zeile.startswith("#") and "=" in zeile:
+            k, w = zeile.split("=", 1)
+            if k.strip().replace("_", "").isalnum():
+                werte[k.strip()] = w.strip()
+    return werte
+
+
+def umgebung_uebernehmen(z: Ziel, datei: Path | None) -> None:
+    """Die Werte des Verbunds für die App (Adressen anderer Dienste unter ihrem Namen im Heimnetz, KINO-56) in die
+    .env auf dem Gerät; andere Zeilen bleiben. Ohne Datei nichts."""
+    if datei is None:
+        return
+    werte = umgebung_lesen(datei)
+    _schritt("Umgebung aus dem Verbund")
+    if not werte:
+        print("keine Werte")
+        return
+    _umgebung_setzen(z, werte)
+    print(", ".join(sorted(werte)))
+
+
 def ausrollen(wurzel: Path, sofort: bool = False, datei: Path = ZIEL_DATEI, auslaufen_lassen: bool = False,
-              ergaenzung: Path | None = None, zugaenge_erneuern: bool = False) -> int:
+              ergaenzung: Path | None = None, zugaenge_erneuern: bool = False, umgebung: Path | None = None) -> int:
     try:
         z = laden(wurzel, datei, ergaenzung)
     except (OSError, ValueError) as f:
@@ -716,6 +742,7 @@ def ausrollen(wurzel: Path, sofort: bool = False, datei: Path = ZIEL_DATEI, ausl
             ruhe_abwarten(z, sofort)
         sichern(z)
         zugaenge_besorgen(z, zugaenge_erneuern)
+        umgebung_uebernehmen(z, umgebung)
         starten(z)
         pruefen(z, wurzel)
         fortsetzen(z, wurzel)
