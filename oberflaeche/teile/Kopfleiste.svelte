@@ -10,7 +10,7 @@
   import { anzeige, anzeigeSetzen, schriftSchritt, SCHRIFTSTUFEN, THEMEN, type Thema } from "../lib/anzeige.svelte";
   import { auftraege } from "../lib/auftraege.svelte";
   import { pruefen, verbindung } from "../lib/erreichbar.svelte";
-  import { gehe } from "../lib/navigation.svelte";
+  import { gehe, umschalten } from "../lib/navigation.svelte";
   import { abmelden, ohneAnmeldung, sitzung } from "../lib/sitzung.svelte";
   import type { Bereich, Tastenlicht } from "../lib/typen";
   import { gestoert as istGestoert, verbindungen } from "../lib/verbindungen.svelte";
@@ -104,9 +104,9 @@
         </div>
       {/if}
     </div>
-    <button class="rund" type="button" class:aktiv={seite === "protokoll"} title="Protokoll: was in der App geschah" aria-label="Protokoll" onclick={() => gehe("protokoll")}>
+    <button class="rund" type="button" class:aktiv={seite === "protokoll"} title="Protokoll: was in der App geschah" aria-label="Protokoll" onclick={() => umschalten("protokoll")}>
       <i class="fa-solid fa-clock-rotate-left"></i></button>
-    <button class="rund" type="button" class:aktiv={seite === "einstellungen"} title="Einstellungen: Verbindungen, Zugang, Sicherung, Verhalten" aria-label="Einstellungen" onclick={() => gehe("einstellungen")}>
+    <button class="rund" type="button" class:aktiv={seite === "einstellungen"} title="Einstellungen: Verbindungen, Zugang, Sicherung, Verhalten" aria-label="Einstellungen" onclick={() => umschalten("einstellungen")}>
       <i class="fa-solid fa-sliders"></i></button>
     {#if !ohneAnmeldung()}
       <button class="rund" type="button" title="{konto.name}: {konto.geraet ? 'Gerät trennen' : 'Abmelden'}" aria-label={konto.geraet ? "Gerät trennen" : "Abmelden"} onclick={abmelden}>

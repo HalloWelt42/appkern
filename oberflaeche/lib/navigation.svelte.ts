@@ -26,8 +26,14 @@ function zerlegen(pfad: string): string[] {
     });
 }
 
+// je Seite, woher man zuletzt kam (KINO-78): ein zweiter Klick auf die Taste einer Seite führt dorthin zurück
+const vorher: Record<string, string> = {};
+let letzte = "";
+
 function lesen(): void {
   const [seite = "", ...teile] = zerlegen(location.pathname);
+  if (seite !== navigation.seite && letzte) vorher[seite] = letzte;
+  letzte = location.pathname.slice(1) + location.search;
   if (seite !== navigation.seite || teile.join("/") !== navigation.teile.join("/")) {
     navigation.titel = "";
     navigation.kennzeichen = null;
@@ -69,4 +75,10 @@ export function gehe(ziel: string, ersetzen = false): void {
   }
   lesen();
   if (!ersetzen) vielleichtNeuLaden("seitenwechsel");
+}
+
+/** Die Taste einer Seite (Einstellungen, Protokoll): zur Seite gehen, oder ist man schon dort, zurück, woher man kam. */
+export function umschalten(ziel: string): void {
+  if (navigation.seite === ziel) gehe(vorher[ziel] ?? "");
+  else gehe(ziel);
 }

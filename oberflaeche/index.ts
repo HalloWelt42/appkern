@@ -39,7 +39,7 @@ export { geraet } from "./lib/geraet.svelte";
 export { Uebergabe, type GeraetInfo, type Geraeteart, type UebergabeWeg } from "./lib/uebergabe.svelte";
 export { sitzung } from "./lib/sitzung.svelte";
 export { fassung, ruhig } from "./lib/fassung.svelte";
-export { adresse, gehe, navigation } from "./lib/navigation.svelte";
+export { adresse, gehe, navigation, umschalten } from "./lib/navigation.svelte";
 export { wann, seit, dauer } from "./lib/format";
 // Kopieren mit Ersatzweg über ein Textfeld (http im Heimnetz); gibt zurück, ob es geklappt hat
 export { kopieren, markieren as inhaltAuswaehlen } from "./lib/zwischenablage";
