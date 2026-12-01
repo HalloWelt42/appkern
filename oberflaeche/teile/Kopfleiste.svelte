@@ -17,9 +17,10 @@
   import { fest } from "../lib/stelle.svelte";
   import Fassungsmarke from "./Fassungsmarke.svelte";
 
-  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", auftraegeTitel = "Aufträge", rechts, navigation = "pillen" }: {
+  // `auftraegeReiter` false (KINO-125): keine eigene Taste für die Aufträge im Kopf; die App führt anders dorthin
+  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", auftraegeTitel = "Aufträge", rechts, navigation = "pillen", auftraegeReiter = true }: {
     bereiche: Bereich[]; seite: string; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold";
-    auftraegeTitel?: string; rechts?: Snippet; navigation?: "pillen" | "schlicht" } = $props();
+    auftraegeTitel?: string; rechts?: Snippet; navigation?: "pillen" | "schlicht"; auftraegeReiter?: boolean } = $props();
 
   const app = $derived(sitzung.app!);
   const konto = $derived(sitzung.konto!);
@@ -61,11 +62,13 @@
         <span class="ak-unsichtbar">(Taste {i + 1})</span>
       </button>
     {/each}
-    <button class="ak-pille" type="button" aria-current={seite === "auftraege" ? "page" : undefined}
-            title="{auftraegeTitel}: was die App im Hintergrund erledigt{offen ? `, ${offen} offen` : ''}" onclick={() => gehe("auftraege")}>
-      {#if navigation === "pillen"}<span class="ak-tastenlicht" data-farbe={auftragsLicht?.farbe ?? ""} class:an={!!auftragsLicht} aria-hidden="true"></span>{/if}
-      <i class="fa-solid fa-gears"></i><span class="ak-pille-text">{auftraegeTitel}</span>{#if navigation === "schlicht" && offen}<span class="ak-pille-zahl">{offen}</span>{/if}
-    </button>
+    {#if auftraegeReiter}
+      <button class="ak-pille" type="button" aria-current={seite === "auftraege" ? "page" : undefined}
+              title="{auftraegeTitel}: was die App im Hintergrund erledigt{offen ? `, ${offen} offen` : ''}" onclick={() => gehe("auftraege")}>
+        {#if navigation === "pillen"}<span class="ak-tastenlicht" data-farbe={auftragsLicht?.farbe ?? ""} class:an={!!auftragsLicht} aria-hidden="true"></span>{/if}
+        <i class="fa-solid fa-gears"></i><span class="ak-pille-text">{auftraegeTitel}</span>{#if navigation === "schlicht" && offen}<span class="ak-pille-zahl">{offen}</span>{/if}
+      </button>
+    {/if}
   </div></nav>
 
   <div class="ak-kopf-rechts">

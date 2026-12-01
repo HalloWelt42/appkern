@@ -23,7 +23,8 @@
   // `einstellungen`: eigene Reiter der App in den Einstellungen (neben den erzeugten Gruppen).
   // `ansicht`: das Thema, bis der Mensch in diesem Browser wählt. `kopf`, `kopfMitte`, `navigation`, `fuss`: eigene
   // Teile der App in Kopf (rechts und Mitte, etwa eine Suche), Seitenleiste (unter den Bereichen) und Fußleiste am Rechner.
-  // `auftraegeReiter`: Aufträge als eigener Reiter unten am Telefon (Vorgabe); sonst stehen sie unter Mehr, die Zahl
+  // `auftraegeReiter`: Aufträge als eigener Reiter unten am Telefon und als Taste im Kopf (Form "kopf"; Vorgabe); sonst
+  // stehen sie am Telefon unter Mehr, im Kopf fehlt die Taste (KINO-125), die Zahl
   // laufender Aufträge oben rechts bleibt (für Apps, deren Reiter wichtigeres tragen, WIKI-74).
   // `form`: "leiste" (Vorgabe: Seitenleiste links) oder "kopf" (KINO-2, nach dem Vorbild der Radio-App: Schriftzug in
   // Prägung, Pillen-Navigation im Kopf, `fuss` als Leiste über die ganze Breite, Schriftstufen über `ansicht.schrift`);
@@ -79,7 +80,7 @@
 {:else if geraet.mobil}
   <MobilSchale bereiche={bereiche.filter((b) => b.geraete !== "rechner")} {oeffnen} {einstellungen} {auftraegeReiter} {reiterNamen} />
 {:else if form === "kopf"}
-  <KopfRechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {fuss} {schriftzug} {unterzeile} {praegung} {auftraegeTitel} {kopfNavigation} />
+  <KopfRechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {fuss} {schriftzug} {unterzeile} {praegung} {auftraegeTitel} {kopfNavigation} {auftraegeReiter} />
 {:else}
   <Rechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {kopfMitte} navigation={navZusatz} {fuss} />
 {/if}
