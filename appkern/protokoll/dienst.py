@@ -36,6 +36,8 @@ SCHEMA = [
     CREATE INDEX protokoll_zeit_idx ON protokoll (zeit);
     CREATE INDEX protokoll_bezug_idx ON protokoll (bezug_id);
     """,
+    # quittiert (KINO-121): gesehen und erledigt; der Eintrag bleibt im Verlauf, zählt aber nicht mehr als offen
+    "ALTER TABLE protokoll ADD COLUMN quittiert_am TEXT",
 ]
 
 
@@ -110,6 +112,20 @@ class Protokoll:
                                       [*werte, max(1, min(grenze, 500)), max(0, versatz)])
         return Seite(eintraege=[Eintrag(**{**z, "daten": json.loads(z["daten"]) if z["daten"] else None}) for z in zeilen],
                      gesamt=gesamt)
+
+    async def quittieren(self, eintrag_id: str | None = None) -> int:
+        """Einen Eintrag (oder ohne Kennung alle Warnungen und Fehler) als erledigt vermerken (KINO-121): er bleibt im
+        Verlauf, blass, und zählt nicht mehr als offen. Liefert, wie viele es traf."""
+        jetzt = datetime.now(timezone.utc).isoformat()
+        if eintrag_id:
+            return await self.db.ausfuehren("UPDATE protokoll SET quittiert_am=? WHERE id=? AND quittiert_am IS NULL", (jetzt, eintrag_id))
+        return await self.db.ausfuehren("UPDATE protokoll SET quittiert_am=? WHERE stufe IN ('warnung','fehler') AND quittiert_am IS NULL",
+                                        (jetzt,))
+
+    async def offene(self) -> int:
+        """Wie viele Warnungen und Fehler noch nicht quittiert sind."""
+        zeile = await self.db.zeile("SELECT count(*) AS n FROM protokoll WHERE stufe IN ('warnung','fehler') AND quittiert_am IS NULL")
+        return int(zeile["n"]) if zeile else 0
 
     async def aufraeumen(self) -> int:
         """Einträge älter als `aufbewahren_tage` löschen (tägliche Pflege)."""

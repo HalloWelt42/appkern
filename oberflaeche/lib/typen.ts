@@ -70,6 +70,8 @@ export interface Auftrag {
   abbruch_gewuenscht: boolean;
   fortsetzbar: boolean;
   wiederholbar?: boolean;          // false: kommt von außen, kein Wiederholen (KINO-47)
+  neu_beginnbar?: boolean;         // die Art kennt "Neu laden": von vorn statt fortsetzen (KINO-121)
+  quittiert?: boolean;             // ein Fehler, als erledigt vermerkt; zählt nicht mehr (KINO-121)
   stapel: string | null;
   wiederholung_von: string | null;
   von: string;                    // wer oder was ihn angestoßen hat (Konto, App, Zeitplan); leer: unbekannt
@@ -147,6 +149,7 @@ export interface ProtokollEintrag {
   bezug_name: string | null;
   text: string;
   daten: Record<string, unknown> | null;
+  quittiert_am?: string | null;   // erledigt vermerkt (KINO-121); bleibt im Verlauf
 }
 
 // Ein Bereich der App: eigene Seite in der Navigation (am Telefon als Reiter, wenn `reiter` gesetzt ist).

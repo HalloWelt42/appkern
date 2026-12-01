@@ -2,7 +2,7 @@
   // Ein Auftrag in der Liste: Titel, Zeit, Schritte, Fortschritt, Fehler, Abbrechen oder Wiederholen, und woher er
   // kommt (Verweis dorthin, etwa zum Artikel). Hat ein anderer offener Auftrag die Arbeit übernommen (gleicher
   // Gegenstand, WIKI-73), steht statt Wiederholen der Sprung dorthin: Wiederholen hieße sonst doppelt arbeiten.
-  import { abbrechen, auftraege, wiederholen } from "../lib/auftraege.svelte";
+  import { abbrechen, auftraege, quittieren, wiederholen } from "../lib/auftraege.svelte";
   import { seit, wann } from "../lib/format";
   import { leisteOeffnen } from "../lib/leiste.svelte";
   import { adresse, gehe } from "../lib/navigation.svelte";
@@ -35,7 +35,7 @@
   }
 </script>
 
-<div class="auftrag" class:gewaehlt={auftraege.gewaehlt === a.id} role="button" tabindex="0"
+<div class="auftrag" class:gewaehlt={auftraege.gewaehlt === a.id} class:quittiert={a.quittiert} role="button" tabindex="0"
      onclick={() => waehlen()} onkeydown={(e) => e.key === "Enter" && waehlen()}>
   <span class="art"><i class="fa-solid fa-gears"></i></span>
   <div style="min-width:0">
@@ -74,8 +74,16 @@
               onclick={(e) => { e.stopPropagation(); auftraege.gewaehlt = a.uebernommen_von ?? null; leisteOeffnen(); }}>
         <i class="fa-solid fa-arrow-right"></i> Übernommen</button>
     {:else if a.zustand !== "fertig" && a.wiederholbar !== false}
-      <button class="knopf" title={a.fortsetzbar ? "Setzt am Zwischenstand an" : "Beginnt von vorn"}
-              onclick={(e) => tun(e, () => wiederholen(a.id))}><i class="fa-solid fa-rotate-right"></i> Wiederholen</button>
+      <button class="knopf" title={a.fortsetzbar ? "Setzt am Zwischenstand an; Erledigtes bleibt" : "Beginnt von vorn"}
+              onclick={(e) => tun(e, () => wiederholen(a.id))}><i class="fa-solid fa-rotate-right"></i> {a.fortsetzbar ? "Fortsetzen" : "Wiederholen"}</button>
+      {#if a.neu_beginnbar}
+        <button class="knopf" title="Beginnt von vorn; Reste des letzten Versuchs gehen vorher weg"
+                onclick={(e) => tun(e, () => wiederholen(a.id, true))}><i class="fa-solid fa-arrows-rotate"></i> Neu laden</button>
+      {/if}
+    {/if}
+    {#if !a.quittiert && (a.zustand === "fehler" || a.zustand === "abgebrochen" || a.zustand === "unterbrochen")}
+      <button class="knopf still" title="Erledigt: bleibt in der Liste, zählt nicht mehr als Fehler"
+              onclick={(e) => tun(e, async () => void (await quittieren(a.id)))}><i class="fa-solid fa-check"></i> Erledigt</button>
     {/if}
   </div>
 </div>

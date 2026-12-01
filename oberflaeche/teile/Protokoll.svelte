@@ -27,6 +27,20 @@
   const alsListe = $derived(kompakt || (breite > 0 && breite < 980));
   const signal = seitenSignal();
 
+  // Erledigen (KINO-121): eine Warnung oder einen Fehler mit einem Klick als gesehen vermerken; bleibt im Verlauf
+  const offen = (e: ProtokollEintrag) => e.stufe !== "info" && !e.quittiert_am;
+  async function erledigen(id?: string) {
+    fehler = "";
+    try {
+      const { anzahl } = await hole<{ anzahl: number }>(id ? `/protokoll/${id}/quittieren` : "/protokoll/quittieren", { method: "POST" });
+      const jetzt = new Date().toISOString();
+      seite = { ...seite, eintraege: seite.eintraege.map((e) => ((!id || e.id === id) && offen(e) ? { ...e, quittiert_am: jetzt } : e)) };
+      if (!id) entfernt = `${anzahl.toLocaleString("de-DE")} erledigt`;
+    } catch (f) {
+      fehler = seitenFehler(f);
+    }
+  }
+
   async function laden() {
     const p = new URLSearchParams({ grenze: String(GROESSE), versatz: String(versatz) });
     if (stufe) p.set("stufe", stufe);
@@ -78,6 +92,10 @@
     {/if}
     <span class="suche"><i class="fa-solid fa-magnifying-glass"></i>
       <input name="suche" class="eingabe-roh" placeholder="Name oder Text" bind:value={suche} oninput={() => neu(true)} /></span>
+    {#if seite.eintraege.some(offen)}
+      <button class="knopf still" title="Alle Warnungen und Fehler erledigt: sie bleiben im Verlauf, blass"
+              onclick={() => void erledigen()}><i class="fa-solid fa-check-double"></i>Alle erledigen</button>
+    {/if}
     <button class="knopf still" class:aktiv={aufraeumen} aria-expanded={aufraeumen} title="Einträge löschen"
             onclick={() => ((aufraeumen = !aufraeumen), (entfernt = ""))}><i class="fa-solid fa-broom"></i>Aufräumen</button>
     {#if entfernt}<span class="still" role="status">{entfernt}</span>{/if}
@@ -93,10 +111,11 @@
     {#if alsListe}
       <div class="protokoll-liste">
         {#each seite.eintraege as e (e.id)}
-          <div class="protokoll-zeile">
+          <div class="protokoll-zeile" class:quittiert={!!e.quittiert_am}>
             <i class="fa-solid {ZEICHEN[e.stufe]} stufe {e.stufe}" title={e.stufe}></i>
             <div class="protokoll-inhalt">
-              <div class="protokoll-oben"><b>{ereignisName(e.ereignis)}</b><span class="protokoll-zeit">{wann(e.zeit)}</span></div>
+              <div class="protokoll-oben"><b>{ereignisName(e.ereignis)}</b><span class="protokoll-zeit">{wann(e.zeit)}</span>
+                {#if offen(e)}<button class="knopf still klein" title="Erledigt: bleibt im Verlauf" onclick={() => void erledigen(e.id)}><i class="fa-solid fa-check"></i></button>{/if}</div>
               {#if e.bezug_name}<div class="protokoll-bezug">{e.bezug_name}</div>{/if}
               {#if e.text}<div class="protokoll-text">{e.text}</div>{/if}
             </div>
@@ -105,17 +124,18 @@
       </div>
     {:else}
       <table class="tabelle">
-        <thead><tr><th style="width:150px">Zeit</th><th style="width:44px"></th><th style="width:220px">Ereignis</th><th style="width:28%">Bezug</th><th>Text</th></tr></thead>
+        <thead><tr><th style="width:150px">Zeit</th><th style="width:44px"></th><th style="width:220px">Ereignis</th><th style="width:28%">Bezug</th><th>Text</th><th style="width:52px"></th></tr></thead>
         <tbody>
           {#each seite.eintraege as e (e.id)}
-            <tr>
+            <tr class:quittiert={!!e.quittiert_am}>
               <td class="zeit">{wann(e.zeit)}</td>
               <td class="stufe {e.stufe}"><i class="fa-solid {ZEICHEN[e.stufe]}" title={e.stufe}></i></td>
               <td class="ereignis">{ereignisName(e.ereignis)}</td>
               <td>{e.bezug_name ?? ""}</td>
               <td>{e.text}</td>
+              <td>{#if offen(e)}<button class="knopf still klein" title="Erledigt: bleibt im Verlauf" aria-label="Erledigt" onclick={() => void erledigen(e.id)}><i class="fa-solid fa-check"></i></button>{/if}</td>
             </tr>
-          {:else}<tr class="leer"><td colspan="5">Nichts im gewählten Zeitraum</td></tr>{/each}
+          {:else}<tr class="leer"><td colspan="6">Nichts im gewählten Zeitraum</td></tr>{/each}
         </tbody>
       </table>
     {/if}

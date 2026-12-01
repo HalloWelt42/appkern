@@ -41,6 +41,15 @@ def protokoll_router(protokoll: Protokoll, *, prefix: str = "/api/v1/protokoll",
                          aelter_als_tage: int | None = Query(None, ge=0, le=36500)) -> Aufraeumen:
         return Aufraeumen(anzahl=await protokoll.loeschen(stufen=stufen, aelter_als_tage=aelter_als_tage))
 
+    # Quittieren (KINO-121): mit einem Klick erledigt; der Eintrag bleibt im Verlauf
+    @router.post("/quittieren", response_model=Aufraeumen)
+    async def alle_quittieren() -> Aufraeumen:
+        return Aufraeumen(anzahl=await protokoll.quittieren())
+
+    @router.post("/{eintrag_id}/quittieren", response_model=Aufraeumen)
+    async def quittieren(eintrag_id: str) -> Aufraeumen:
+        return Aufraeumen(anzahl=await protokoll.quittieren(eintrag_id))
+
     return router
 
 

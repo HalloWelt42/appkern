@@ -20,6 +20,7 @@ class Eintrag(BaseModel):
     bezug_name: str | None = None
     text: str = ""
     daten: dict[str, Any] | None = None
+    quittiert_am: datetime | None = None    # erledigt vermerkt (KINO-121); bleibt im Verlauf
 
 
 class Seite(BaseModel):

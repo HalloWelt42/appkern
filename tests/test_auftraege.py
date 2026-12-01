@@ -525,3 +525,38 @@ async def test_von_aussen_kein_wiederholen_und_neustart_unschaedlich(db):
     finally:
         halt.set()
         await d.stoppen()
+
+
+async def test_teilfehler_quittieren_und_neu_laden(db, tmp_path: Path):
+    """KINO-121: misslingt einem Sammelauftrag ein Teil, endet er als Fehler mit Ergebnis und lässt sich fortsetzen oder
+    neu laden; ein Fehler lässt sich mit einem Klick quittieren: er bleibt in der Liste, zählt aber nicht mehr."""
+    class Teile(BaseModel):
+        teile: list[str]
+        neu_laden: bool = False
+
+    async def sammeln(k: Kontext):
+        fehler = [t for t in k.eingabe.teile if t.startswith("x") and not k.eingabe.neu_laden]
+        return {"geladen": [t for t in k.eingabe.teile if t not in fehler], "fehler": [f"{t}: abgerissen" for t in fehler]}
+
+    dienst = Auftraege(db, [Art("sammeln", "Sammeln", sammeln, eingabe=Teile, fortsetzbar=True,
+                                teilfehler=lambda e: e.get("fehler", []), neu_beginnen={"neu_laden": True})])
+    await dienst.starten()
+    try:
+        a = await bis(dienst, (await dienst.einreihen("sammeln", Teile(teile=["a", "xb"]))).id, "fehler", "fertig")
+        assert (a.zustand, a.fehler, a.ergebnis["geladen"], a.neu_beginnbar) == ("fehler", "xb: abgerissen", ["a"], True)
+        assert (await dienst.zahlen()).fehler == 1
+
+        app = FastAPI()
+        app.include_router(auftrags_router(dienst))
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+            neu = (await c.post(f"/api/v1/auftraege/{a.id}/wiederholen", params={"von_vorn": True})).json()
+            assert neu["eingabe"]["neu_laden"] is True
+            assert (await bis(dienst, neu["id"], "fertig", "fehler")).zustand == "fertig"
+            assert (await c.post(f"/api/v1/auftraege/{a.id}/quittieren")).json() == {"anzahl": 1}
+            assert (await dienst.holen(a.id)).quittiert and (await dienst.zahlen()).fehler == 0
+            assert (await c.post(f"/api/v1/auftraege/{a.id}/quittieren")).json() == {"anzahl": 0}
+            zweiter = await bis(dienst, (await dienst.einreihen("sammeln", Teile(teile=["xc"]))).id, "fehler")
+            assert (await c.post("/api/v1/auftraege/quittieren")).json() == {"anzahl": 1}
+            assert (await dienst.holen(zweiter.id)).quittiert
+    finally:
+        await dienst.stoppen()

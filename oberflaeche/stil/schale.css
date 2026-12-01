@@ -85,6 +85,7 @@ button { font: inherit; color: inherit; }
 /* ----- Aufträge ----- */
 .auftrag { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 12px; background: var(--flaeche); border-radius: var(--r3); box-shadow: var(--schatten); margin-bottom: 10px; border: 2px solid transparent; }
 .auftrag.gewaehlt { border-color: var(--akzent); }
+.auftrag.quittiert, .protokoll-zeile.quittiert, tr.quittiert { opacity: .55; }   /* erledigt vermerkt (KINO-121) */
 .auftrag .art { width: 42px; height: 42px; border-radius: var(--r2); display: grid; place-items: center; background: var(--flaeche-2); color: var(--text-2); }
 .auftrag .art i { font-size: 18px; }
 .auftrag .titel { font-weight: 600; display: flex; align-items: baseline; gap: 10px; min-width: 0; }

@@ -319,3 +319,22 @@ async def test_protokoll_aufraeumen_mit_vorschau(db):
         assert (await c.post("/api/v1/protokoll/aufraeumen", params={"stufen": "info"})).json() == {"anzahl": 2}
     p.aufbewahren_tage = 30
     assert await p.aufraeumen() == 1 and await p.zaehlen() == 1
+
+
+async def test_protokoll_quittieren(db):
+    """KINO-121: Warnungen und Fehler mit einem Klick erledigt; sie bleiben im Verlauf."""
+    p = Protokoll(db)
+    await p.starten()
+    await p.eintragen("abgleich", "kein Treffer", stufe="warnung")
+    await p.eintragen("abgleich", "kaputt", stufe="fehler")
+    await p.eintragen("abgleich", "fertig")
+    assert await p.offene() == 2
+    eintrag = next(e for e in (await p.liste()).eintraege if e.stufe == "fehler")
+    assert await p.quittieren(eintrag.id) == 1 and await p.offene() == 1
+    app = FastAPI()
+    app.include_router(protokoll_router(p))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        assert (await c.post("/api/v1/protokoll/quittieren")).json() == {"anzahl": 1}
+    seite = await p.liste()
+    assert seite.gesamt == 3 and await p.offene() == 0
+    assert all(e.quittiert_am for e in seite.eintraege if e.stufe != "info")

@@ -69,6 +69,9 @@ SCHEMA = [
     ALTER TABLE auftrag ADD COLUMN gegenstand TEXT NOT NULL DEFAULT '';
     CREATE INDEX auftrag_gegenstand_idx ON auftrag (art, gegenstand);
     """,
+    # quittiert (KINO-121): ein beendeter Auftrag mit Fehler ist gesehen und erledigt; er bleibt in der Liste, zählt
+    # aber nicht mehr als Fehler
+    "ALTER TABLE auftrag ADD COLUMN quittiert_am TEXT",
 ]
 Zurueckstellen = Callable[[Auftrag], str]
 
@@ -123,6 +126,12 @@ class Art:
     """False für Aufträge, deren Arbeit von außen kommt (etwa ein Werkzeug, das seinen Stand meldet): Wiederholen
     hätte niemanden, der ihn weiterführt, die Oberfläche zeigt die Taste dann nicht (KINO-47)."""
     neustart_unschaedlich: bool = False
+    teilfehler: Callable[[dict[str, Any]], list[str]] | None = None
+    """Was im Ergebnis misslang (KINO-121), etwa einzelne Dateien eines Sammelauftrags: nennt die Regel etwas, endet der
+    Auftrag als Fehler (mit Ergebnis), damit er zählt und sich fortsetzen lässt; leer: fertig."""
+    neu_beginnen: dict[str, Any] | None = None
+    """Änderungen der Eingabe für "Neu laden" (KINO-121): Wiederholen beginnt damit von vorn statt fortzusetzen, etwa
+    `{"neu_laden": True}`; None: die Oberfläche bietet es nicht."""
     """True, wenn ein Neustart der App einem laufenden Auftrag dieser Art nicht schadet (etwa weil ein Werkzeug außen
     nach dem Neustart weitermeldet); er zählt dann nicht zu `laufend`, auf das das Ausrollen wartet (KINO-47)."""
     herkunft: Callable[[dict[str, Any]], Herkunft | None] | None = None
@@ -278,7 +287,8 @@ class Auftraege:
 
     async def zahlen(self) -> Zahlen:
         """Wie viele Aufträge in jedem Zustand sind, in einer Abfrage."""
-        zeilen = await self.db.zeilen("SELECT zustand, count(*) AS n FROM auftrag GROUP BY zustand")
+        zeilen = await self.db.zeilen("SELECT zustand, count(*) AS n FROM auftrag WHERE quittiert_am IS NULL OR zustand != 'fehler' "
+                                      "GROUP BY zustand")          # quittierte Fehler zählen nicht (KINO-121)
         return Zahlen(**{z["zustand"]: z["n"] for z in zeilen})
 
     async def holen(self, auftrag_id: str) -> Auftrag:
@@ -361,6 +371,17 @@ class Auftraege:
         self._melden(auftrag)
         self._wecker.set()
         return auftrag
+
+    async def quittieren(self, auftrag_id: str | None = None) -> int:
+        """Einen beendeten Auftrag mit Fehler (oder ohne Kennung alle) als erledigt vermerken (KINO-121): er bleibt in der
+        Liste, blass, und zählt nicht mehr als Fehler. Liefert, wie viele es traf."""
+        beendet = "zustand IN ('fehler','abgebrochen','unterbrochen') AND quittiert_am IS NULL"
+        if auftrag_id:
+            n = await self.db.ausfuehren(f"UPDATE auftrag SET quittiert_am=? WHERE id=? AND {beendet}", (_jetzt(), auftrag_id))
+            if n:
+                self._melden(await self.holen(auftrag_id))
+            return n
+        return await self.db.ausfuehren(f"UPDATE auftrag SET quittiert_am=? WHERE {beendet}", (_jetzt(),))
 
     async def entfernen(self, auftrag_id: str) -> None:
         """Einen beendeten Auftrag aus der Liste nehmen (die Ergebnisse der App bleiben, wo sie sind)."""
@@ -512,6 +533,7 @@ class Auftraege:
             fortschritt=z["fortschritt"], schritt=z["schritt"], phase=z["phase"],
             phasen=list(art.phasen) if art else [], abbruch_gewuenscht=bool(z["abbruch"]),
             fortsetzbar=bool(art and art.fortsetzbar), wiederholbar=bool(art is None or art.wiederholbar), stapel=z["stapel"], wiederholung_von=z["wiederholung_von"],
+            neu_beginnbar=bool(art and art.neu_beginnen is not None), quittiert=bool(z.get("quittiert_am")),
             erstellt_am=z["erstellt_am"], begonnen_am=z["begonnen_am"], beendet_am=z["beendet_am"], von=z.get("von") or "",
             zurueckgestellt=zurueck, herkunft=self._herkunft(art, eingabe), uebernommen_von=uebernommen,
             angaben=self._angaben(art, eingabe, ergebnis))
@@ -589,7 +611,11 @@ class Auftraege:
                 await self._beenden(auftrag_id, "fehler", fehler=meldung, spur=traceback.format_exc()[-2000:])
             else:
                 daten = ergebnis.model_dump(mode="json") if isinstance(ergebnis, BaseModel) else ergebnis
-                await self._beenden(auftrag_id, "fertig", ergebnis=daten)
+                misslungen = art.teilfehler(daten or {}) if art.teilfehler else []
+                if misslungen:                             # KINO-121: zählt als Fehler, lässt sich fortsetzen
+                    await self._beenden(auftrag_id, "fehler", ergebnis=daten, fehler="; ".join(misslungen))
+                else:
+                    await self._beenden(auftrag_id, "fertig", ergebnis=daten)
         finally:
             self._laufend.pop(auftrag_id, None)
             self._wecker.set()

@@ -181,10 +181,20 @@ export async function abbrechen(id: string): Promise<void> {
   einpflegen(await hole<Auftrag>(`/auftraege/${id}/abbrechen`, { method: "POST" }));
 }
 
-export async function wiederholen(id: string): Promise<void> {
-  const neu = await hole<Auftrag>(`/auftraege/${id}/wiederholen`, { method: "POST", ...json({}) });
+/** Wiederholen oder Fortsetzen; `vonVorn` (KINO-121): "Neu laden" mit den Änderungen der Art. */
+export async function wiederholen(id: string, vonVorn = false): Promise<void> {
+  const neu = await hole<Auftrag>(`/auftraege/${id}/wiederholen${vonVorn ? "?von_vorn=true" : ""}`, { method: "POST", ...json({}) });
   einpflegen(neu);
   auftraege.gewaehlt = neu.id;
+}
+
+/** Einen Fehler (oder ohne Kennung alle) mit einem Klick erledigen (KINO-121): bleibt in der Liste, zählt nicht mehr. */
+export async function quittieren(id?: string): Promise<number> {
+  const { anzahl } = await hole<{ anzahl: number }>(id ? `/auftraege/${id}/quittieren` : "/auftraege/quittieren", { method: "POST" });
+  const jetzt = (a: Auftrag) => (!id || a.id === id) && ["fehler", "abgebrochen", "unterbrochen"].includes(a.zustand);
+  auftraege.liste = auftraege.liste.map((a) => (jetzt(a) ? { ...a, quittiert: true } : a));
+  zaehlenBald();
+  return anzahl;
 }
 
 export async function entfernen(id: string): Promise<void> {

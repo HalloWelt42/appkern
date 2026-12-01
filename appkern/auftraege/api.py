@@ -86,11 +86,27 @@ def auftrags_router(auftraege: Auftraege, *, prefix: str = "/api/v1/auftraege",
             raise _fehler(f)
 
     @router.post("/{auftrag_id}/wiederholen", response_model=Auftrag, status_code=201)
-    async def wiederholen(auftrag_id: str, von: str = Depends(wer)) -> Auftrag:
+    async def wiederholen(auftrag_id: str, von: str = Depends(wer), von_vorn: bool = False) -> Auftrag:
+        """`von_vorn` (KINO-121): mit den Änderungen der Art für "Neu laden" statt fortsetzen."""
         try:
-            return await auftraege.wiederholen(auftrag_id, von=von or None)
+            aenderungen = None
+            if von_vorn:
+                art = auftraege.arten.get((await auftraege.holen(auftrag_id)).art)
+                if art is None or art.neu_beginnen is None:
+                    raise FalscherZustand("Diese Art kennt kein Neu laden")
+                aenderungen = dict(art.neu_beginnen)
+            return await auftraege.wiederholen(auftrag_id, aenderungen, von=von or None)
         except Exception as f:  # noqa: BLE001
             raise _fehler(f)
+
+    # Quittieren (KINO-121): ein Fehler mit einem Klick erledigt, bleibt aber in der Liste
+    @router.post("/quittieren", response_model=Aufraeumen)
+    async def alle_quittieren() -> Aufraeumen:
+        return Aufraeumen(anzahl=await auftraege.quittieren())
+
+    @router.post("/{auftrag_id}/quittieren", response_model=Aufraeumen)
+    async def quittieren(auftrag_id: str) -> Aufraeumen:
+        return Aufraeumen(anzahl=await auftraege.quittieren(auftrag_id))
 
     @router.delete("/{auftrag_id}", status_code=204)
     async def entfernen(auftrag_id: str) -> Response:
