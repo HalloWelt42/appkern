@@ -195,6 +195,15 @@ class Push:
                     ergebnis.fehler += 1
         return ergebnis
 
+    async def an_alle(self, m: Mitteilung) -> Versand:
+        """An alle Geräte aller Konten (KINO-123): für Hinweise der App selbst, die niemandem allein gehören."""
+        await self._bereit()
+        gesamt = Versand()
+        for z in await self.db.zeilen("SELECT DISTINCT konto FROM appkern_push_abos"):
+            v = await self.senden(z["konto"], m)
+            gesamt.zugestellt, gesamt.entfernt, gesamt.fehler = gesamt.zugestellt + v.zugestellt, gesamt.entfernt + v.entfernt, gesamt.fehler + v.fehler
+        return gesamt
+
     async def _einmal(self, client: httpx.AsyncClient, schluessel: Vapid02, abo: dict, nutzlast: bytes,
                       m: Mitteilung) -> str:
         teile = urlsplit(abo["endpunkt"])
