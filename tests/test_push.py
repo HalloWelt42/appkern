@@ -96,10 +96,10 @@ async def test_abo_versand_und_wegfall(umgebung):
     assert telefon["name"] == "iPhone, Web-App" and telefon["zuletzt"]
 
     assert (await c.post("/api/v1/push/probe", headers=h)).json() == {"zugestellt": 1, "entfernt": 0, "fehler": 0}
+    assert dienste.telefon.angekommen[-1]["text"] == "Probe: Mitteilungen kommen auf diesem Gerät an."
     # KINO-123: an alle Geräte aller Konten, für Hinweise der App selbst
     v = await geruest.push.an_alle(Mitteilung(titel="Kinosaal: 3 neu", url="/einstellungen/hinweise"))
     assert (v.zugestellt, v.fehler) == (1, 0) and dienste.telefon.angekommen[-1]["titel"] == "Kinosaal: 3 neu"
-    assert dienste.telefon.angekommen[-1]["text"] == "Probe: Mitteilungen kommen auf diesem Gerät an."
     assert (await c.delete(f"/api/v1/push/geraete/{telefon['id']}", headers=h)).json() == {"entfernt": True}
     assert (await c.get("/api/v1/push/geraete", headers=h)).json() == []
     assert (await geruest.push.senden("1", Mitteilung(titel="Leer"))).zugestellt == 0
