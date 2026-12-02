@@ -11,8 +11,14 @@ Programme haben keinen Keks: sie kommen mit dem App-Schlüssel der Kellerwolke i
 Desktop-Apps sind gekoppelte Geräte (NETZ-43): `POST /_<kennung>/geraet` mit JSON `{kennung, passwort, name}` ergibt über
 die Kellerwolke einen Geräteschlüssel, den die App danach im Kopf `X-Kellerwolke-Sitzung` schickt; geprüft wird er wie der
 Keks. Eine Abweisung an Programme trägt das Kennzeichen `WWW-Authenticate: Kellerwolke-Sitzung` und im JSON den Pfad der
-Anmeldung (`anmelden`). Browser unterscheidet der Posten wie bisher am Seitenaufruf (GET, Accept mit text/html, ohne
-Kopf und App-Schlüssel): nur der geht auf die Anmeldeseite. `POST /_<kennung>/abmelden` mit dem Kopf trennt das Gerät (204).
+Anmeldung (`anmelden`). `POST /_<kennung>/abmelden` mit dem Kopf trennt das Gerät (204).
+
+Browser behandelt der Posten genau wie vor NETZ-43. Erkannt werden sie an den Köpfen `Sec-Fetch-*` (Fetch Metadata), die
+nur Browser setzen und die kein Skript einer Seite weglassen kann: Bei ihnen gehört der Kopf `X-Kellerwolke-Sitzung` der
+App dahinter (eine Appkern-Oberfläche schickt dort ihre eigene Sitzung mit), der Posten liest ihn nicht, und eine
+Abweisung bleibt ohne Kennzeichen, damit die Oberfläche der App ihre eigene Anmeldung nicht beendet. Ein Seitenaufruf
+(GET, Accept mit text/html, ohne Kopf und App-Schlüssel) geht auf die Anmeldeseite. Dieselbe Regel gilt im Vorbau
+(`deploy/teile.caddy`): nur bei Programmen streicht er den Kopf auf dem Weg zur App.
 
 Genutzt vom Vorbau am Mac und auf dem Pi (Kennung vorbau, alle Apps eines Rechners hinter einer Anmeldung) und von
 Zusage auf dem Pi (eigener Posten im Compose der App). Der Posten selbst lauscht nie im Netz, nur Caddy davor.
@@ -36,8 +42,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .. import __version__
 from ..sitzungskopf import ABGEWIESEN, KOPF
-from .kellerwolke import (APP_PRAEFIX, GeraeteAnmeldungFehlt, Kellerwolke, KellerwolkeWeg, Konto, KontoAbgelehnt,
-                          ZuVieleVersuche)
+from .kellerwolke import (APP_PRAEFIX, EingabeAbgelehnt, GeraeteAnmeldungFehlt, Kellerwolke, KellerwolkeWeg, Konto,
+                          KontoAbgelehnt, ZuVieleVersuche)
 
 STATISCH = Path(__file__).with_name("statisch")
 
@@ -137,9 +143,16 @@ def _app_schluessel(request: Request) -> str:
     return wert if art.lower() == "bearer" and wert.startswith(APP_PRAEFIX) else ""
 
 
+def _vom_browser(request: Request) -> bool:
+    """Ein Browser schickt bei jeder Anfrage über HTTPS `Sec-Fetch-Mode` (Fetch Metadata); Programme wie eine Desktop-App
+    nicht. Ein Skript einer Seite kann den Kopf weder setzen noch weglassen."""
+    return "sec-fetch-mode" in request.headers
+
+
 def _geraete_schluessel(request: Request) -> str:
-    """Der Geräteschlüssel (oder eine Sitzung) einer Desktop-App aus dem Kopf X-Kellerwolke-Sitzung, sonst leer."""
-    return request.headers.get(KOPF, "").strip()
+    """Der Geräteschlüssel einer Desktop-App aus dem Kopf X-Kellerwolke-Sitzung, sonst leer. Bei einem Browser gehört der
+    Kopf der App hinter dem Posten (ihre eigene Sitzung) und zählt hier nicht."""
+    return "" if _vom_browser(request) else request.headers.get(KOPF, "").strip()
 
 
 async def _erstes_konto(e: Einstellungen, wege: list[tuple[Callable[[str], Awaitable[Konto | None]], str]]) -> Konto | None:
@@ -284,6 +297,9 @@ def erstellen(e: Einstellungen | None = None, kellerwolke: Kellerwolke | None = 
         if seite:
             ziel = _ziel(request.headers.get("x-forwarded-uri"), pfad)
             return RedirectResponse(f"{pfad}/anmelden?ziel={quote(ziel, safe='')}", status_code=302)
+        if _vom_browser(request):
+            # ohne Kennzeichen: es gilt nicht der Oberfläche der App, sondern dem Keks des Postens
+            return JSONResponse({"detail": "Anmeldung nötig"}, status_code=401)
         return abgewiesen("Anmeldung nötig")
 
     @app.get(f"{pfad}/anmelden")
@@ -336,6 +352,8 @@ def erstellen(e: Einstellungen | None = None, kellerwolke: Kellerwolke | None = 
             return nein(403, f"Das Konto {eingabe.kennung} ist hier nicht zugelassen")
         except GeraeteAnmeldungFehlt:
             return nein(404, "Die Kellerwolke bietet die Anmeldung von Geräten noch nicht an")
+        except EingabeAbgelehnt as f:
+            return nein(422, str(f))
         except KellerwolkeWeg:
             return weg()
         if ergebnis is None:

@@ -28,8 +28,7 @@ from appkern.sitzungskopf import KOPF
 
 _HOECHSTENS = 500          # so viele Sitzungen und App-Schlüssel merkt sich der Posten höchstens
 APP_PRAEFIX = "kw_app_"    # App-Schlüssel der Kellerwolke
-GERAETE_ANMELDEN = "/api/v1/geraete/anmelden"   # Kellerwolke KW-26: Gerät mit Name und Passwort koppeln
-GERAETEART = "app"         # Gerät mit eigener App statt Browser (Anzeige in den Geräten der Kellerwolke)
+GERAETE_ANMELDEN = "/api/v1/geraete/anmelden"   # Kellerwolke KW-26: Gerät mit Name und Passwort koppeln (Art app)
 
 
 class Konto(BaseModel):
@@ -66,6 +65,10 @@ class KontoAbgelehnt(RuntimeError):
 
 class GeraeteAnmeldungFehlt(RuntimeError):
     """Diese Kellerwolke bietet das Koppeln mit Passwort noch nicht an."""
+
+
+class EingabeAbgelehnt(ValueError):
+    """Die Kellerwolke nimmt die Angaben nicht an (422, etwa ein Gerätename mit Steuerzeichen); keine Störung."""
 
 
 def _sekunden(retry_after: str | None, vorgabe: int = 60) -> int:
@@ -119,10 +122,11 @@ class Kellerwolke:
         return daten["token"], konto
 
     async def geraet_anmelden(self, kennung: str, passwort: str, name: str) -> GeraetAngemeldet | None:
-        """Koppelt ein Gerät mit Name und Passwort, gebunden an diesen Posten; None bei falschem Namen oder Passwort.
-        `ZuVieleVersuche`, `KontoAbgelehnt`, `GeraeteAnmeldungFehlt` und `KellerwolkeWeg` nach der Antwort."""
+        """Koppelt ein Gerät mit Name und Passwort, gebunden an diesen Posten; None bei falschem Namen oder Passwort. Die
+        Art (app) vergibt die Kellerwolke selbst. `ZuVieleVersuche`, `KontoAbgelehnt`, `GeraeteAnmeldungFehlt`,
+        `EingabeAbgelehnt` und `KellerwolkeWeg` nach der Antwort."""
         r = await self._senden("POST", GERAETE_ANMELDEN, json={"kennung": kennung, "passwort": passwort, "name": name,
-                                                              "art": GERAETEART, "fuer_app": self.app})
+                                                              "fuer_app": self.app})
         if r.status_code == 401:
             return None
         if r.status_code == 429:
@@ -131,6 +135,8 @@ class Kellerwolke:
             raise KontoAbgelehnt("Die Kellerwolke lässt dieses Konto nicht an")
         if r.status_code in (404, 405):
             raise GeraeteAnmeldungFehlt(f"Die Kellerwolke kennt {GERAETE_ANMELDEN} nicht")
+        if r.status_code == 422:
+            raise EingabeAbgelehnt("Die Kellerwolke nimmt Name oder Gerätename so nicht an")
         if r.status_code >= 400:
             raise KellerwolkeWeg(f"Die Kellerwolke antwortet mit {r.status_code}")
         try:

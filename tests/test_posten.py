@@ -7,6 +7,7 @@ den Geräteschlüssel im Kopf X-Kellerwolke-Sitzung (NETZ-43)."""
 from __future__ import annotations
 
 import json
+import re
 
 import httpx
 import pytest
@@ -74,15 +75,16 @@ class ScheinKellerwolke:
             return httpx.Response(404, json={"detail": "Not Found"})
         if self.bremst:
             return httpx.Response(429, json={"detail": "Zu viele Versuche"}, headers={"Retry-After": "42"})
-        if not d.get("fuer_app"):
-            return httpx.Response(422, json={"detail": "fuer_app fehlt"})
+        # wie KW-26 (AnmeldenEingabe): fuer_app Pflicht, Gerätename 1 bis 60 Zeichen ohne Steuerzeichen, Art immer app
+        if not d.get("fuer_app") or not re.fullmatch(r"[^\x00-\x1f]{1,60}", d.get("name", "").strip()):
+            return httpx.Response(422, json={"detail": [{"msg": "ungültig"}]})
         self.geraete.append({k: v for k, v in d.items() if k != "passwort"})
         konto = KONTEN.get(d["kennung"])
         if konto is None or konto[0] != d["passwort"]:
             return httpx.Response(401, json={"detail": "Anmeldung fehlgeschlagen"})
         schluessel = f"kw_geraet_{len(self.geraete)}"
         self.sitzungen[schluessel] = (d["kennung"], d["fuer_app"])
-        geraet = {"id": f"0000000{len(self.geraete)}-aaaa-bbbb-cccc-dddddddddddd", "name": d["name"], "art": d["art"],
+        geraet = {"id": f"0000000{len(self.geraete)}-aaaa-bbbb-cccc-dddddddddddd", "name": d["name"], "art": "app",
                   "gekoppelt_am": "2026-12-02T20:00:00Z", "zuletzt_am": None, "zuletzt_adresse": None, "app": d["fuer_app"]}
         return httpx.Response(201, json={"schluessel": schluessel, "geraet": geraet,
                                          "benutzer": {"id": konto[2], "name": d["kennung"], "rolle": konto[1], "aktiv": True}})
@@ -296,7 +298,7 @@ def test_geraet_anmelden_ergibt_schluessel_fuer_den_kopf(aufbau):
     assert d == {"schluessel": "kw_geraet_1", "konto": "alpha",
                  "geraet": {"id": "00000001-aaaa-bbbb-cccc-dddddddddddd", "name": "Klartext auf Prüfrechner"},
                  "abmelden": "/_vorbau/abmelden"}
-    assert schein.geraete == [{"kennung": "alpha", "name": "Klartext auf Prüfrechner", "art": "app", "fuer_app": "Vorbau Mac"}]
+    assert schein.geraete == [{"kennung": "alpha", "name": "Klartext auf Prüfrechner", "fuer_app": "Vorbau Mac"}]
     uhr[0] += 3600                                              # nicht nur gemerkt: die Kellerwolke bestätigt den Kopf
     r = c.get("/_vorbau/pruefen", headers={**PROGRAMM, KOPF: d["schluessel"]})
     assert r.status_code == 200 and r.headers["x-vorbau-konto"] == "alpha"
@@ -348,6 +350,8 @@ def test_geraet_ohne_kellerwolke_und_mit_fehlern(aufbau):
     c, schein, _ = aufbau()
     assert geraet(c, name="").status_code == 422 and schein.geraete == []
     assert geraet(c, name="x" * 61).status_code == 422
+    r = geraet(c, name="Klartext\x07")
+    assert r.status_code == 422 and "Gerätename" in r.json()["detail"], "die Kellerwolke lehnt ab: keine Störung (503)"
     schein.bremst = True
     r = geraet(c)
     assert r.status_code == 429 and r.headers["retry-after"] == "42"
@@ -377,3 +381,42 @@ def test_geraeteschluessel_im_ausfall(aufbau):
     assert c.get("/_vorbau/pruefen", headers={**PROGRAMM, KOPF: schluessel}).status_code == 200
     r = c.get("/_vorbau/pruefen", headers={**PROGRAMM, KOPF: "kw_geraet_nie"})
     assert r.status_code == 503 and "www-authenticate" not in r.headers, "Ausfall ist keine Abweisung"
+
+
+# Browser (Sec-Fetch-*) genau wie vor NETZ-43: der Kopf gehört der App dahinter, eine Abweisung ohne Kennzeichen.
+
+BROWSER = {"sec-fetch-mode": "cors", "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty"}
+SKRIPT = {**BROWSER, "accept": "*/*", "x-forwarded-method": "GET", "x-forwarded-uri": "/api/v1/app"}
+
+
+def test_browser_skript_ohne_keks_bekommt_401_ohne_kennzeichen(aufbau):
+    """Eine Appkern-Oberfläche beendet bei einem Kennzeichen ihre eigene Anmeldung; der abgelaufene Keks des Postens
+    darf das nicht auslösen. Ihre eigene Sitzung im Kopf fragt der Posten nicht bei der Kellerwolke nach."""
+    c, schein, _ = aufbau()
+    for koepfe in (SKRIPT, {**SKRIPT, KOPF: "sitzung-der-app"}, {**SKRIPT, KOPF: "kw_geraet_erfunden"}):
+        r = c.get("/_vorbau/pruefen", headers=koepfe)
+        assert r.status_code == 401 and "www-authenticate" not in r.headers and r.json() == {"detail": "Anmeldung nötig"}
+    schein.aus = True
+    r = c.get("/_vorbau/pruefen", headers={**SKRIPT, KOPF: "sitzung-der-app"})
+    assert r.status_code == 401, "ohne Keks fragt der Posten die Kellerwolke gar nicht"
+    seite = {**SEITE, "sec-fetch-mode": "navigate", "sec-fetch-dest": "document"}
+    r = c.get("/_vorbau/pruefen", headers={**seite, KOPF: "sitzung-der-app"})
+    assert r.status_code == 302 and "www-authenticate" not in r.headers
+
+
+def test_browser_mit_keks_und_eigener_sitzung_der_app(aufbau):
+    c, schein, _ = aufbau()
+    c.cookies.set(KEKS, anmelden(c).cookies[KEKS])
+    r = c.get("/_vorbau/pruefen", headers={**SKRIPT, KOPF: "sitzung-der-app"})
+    assert r.status_code == 200 and r.headers["x-vorbau-konto"] == "alpha"
+    # Abmelden aus dem Browser beendet den Keks, nie die Sitzung der App im Kopf
+    r = c.post("/_vorbau/abmelden", headers={**BROWSER, KOPF: "sitzung-der-app"})
+    assert r.status_code == 303 and schein.abgemeldet == ["t1"]
+
+
+def test_geraeteschluessel_gilt_nur_ohne_sec_fetch(aufbau):
+    """Ein Geräteschlüssel aus einem Browser zählt nicht; die Desktop-App schickt keine Sec-Fetch-Köpfe."""
+    c, _, _ = aufbau()
+    schluessel = geraet(c).json()["schluessel"]
+    assert c.get("/_vorbau/pruefen", headers={**PROGRAMM, KOPF: schluessel}).status_code == 200
+    assert c.get("/_vorbau/pruefen", headers={**SKRIPT, KOPF: schluessel}).status_code == 401
