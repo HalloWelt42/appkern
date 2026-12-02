@@ -7,11 +7,16 @@ solange die Kellerwolke neu startet. Eine nie bestätigte Sitzung und jede neue 
 Programme kommen ohne Sitzung durch: mit dem App-Schlüssel der Kellerwolke ihrer App (`kw_app_...`, Kopf Authorization),
 wie überall im Verbund (HELF-169). Die Kellerwolke nennt Konto und Rolle des Schlüssels (`/api/v1/ablage/ich`); gemerkt
 und im Ausfall getragen wird er wie eine Sitzung.
+
+Eine Desktop-App meldet sich als gekoppeltes Gerät an (NETZ-43): Name, Passwort und Gerätename ergeben bei der Kellerwolke
+einen Geräteschlüssel, der wie die Sitzung nur für den Posten gilt (`fuer_app`) und nie abläuft. Geprüft wird er wie eine
+Sitzung (`/api/v1/auth/status`), Abmelden trennt das Gerät. Der Aufruf an die Kellerwolke steht nur in `geraet_anmelden`.
 """
 
 from __future__ import annotations
 
 import hashlib
+import math
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -19,8 +24,12 @@ from dataclasses import dataclass
 import httpx
 from pydantic import BaseModel
 
+from appkern.sitzungskopf import KOPF
+
 _HOECHSTENS = 500          # so viele Sitzungen und App-Schlüssel merkt sich der Posten höchstens
 APP_PRAEFIX = "kw_app_"    # App-Schlüssel der Kellerwolke
+GERAETE_ANMELDEN = "/api/v1/geraete/anmelden"   # Kellerwolke KW-26: Gerät mit Name und Passwort koppeln
+GERAETEART = "app"         # Gerät mit eigener App statt Browser (Anzeige in den Geräten der Kellerwolke)
 
 
 class Konto(BaseModel):
@@ -30,8 +39,40 @@ class Konto(BaseModel):
     app: str | None = None   # mit dem App-Schlüssel dieser App gekommen (kein Mensch)
 
 
+class GeraetAngemeldet(BaseModel):
+    """Ein neu gekoppeltes Gerät: der Schlüssel (nur einmal im Klartext), sein Konto und das Gerät in der Kellerwolke."""
+
+    schluessel: str
+    konto: Konto
+    geraet_id: str
+    geraet_name: str
+
+
 class KellerwolkeWeg(RuntimeError):
     """Die Kellerwolke antwortet nicht oder mit einem Fehler."""
+
+
+class ZuVieleVersuche(RuntimeError):
+    """Die Kellerwolke bremst Anmeldungen; `sekunden` sagt, wie lange."""
+
+    def __init__(self, sekunden: int) -> None:
+        super().__init__(f"Zu viele Versuche, {sekunden} s warten")
+        self.sekunden = sekunden
+
+
+class KontoAbgelehnt(RuntimeError):
+    """Die Kellerwolke kennt das Konto, lässt es aber nicht an (etwa gesperrt)."""
+
+
+class GeraeteAnmeldungFehlt(RuntimeError):
+    """Diese Kellerwolke bietet das Koppeln mit Passwort noch nicht an."""
+
+
+def _sekunden(retry_after: str | None, vorgabe: int = 60) -> int:
+    try:
+        return max(1, math.ceil(float(retry_after or "")))
+    except ValueError:
+        return vorgabe
 
 
 @dataclass
@@ -77,6 +118,32 @@ class Kellerwolke:
         self._ablegen(daten["token"], konto)
         return daten["token"], konto
 
+    async def geraet_anmelden(self, kennung: str, passwort: str, name: str) -> GeraetAngemeldet | None:
+        """Koppelt ein Gerät mit Name und Passwort, gebunden an diesen Posten; None bei falschem Namen oder Passwort.
+        `ZuVieleVersuche`, `KontoAbgelehnt`, `GeraeteAnmeldungFehlt` und `KellerwolkeWeg` nach der Antwort."""
+        r = await self._senden("POST", GERAETE_ANMELDEN, json={"kennung": kennung, "passwort": passwort, "name": name,
+                                                              "art": GERAETEART, "fuer_app": self.app})
+        if r.status_code == 401:
+            return None
+        if r.status_code == 429:
+            raise ZuVieleVersuche(_sekunden(r.headers.get("retry-after")))
+        if r.status_code == 403:
+            raise KontoAbgelehnt("Die Kellerwolke lässt dieses Konto nicht an")
+        if r.status_code in (404, 405):
+            raise GeraeteAnmeldungFehlt(f"Die Kellerwolke kennt {GERAETE_ANMELDEN} nicht")
+        if r.status_code >= 400:
+            raise KellerwolkeWeg(f"Die Kellerwolke antwortet mit {r.status_code}")
+        try:
+            daten = r.json()
+            b, g = daten["benutzer"], daten["geraet"]
+            konto = Konto(id=str(b["id"]), name=b["name"], rolle=b.get("rolle") or "mitglied")
+            angemeldet = GeraetAngemeldet(schluessel=daten["schluessel"], konto=konto, geraet_id=str(g["id"]),
+                                          geraet_name=g.get("name") or name)
+        except (ValueError, KeyError, TypeError) as f:
+            raise KellerwolkeWeg(f"Unerwartete Antwort der Kellerwolke: {type(f).__name__}") from f
+        self._ablegen(angemeldet.schluessel, konto)
+        return angemeldet
+
     async def pruefen(self, token: str) -> Konto | None:
         """Das Konto zur Sitzung, oder None (unbekannt, abgelaufen, für eine andere App). `KellerwolkeWeg`, wenn sie
         nicht erreichbar ist und keine frühere Bestätigung trägt."""
@@ -112,7 +179,7 @@ class Kellerwolke:
         return konto
 
     async def _sitzung_fragen(self, token: str) -> Konto | None:
-        r = await self._senden("GET", "/api/v1/auth/status", headers={"X-Kellerwolke-Sitzung": token})
+        r = await self._senden("GET", "/api/v1/auth/status", headers={KOPF: token})
         if r.status_code >= 400:
             raise KellerwolkeWeg(f"Die Kellerwolke antwortet mit {r.status_code}")
         daten = r.json()
@@ -140,10 +207,14 @@ class Kellerwolke:
         jetzt = self._uhr()
         self._gemerkt[schluessel] = _Gemerkt(konto, jetzt + self.merken_s, jetzt)
 
-    async def abmelden(self, token: str) -> None:
+    async def abmelden(self, token: str) -> bool:
+        """Beendet die Sitzung, ein Geräteschlüssel trennt das Gerät. Hier ist sie in jedem Fall vergessen; True, wenn die
+        Kellerwolke es bestätigt hat (sonst läuft eine Sitzung dort von selbst ab, ein Gerät bleibt gekoppelt)."""
         self._gemerkt.pop(self._schluessel(token), None)
-        if token:
-            try:
-                await self._senden("POST", "/api/v1/auth/logout", headers={"X-Kellerwolke-Sitzung": token})
-            except KellerwolkeWeg:
-                pass          # die Sitzung ist hier vergessen; in der Kellerwolke läuft sie von selbst ab
+        if not token:
+            return False
+        try:
+            r = await self._senden("POST", "/api/v1/auth/logout", headers={KOPF: token})
+        except KellerwolkeWeg:
+            return False
+        return r.status_code < 400

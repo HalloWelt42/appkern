@@ -8,6 +8,12 @@ Programme haben keinen Keks: sie kommen mit dem App-Schlüssel der Kellerwolke i
 `Authorization: Bearer kw_app_...`, wie überall im Verbund; HELF-169). Es gelten dieselben Konten wie für Menschen
 (`erlaubt`), Caddy reicht den Kopf an die App weiter. Ein Programm wird nie auf die Anmeldeseite geschickt.
 
+Desktop-Apps sind gekoppelte Geräte (NETZ-43): `POST /_<kennung>/geraet` mit JSON `{kennung, passwort, name}` ergibt über
+die Kellerwolke einen Geräteschlüssel, den die App danach im Kopf `X-Kellerwolke-Sitzung` schickt; geprüft wird er wie der
+Keks. Eine Abweisung an Programme trägt das Kennzeichen `WWW-Authenticate: Kellerwolke-Sitzung` und im JSON den Pfad der
+Anmeldung (`anmelden`). Browser unterscheidet der Posten wie bisher am Seitenaufruf (GET, Accept mit text/html, ohne
+Kopf und App-Schlüssel): nur der geht auf die Anmeldeseite. `POST /_<kennung>/abmelden` mit dem Kopf trennt das Gerät (204).
+
 Genutzt vom Vorbau am Mac und auf dem Pi (Kennung vorbau, alle Apps eines Rechners hinter einer Anmeldung) und von
 Zusage auf dem Pi (eigener Posten im Compose der App). Der Posten selbst lauscht nie im Netz, nur Caddy davor.
 """
@@ -15,19 +21,23 @@ Zusage auf dem Pi (eigener Posten im Compose der App). Der Posten selbst lauscht
 from __future__ import annotations
 
 import html
+import math
 import time
 from collections import deque
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
-from pydantic import Field
+from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .. import __version__
-from .kellerwolke import APP_PRAEFIX, Kellerwolke, KellerwolkeWeg, Konto
+from ..sitzungskopf import ABGEWIESEN, KOPF
+from .kellerwolke import (APP_PRAEFIX, GeraeteAnmeldungFehlt, Kellerwolke, KellerwolkeWeg, Konto, KontoAbgelehnt,
+                          ZuVieleVersuche)
 
 STATISCH = Path(__file__).with_name("statisch")
 
@@ -64,6 +74,33 @@ class Einstellungen(BaseSettings):
         return f"X-{self.kennung.capitalize()}-{was}"
 
 
+class GeraetEingabe(BaseModel):
+    """Anmeldung einer Desktop-App: Konto der Kellerwolke und der Name, unter dem das Gerät dort erscheint."""
+
+    kennung: str = Field(min_length=1, max_length=200)
+    passwort: str = Field(min_length=1, max_length=1024)
+    name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("kennung", "name", mode="before")
+    @classmethod
+    def _getrimmt(cls, wert: object) -> object:
+        return wert.strip() if isinstance(wert, str) else wert
+
+
+class GeraetAus(BaseModel):
+    id: str
+    name: str
+
+
+class GeraetAntwort(BaseModel):
+    """Der Schlüssel steht nur in dieser Antwort; `abmelden` ist der Pfad, der das Gerät wieder trennt."""
+
+    schluessel: str
+    konto: str
+    geraet: GeraetAus
+    abmelden: str
+
+
 class Bremse:
     """Höchstens `grenze` falsche Anmeldungen je Absender im Fenster; danach wartet er, bis die älteste herausfällt."""
 
@@ -98,6 +135,30 @@ def _app_schluessel(request: Request) -> str:
     art, _, wert = request.headers.get("authorization", "").partition(" ")
     wert = wert.strip()
     return wert if art.lower() == "bearer" and wert.startswith(APP_PRAEFIX) else ""
+
+
+def _geraete_schluessel(request: Request) -> str:
+    """Der Geräteschlüssel (oder eine Sitzung) einer Desktop-App aus dem Kopf X-Kellerwolke-Sitzung, sonst leer."""
+    return request.headers.get(KOPF, "").strip()
+
+
+async def _erstes_konto(e: Einstellungen, wege: list[tuple[Callable[[str], Awaitable[Konto | None]], str]]) -> Konto | None:
+    """Das erste zugelassene Konto aus Keks, Kopf und App-Schlüssel, in dieser Reihenfolge; fehlende werden übersprungen.
+    Ist die Kellerwolke weg und trägt keiner der Wege, `KellerwolkeWeg`."""
+    weg: KellerwolkeWeg | None = None
+    for fragen, token in wege:
+        if not token:
+            continue
+        try:
+            konto = await fragen(token)
+        except KellerwolkeWeg as f:
+            weg = f
+            continue
+        if konto is not None and _darf(e, konto):
+            return konto
+    if weg is not None:
+        raise weg
+    return None
 
 
 def _ziel(roh: str | None, pfad: str) -> str:
@@ -197,24 +258,33 @@ def erstellen(e: Einstellungen | None = None, kellerwolke: Kellerwolke | None = 
     def name_der_app(request: Request) -> str:
         return _kopf_text(request.headers.get(e.kopf("App")) or "") or e.app
 
+    def abgewiesen(detail: str) -> JSONResponse:
+        """401 an ein Programm: mit Kennzeichen und dem Pfad, unter dem sich eine Desktop-App als Gerät anmeldet."""
+        return JSONResponse({"detail": detail, "anmelden": f"{pfad}/geraet"}, status_code=401,
+                            headers={**ABGEWIESEN, "Cache-Control": "no-store"})
+
+    def weg() -> JSONResponse:
+        return JSONResponse({"detail": "Die Kellerwolke ist nicht erreichbar; anmelden geht gerade nicht."}, status_code=503)
+
     @app.get(f"{pfad}/pruefen")
     async def pruefen(request: Request) -> Response:
-        app_schluessel = _app_schluessel(request)
+        geraet, app_schluessel = _geraete_schluessel(request), _app_schluessel(request)
         try:
-            konto = await kw.pruefen(request.cookies.get(keks, ""))
-            if (konto is None or not _darf(e, konto)) and app_schluessel:
-                konto = await kw.app_pruefen(app_schluessel)
+            konto = await _erstes_konto(e, [(kw.pruefen, request.cookies.get(keks, "")), (kw.pruefen, geraet),
+                                            (kw.app_pruefen, app_schluessel)])
         except KellerwolkeWeg:
-            return JSONResponse({"detail": "Die Kellerwolke ist nicht erreichbar; anmelden geht gerade nicht."}, status_code=503)
-        if konto is not None and _darf(e, konto):
+            return weg()
+        if konto is not None:
             return Response(status_code=200, headers={e.kopf("Konto"): quote(konto.name)})
+        if geraet:
+            return abgewiesen("Diese Anmeldung gilt hier nicht (mehr)")
         if app_schluessel:
             return JSONResponse({"detail": "Dieser App-Schlüssel gilt hier nicht"}, status_code=401)
         seite = request.headers.get("x-forwarded-method", "GET") == "GET" and "text/html" in request.headers.get("accept", "")
         if seite:
             ziel = _ziel(request.headers.get("x-forwarded-uri"), pfad)
             return RedirectResponse(f"{pfad}/anmelden?ziel={quote(ziel, safe='')}", status_code=302)
-        return JSONResponse({"detail": "Anmeldung nötig"}, status_code=401)
+        return abgewiesen("Anmeldung nötig")
 
     @app.get(f"{pfad}/anmelden")
     async def seite(request: Request, ziel: str = "/") -> HTMLResponse:
@@ -248,8 +318,42 @@ def erstellen(e: Einstellungen | None = None, kellerwolke: Kellerwolke | None = 
         antwort.set_cookie(keks, token, max_age=e.gueltig_tage * 86400, path="/", secure=True, httponly=True, samesite="lax")
         return antwort
 
+    @app.post(f"{pfad}/geraet", status_code=201, response_model=GeraetAntwort)
+    async def geraet_anmelden(eingabe: GeraetEingabe, request: Request) -> Response:
+        """Anmeldung einer Desktop-App: ergibt einen Geräteschlüssel für den Kopf X-Kellerwolke-Sitzung."""
+        wer = _absender(request)
+
+        def nein(status: int, detail: str, **koepfe: str) -> JSONResponse:
+            return JSONResponse({"detail": detail}, status_code=status, headers={"Cache-Control": "no-store", **koepfe})
+
+        if (warten := bremse.gesperrt_s(wer)) > 0:
+            return nein(429, "Zu viele falsche Anmeldungen", **{"Retry-After": str(math.ceil(warten))})
+        try:
+            ergebnis = await kw.geraet_anmelden(eingabe.kennung, eingabe.passwort, eingabe.name)
+        except ZuVieleVersuche as f:
+            return nein(429, "Zu viele Anmeldungen an der Kellerwolke", **{"Retry-After": str(f.sekunden)})
+        except KontoAbgelehnt:
+            return nein(403, f"Das Konto {eingabe.kennung} ist hier nicht zugelassen")
+        except GeraeteAnmeldungFehlt:
+            return nein(404, "Die Kellerwolke bietet die Anmeldung von Geräten noch nicht an")
+        except KellerwolkeWeg:
+            return weg()
+        if ergebnis is None:
+            bremse.fehler(wer)
+            return nein(401, "Name oder Passwort stimmen nicht")
+        if not _darf(e, ergebnis.konto):
+            await kw.abmelden(ergebnis.schluessel)      # das Gerät ist sofort wieder getrennt
+            return nein(403, f"Das Konto {ergebnis.konto.name} ist hier nicht zugelassen")
+        bremse.gut(wer)
+        antwort = GeraetAntwort(schluessel=ergebnis.schluessel, konto=ergebnis.konto.name,
+                                geraet=GeraetAus(id=ergebnis.geraet_id, name=ergebnis.geraet_name), abmelden=f"{pfad}/abmelden")
+        return JSONResponse(antwort.model_dump(), status_code=201, headers={"Cache-Control": "no-store"})
+
     @app.post(f"{pfad}/abmelden")
     async def abmelden(request: Request) -> Response:
+        if geraet := _geraete_schluessel(request):
+            # Desktop-App: das Gerät wird in der Kellerwolke getrennt; geht das nicht, sagt 503 es der App
+            return Response(status_code=204) if await kw.abmelden(geraet) else weg()
         await kw.abmelden(request.cookies.get(keks, ""))
         antwort = RedirectResponse(f"{pfad}/anmelden", status_code=303)
         antwort.delete_cookie(keks, path="/", secure=True, httponly=True, samesite="lax")

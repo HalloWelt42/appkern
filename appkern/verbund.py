@@ -29,6 +29,7 @@ from fastapi.responses import Response, StreamingResponse
 from starlette.background import BackgroundTask
 
 from appkern.einstellungen import Angebot, Option
+from appkern.sitzungskopf import KOPF
 
 if TYPE_CHECKING:
     from appkern.app.geruest import Geruest, Verbindung
@@ -36,7 +37,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger("appkern.verbund")
 ABFRAGE = httpx.Timeout(10.0)
 ARBEIT = httpx.Timeout(10.0, read=None, write=60.0, pool=None)
-SITZUNG = "X-Kellerwolke-Sitzung"
+SITZUNG = KOPF
 #: Köpfe, die beim Durchreichen von Inhalten mitgehen (hin: Bereiche; zurück: Art, Länge, Bereich, Zwischenspeicher)
 HIN = ("range", "if-range")
 ZURUECK = ("content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified", "cache-control",

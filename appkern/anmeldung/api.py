@@ -26,11 +26,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from appkern.protokoll import Protokoll
+from appkern.sitzungskopf import ABGEWIESEN    # Kennzeichen: diese App weist die Anmeldung ab
+from appkern.sitzungskopf import KOPF as SITZUNGSKOPF
 
 from .dienst import APP_PRAEFIX, Anmeldung, AnmeldungsFehler, Konto
 
-KOPF = "x-kellerwolke-sitzung"
-ABGEWIESEN = {"WWW-Authenticate": "Kellerwolke-Sitzung"}     # Kennzeichen: diese App weist die Anmeldung ab
+KOPF = SITZUNGSKOPF.lower()
 COOKIE = "app_inhalt"
 INHALT_PFAD = "/api/v1/inhalt"                                  # Inhaltsadressen (Bilder, Töne) hinter dem Cookie
 
