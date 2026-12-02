@@ -29,14 +29,19 @@ logger = logging.getLogger("appkern.datenbank")
 
 LESER = 4            # Leseverbindungen einer Datei, also so viele Lesungen zugleich
 WARTEN_MS = 5000     # so lange wartet eine Verbindung, wenn SQLite gerade sperrt
+WAL_GRENZE = 16 * 1024 * 1024   # so groß bleibt die WAL-Datei nach einem großen Schreiben höchstens liegen (KINO-192)
 
 
 class Datenbank:
-    def __init__(self, pfad: Path | str, *, leser: int = LESER) -> None:
+    def __init__(self, pfad: Path | str, *, leser: int = LESER, wal_grenze: int = WAL_GRENZE) -> None:
         """`pfad` einer Datei (der Ordner entsteht bei Bedarf) oder ":memory:" für Tests. `leser`: so viele Lesungen
-        laufen gleichzeitig, jede in ihrer eigenen Verbindung (im Speicher gibt es nur die eine)."""
+        laufen gleichzeitig, jede in ihrer eigenen Verbindung (im Speicher gibt es nur die eine). `wal_grenze` in
+        Bytes: SQLite gibt die WAL-Datei sonst nie frei, sie bliebe so groß wie das größte Schreiben je war; mit der
+        Grenze kürzt SQLite sie, sobald alles in die Datenbank übertragen ist. Während des Schreibens wächst sie
+        trotzdem so weit wie nötig."""
         self.pfad = str(pfad)
         self.leser = max(1, leser)
+        self.wal_grenze = max(0, wal_grenze)
         self._schreiber: sqlite3.Connection | None = None
         self._sperre = asyncio.Lock()                    # eine Schreibarbeit zugleich
         self._lesende: list[sqlite3.Connection] = []     # alle Leseverbindungen
@@ -69,6 +74,7 @@ class Datenbank:
         modus = v.execute("PRAGMA journal_mode=WAL").fetchone()[0]
         v.execute("PRAGMA foreign_keys=ON")
         v.execute(f"PRAGMA busy_timeout={WARTEN_MS}")
+        v.execute(f"PRAGMA journal_size_limit={self.wal_grenze}")   # die Grenze gilt für die schreibende Verbindung
         v.execute("CREATE TABLE IF NOT EXISTS appkern_schema (baustein TEXT PRIMARY KEY, stufe INTEGER NOT NULL)")
         return v, str(modus).lower() == "wal"
 

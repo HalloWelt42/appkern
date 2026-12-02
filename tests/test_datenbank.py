@@ -120,3 +120,21 @@ async def test_wieder_oeffnen_nach_dem_schliessen(tmp_path: Path):
     await db.oeffnen()
     assert await asyncio.gather(*(db.zeile("SELECT count(*) AS n FROM t") for _ in range(5))) == [{"n": 1}] * 5
     await db.schliessen()
+
+
+async def test_wal_datei_schrumpft_nach_grossem_schreiben_auf_die_grenze(tmp_path: Path):
+    """KINO-192: ohne Grenze blieb die WAL-Datei nach einem großen Schreiben dauerhaft so groß (87 MB im Kinosaal)."""
+    pfad = tmp_path / "d.sqlite"
+    grenze = 256 * 1024
+    db = await offen(pfad, wal_grenze=grenze)
+    wal = Path(f"{pfad}-wal")
+
+    def gross(v: sqlite3.Connection) -> None:
+        v.executemany("INSERT INTO t (n) VALUES (?)", [(b"x" * 1000,) for _ in range(8000)])   # 8 MB, über dem selbsttätigen Übertragen ab 4 MB
+
+    await db.transaktion(gross)
+    assert wal.stat().st_size > 16 * grenze                # das große Schreiben braucht Platz
+    for i in range(3):                                     # nach dem selbsttätigen Übertragen beginnt die WAL von vorn
+        await db.ausfuehren("INSERT INTO t (n) VALUES (?)", (i,))
+    assert wal.stat().st_size <= grenze
+    await db.schliessen()
