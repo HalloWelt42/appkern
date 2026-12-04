@@ -2,30 +2,29 @@
    data-vorlage="flaechen" am Wurzelelement; die Breite regelt der Einstieg.
 
    Regeln: keine Linien zwischen Flächen, keine Schatten auf ruhenden Flächen, keine Ringe. Gewählt heißt Wahlfläche mit
-   Wahlschrift; Fokus der Tastatur heißt Fokusfläche. Die Seitenleiste ist dunkel und setzt für alles in ihr die Marken
-   der Schrift und Flächen um, damit Einträge, Felder und Zähler darin von selbst passen. */
+   Wahlschrift; Fokus der Tastatur heißt Fokusfläche. Die Seitenleiste (.seite) ist dunkel und setzt für alles in ihr die
+   Marken der Schrift und Flächen um, damit Einträge, Felder und Zähler darin von selbst passen. */
 
 /* ═══ Grund ═══ */
 :root[data-vorlage="flaechen"] :is(h1, h2, h3) { font-family: var(--schrift-titel); }
 :root[data-vorlage="flaechen"] :focus-visible { outline: none; background-color: var(--fokus-flaeche); }
 :root[data-vorlage="flaechen"] ::selection { background: var(--akzent-weich); }
 
-/* ═══ Schale: Kopf und Fuß ohne Linie, Leiste dunkel ═══ */
-:root[data-vorlage="flaechen"] :is(.kopf, .fuss) { box-shadow: none; }
+/* ═══ Schale: Kopf, Fuß und Seitenleiste ohne Linie, die Seitenleiste dunkel ═══ */
+:root[data-vorlage="flaechen"] :is(.kopf, .fuss, .seite) { border-color: transparent; box-shadow: none; }
 :root[data-vorlage="flaechen"] .marke { font-family: var(--schrift-titel); }
-:root[data-vorlage="flaechen"] .nav {
+:root[data-vorlage="flaechen"] .seite {
   --leiste: var(--seitenleiste); --text: var(--seitenleiste-text); --text-2: var(--seitenleiste-text-2);
   --text-3: var(--seitenleiste-text-3); --bereich: var(--seitenleiste-ueber); --flaeche: var(--seitenleiste-ueber);
   --flaeche-2: var(--seitenleiste-ueber); --karte: var(--seitenleiste-ueber); --karte-2: var(--seitenleiste-wahl);
   --karte-3: var(--seitenleiste-ueber); --wahl: var(--seitenleiste-wahl); --wahl-text: var(--seitenleiste-wahl-text);
   --fokus-flaeche: var(--seitenleiste-wahl); --rand: var(--seitenleiste-rand); --rand-stark: var(--seitenleiste-rand);
   --akzent: var(--seitenleiste-wahl-text);
-  background: var(--seitenleiste); color: var(--text); box-shadow: none;
+  background: var(--seitenleiste); color: var(--text);
 }
-:root[data-vorlage="flaechen"] :is(.navi, .nav-eintrag):hover { background: var(--seitenleiste-ueber); }
-:root[data-vorlage="flaechen"] :is(.navi, .nav-eintrag).aktiv { background: var(--wahl); color: var(--wahl-text); font-weight: 600; }
-:root[data-vorlage="flaechen"] :is(.navi, .nav-eintrag).aktiv i { color: var(--wahl-text); }
-:root[data-vorlage="flaechen"] .nav-fuss { border-top: 0; }
+:root[data-vorlage="flaechen"] .navi:hover { background: var(--seitenleiste-ueber); color: var(--text); }
+:root[data-vorlage="flaechen"] .navi.aktiv { background: var(--wahl); color: var(--wahl-text); font-weight: 600; }
+:root[data-vorlage="flaechen"] .navi.aktiv i { color: var(--wahl-text); }
 
 /* ═══ Knöpfe: Fläche ohne Rand; gewählt als Wahlfläche ═══ */
 :root[data-vorlage="flaechen"] .knopf { border-color: transparent; }
