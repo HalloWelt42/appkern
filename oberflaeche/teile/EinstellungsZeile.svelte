@@ -106,7 +106,8 @@
   <div>
     <div class="name">{feld.titel}{#if thema}<Hilfepunkt {thema} {abschnitt} titel="Hilfe zu {feld.titel}" />{/if}{#if geaendert}<span
       class="einstellung-punkt" title="Geändert, noch nicht gespeichert"></span>{/if}</div>
-    <div class="erklaerung">{feld.beschreibung}{HERKUNFT[feld.herkunft]}{#if stand} · {stand}{/if}</div>
+    <div class="erklaerung">{feld.beschreibung}{HERKUNFT[feld.herkunft]}</div>
+    {#if stand}<div class="erklaerung">{stand}</div>{/if}
   </div>
   <div class="wert">
     {#if feld.herkunft === "fest"}
