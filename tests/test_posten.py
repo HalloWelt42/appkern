@@ -2,7 +2,8 @@
 Schnittstellen bekommen 401; eine Anmeldung gilt nur für den Vorbau und nur für erlaubte Konten; Fehlversuche bremsen;
 fällt die Kellerwolke aus, trägt eine bestätigte Sitzung weiter, eine unbestätigte nicht. Programme kommen mit dem
 App-Schlüssel der Kellerwolke durch, nach denselben Regeln (HELF-169). Desktop-Apps melden sich als Gerät an und schicken
-den Geräteschlüssel im Kopf X-Kellerwolke-Sitzung (NETZ-43)."""
+den Geräteschlüssel im Kopf X-Kellerwolke-Sitzung (NETZ-43); ohne Passwort koppeln sie sich mit einem Code aus der
+Kellerwolke (NETZ-45)."""
 
 from __future__ import annotations
 
@@ -35,12 +36,16 @@ class ScheinKellerwolke:
         self.geraete: list[dict] = []                         # was die Kellerwolke zum Koppeln mit Passwort bekam
         self.geraete_anmelden = True                          # Kellerwolke mit KW-26
         self.bremst = False
+        self.codes: dict[str, str] = {}                       # gültiger Code -> Konto, je Code einmal einlösbar
+        self.gekoppelt: list[dict] = []                       # was die Kellerwolke zum Koppeln mit Code bekam
 
     def __call__(self, r: httpx.Request) -> httpx.Response:
         if self.aus:
             raise httpx.ConnectError("weg", request=r)
         if r.url.path == "/api/v1/geraete/anmelden":
             return self._geraet(json.loads(r.content))
+        if r.url.path == "/api/v1/geraete/koppeln":
+            return self._koppeln(json.loads(r.content))
         if r.url.path == "/api/v1/auth/login":
             d = json.loads(r.content)
             konto = KONTEN.get(d["kennung"])
@@ -88,6 +93,25 @@ class ScheinKellerwolke:
                   "gekoppelt_am": "2026-12-02T20:00:00Z", "zuletzt_am": None, "zuletzt_adresse": None, "app": d["fuer_app"]}
         return httpx.Response(201, json={"schluessel": schluessel, "geraet": geraet,
                                          "benutzer": {"id": konto[2], "name": d["kennung"], "rolle": konto[1], "aktiv": True}})
+
+
+    def _koppeln(self, d: dict) -> httpx.Response:
+        if self.bremst:
+            return httpx.Response(429, json={"detail": "Zu viele Versuche"}, headers={"Retry-After": "42"})
+        # wie die Kellerwolke (KoppelnEingabe): Art webapp oder browser, Gerätename ohne Steuerzeichen
+        if d.get("art") not in ("webapp", "browser") or not re.fullmatch(r"[^\x00-\x1f]{1,60}", d.get("name", "").strip()):
+            return httpx.Response(422, json={"detail": [{"msg": "ungültig"}]})
+        self.gekoppelt.append(d)
+        kennung = self.codes.pop(d["code"], None)
+        if kennung is None:
+            return httpx.Response(404, json={"detail": "Dieser Code gilt nicht (mehr)."})
+        konto = KONTEN[kennung]
+        schluessel = f"kw_gekoppelt_{len(self.gekoppelt)}"
+        self.sitzungen[schluessel] = (kennung, d.get("fuer_app") or "")
+        geraet = {"id": f"1000000{len(self.gekoppelt)}-aaaa-bbbb-cccc-dddddddddddd", "name": d["name"], "art": d["art"],
+                  "gekoppelt_am": "2026-12-04T20:00:00Z", "zuletzt_am": None, "zuletzt_adresse": None, "app": d.get("fuer_app")}
+        return httpx.Response(201, json={"schluessel": schluessel, "geraet": geraet,
+                                         "benutzer": {"id": konto[2], "name": kennung, "rolle": konto[1], "aktiv": True}})
 
 
 @pytest.fixture
@@ -309,7 +333,7 @@ def test_abweisung_an_programme_mit_kennzeichen_und_pfad(aufbau):
     c, schein, _ = aufbau()
     r = c.get("/_vorbau/pruefen", headers=PROGRAMM)
     assert r.status_code == 401 and r.headers["www-authenticate"] == "Kellerwolke-Sitzung"
-    assert r.json() == {"detail": "Anmeldung nötig", "anmelden": "/_vorbau/geraet"}
+    assert r.json() == {"detail": "Anmeldung nötig", "anmelden": "/_vorbau/geraet", "koppeln": "/_vorbau/koppeln"}
     schein.sitzungen["voll"] = ("alpha", "")                  # eine volle Sitzung der Kellerwolke gilt hier nicht
     for schluessel in ("kw_geraet_erfunden", "voll"):
         r = c.get("/_vorbau/pruefen", headers={**SEITE, KOPF: schluessel})
@@ -420,3 +444,60 @@ def test_geraeteschluessel_gilt_nur_ohne_sec_fetch(aufbau):
     schluessel = geraet(c).json()["schluessel"]
     assert c.get("/_vorbau/pruefen", headers={**PROGRAMM, KOPF: schluessel}).status_code == 200
     assert c.get("/_vorbau/pruefen", headers={**SKRIPT, KOPF: schluessel}).status_code == 401
+
+
+# Koppeln mit Code (NETZ-45): die App kennt nur den Vorbau, den Namen seiner Sitzung in der Kellerwolke setzt der Posten.
+
+def koppeln(c, code="ABCD2345", name="Klartext auf Prüfrechner"):
+    return c.post("/_vorbau/koppeln", json={"code": code, "name": name})
+
+
+def test_koppeln_mit_code_ergibt_schluessel_fuer_den_posten(aufbau):
+    c, schein, uhr = aufbau()
+    schein.codes["ABCD2345"] = "alpha"
+    r = koppeln(c, " abcd-2345 ", " Klartext auf Prüfrechner ")
+    assert r.status_code == 201 and r.headers["cache-control"] == "no-store" and "set-cookie" not in r.headers
+    d = r.json()
+    assert d == {"schluessel": "kw_gekoppelt_1", "konto": "alpha",
+                 "geraet": {"id": "10000001-aaaa-bbbb-cccc-dddddddddddd", "name": "Klartext auf Prüfrechner"},
+                 "abmelden": "/_vorbau/abmelden"}
+    assert schein.gekoppelt == [{"code": "ABCD2345", "name": "Klartext auf Prüfrechner", "art": "webapp",
+                                 "fuer_app": "Vorbau Mac"}], "gebunden an den Posten, wie getippt eingelöst"
+    uhr[0] += 3600
+    r = c.get("/_vorbau/pruefen", headers={**PROGRAMM, KOPF: d["schluessel"]})
+    assert r.status_code == 200 and r.headers["x-vorbau-konto"] == "alpha"
+    assert koppeln(c, "ABCD2345").status_code == 404, "ein Code gilt nur einmal"
+
+
+def test_falscher_code_und_bremse(aufbau):
+    c, schein, _ = aufbau(fehlversuche=2)
+    for _ in range(2):
+        r = koppeln(c, "FALSCH12")
+        assert r.status_code == 404 and "neuen" in r.json()["detail"] and "schluessel" not in r.json()
+    schein.codes["ABCD2345"] = "alpha"
+    r = koppeln(c)
+    assert r.status_code == 429 and 0 < int(r.headers["retry-after"]) <= 600, "falsche Codes bremsen wie Passwörter"
+    assert geraet(c).status_code == 429 and anmelden(c).status_code == 429
+    assert schein.codes == {"ABCD2345": "alpha"}, "gebremst geht nichts an die Kellerwolke"
+
+
+def test_koppeln_mit_nicht_zugelassenem_konto_ist_sofort_getrennt(aufbau):
+    c, schein, _ = aufbau()
+    schein.codes["KIND2345"] = "kind"
+    r = koppeln(c, "KIND2345")
+    assert r.status_code == 403 and "nicht zugelassen" in r.json()["detail"] and "schluessel" not in r.json()
+    assert schein.abgemeldet == ["kw_gekoppelt_1"] and schein.sitzungen == {}
+
+
+def test_koppeln_mit_fehlern_und_ohne_kellerwolke(aufbau):
+    c, schein, _ = aufbau()
+    for code in ("", "äöü-", "x" * 33):
+        assert koppeln(c, code).status_code == 422 and schein.gekoppelt == []
+    assert koppeln(c, name="").status_code == 422 and schein.gekoppelt == []
+    r = koppeln(c, name="Klartext\x07")
+    assert r.status_code == 422 and "Gerätename" in r.json()["detail"], "die Kellerwolke lehnt ab: keine Störung (503)"
+    schein.bremst = True
+    r = koppeln(c)
+    assert r.status_code == 429 and r.headers["retry-after"] == "42"
+    schein.bremst, schein.aus = False, True
+    assert koppeln(c).status_code == 503

@@ -10,7 +10,10 @@ und im Ausfall getragen wird er wie eine Sitzung.
 
 Eine Desktop-App meldet sich als gekoppeltes Gerät an (NETZ-43): Name, Passwort und Gerätename ergeben bei der Kellerwolke
 einen Geräteschlüssel, der wie die Sitzung nur für den Posten gilt (`fuer_app`) und nie abläuft. Geprüft wird er wie eine
-Sitzung (`/api/v1/auth/status`), Abmelden trennt das Gerät. Der Aufruf an die Kellerwolke steht nur in `geraet_anmelden`.
+Sitzung (`/api/v1/auth/status`), Abmelden trennt das Gerät. Statt mit dem Passwort koppelt sie sich auch mit einem Code,
+den der Mensch angemeldet in der Kellerwolke unter Geräte erzeugt (NETZ-45, `geraet_koppeln`): Der Code ist der
+Nachweis, der Schlüssel gilt ebenso nur für den Posten. Die Aufrufe an die Kellerwolke stehen nur in `geraet_anmelden`
+und `geraet_koppeln`.
 """
 
 from __future__ import annotations
@@ -29,6 +32,10 @@ from appkern.sitzungskopf import KOPF
 _HOECHSTENS = 500          # so viele Sitzungen und App-Schlüssel merkt sich der Posten höchstens
 APP_PRAEFIX = "kw_app_"    # App-Schlüssel der Kellerwolke
 GERAETE_ANMELDEN = "/api/v1/geraete/anmelden"   # Kellerwolke KW-26: Gerät mit Name und Passwort koppeln (Art app)
+GERAETE_KOPPELN = "/api/v1/geraete/koppeln"     # Gerät mit einem Code koppeln (ohne Anmeldung, der Code ist der Nachweis)
+# Mit Code nimmt die Kellerwolke nur die Arten webapp und browser an (app gibt es nur über das Passwort); eine
+# Desktop-App mit eigener Webansicht kommt der Web-App am nächsten
+KOPPEL_ART = "webapp"
 
 
 class Konto(BaseModel):
@@ -139,6 +146,27 @@ class Kellerwolke:
             raise EingabeAbgelehnt("Die Kellerwolke nimmt Name oder Gerätename so nicht an")
         if r.status_code >= 400:
             raise KellerwolkeWeg(f"Die Kellerwolke antwortet mit {r.status_code}")
+        return self._gekoppelt(r, name)
+
+    async def geraet_koppeln(self, code: str, name: str) -> GeraetAngemeldet | None:
+        """Koppelt ein Gerät mit einem Code aus der Kellerwolke, gebunden an diesen Posten; None, wenn der Code nicht
+        (mehr) gilt (er gilt zehn Minuten und nur einmal). `ZuVieleVersuche`, `EingabeAbgelehnt` und `KellerwolkeWeg`
+        nach der Antwort; eine Kellerwolke ohne diesen Weg antwortet wie auf einen falschen Code."""
+        r = await self._senden("POST", GERAETE_KOPPELN, json={"code": code, "name": name, "art": KOPPEL_ART,
+                                                             "fuer_app": self.app})
+        if r.status_code == 404:
+            return None
+        if r.status_code == 429:
+            raise ZuVieleVersuche(_sekunden(r.headers.get("retry-after")))
+        if r.status_code == 422:
+            raise EingabeAbgelehnt("Die Kellerwolke nimmt Code oder Gerätename so nicht an")
+        if r.status_code >= 400:
+            raise KellerwolkeWeg(f"Die Kellerwolke antwortet mit {r.status_code}")
+        return self._gekoppelt(r, name)
+
+    def _gekoppelt(self, r: httpx.Response, name: str) -> GeraetAngemeldet:
+        """Schlüssel, Konto und Gerät aus der Antwort der Kellerwolke auf Anmelden oder Koppeln; gemerkt wie eine
+        bestätigte Sitzung."""
         try:
             daten = r.json()
             b, g = daten["benutzer"], daten["geraet"]

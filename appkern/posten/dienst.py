@@ -10,8 +10,11 @@ Programme haben keinen Keks: sie kommen mit dem App-Schlüssel der Kellerwolke i
 
 Desktop-Apps sind gekoppelte Geräte (NETZ-43): `POST /_<kennung>/geraet` mit JSON `{kennung, passwort, name}` ergibt über
 die Kellerwolke einen Geräteschlüssel, den die App danach im Kopf `X-Kellerwolke-Sitzung` schickt; geprüft wird er wie der
-Keks. Eine Abweisung an Programme trägt das Kennzeichen `WWW-Authenticate: Kellerwolke-Sitzung` und im JSON den Pfad der
-Anmeldung (`anmelden`). `POST /_<kennung>/abmelden` mit dem Kopf trennt das Gerät (204).
+Keks. Ohne Passwort geht es mit einem Code, den der Mensch angemeldet in der Kellerwolke unter Geräte erzeugt (NETZ-45):
+`POST /_<kennung>/koppeln` mit JSON `{code, name}` ergibt denselben Schlüssel in derselben Antwort, gebunden an diesen
+Posten (die App muss dessen Namen in der Kellerwolke nicht kennen). Eine Abweisung an Programme trägt das Kennzeichen
+`WWW-Authenticate: Kellerwolke-Sitzung` und im JSON beide Pfade (`anmelden` mit Passwort, `koppeln` mit Code).
+`POST /_<kennung>/abmelden` mit dem Kopf trennt das Gerät (204).
 
 Browser behandelt der Posten genau wie vor NETZ-43. Erkannt werden sie an den Köpfen `Sec-Fetch-*` (Fetch Metadata), die
 nur Browser setzen und die kein Skript einer Seite weglassen kann: Bei ihnen gehört der Kopf `X-Kellerwolke-Sitzung` der
@@ -42,8 +45,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .. import __version__
 from ..sitzungskopf import ABGEWIESEN, KOPF
-from .kellerwolke import (APP_PRAEFIX, EingabeAbgelehnt, GeraeteAnmeldungFehlt, Kellerwolke, KellerwolkeWeg, Konto,
-                          KontoAbgelehnt, ZuVieleVersuche)
+from .kellerwolke import (APP_PRAEFIX, EingabeAbgelehnt, GeraetAngemeldet, GeraeteAnmeldungFehlt, Kellerwolke,
+                          KellerwolkeWeg, Konto, KontoAbgelehnt, ZuVieleVersuche)
 
 STATISCH = Path(__file__).with_name("statisch")
 
@@ -88,6 +91,24 @@ class GeraetEingabe(BaseModel):
     name: str = Field(min_length=1, max_length=60)
 
     @field_validator("kennung", "name", mode="before")
+    @classmethod
+    def _getrimmt(cls, wert: object) -> object:
+        return wert.strip() if isinstance(wert, str) else wert
+
+
+class KoppelnEingabe(BaseModel):
+    """Koppeln einer Desktop-App mit einem Code aus der Kellerwolke (NETZ-45). Der Code darf so kommen, wie ihn der
+    Mensch abtippt ("abcd efgh", "ABCD-EFGH"): es zählen nur Buchstaben und Ziffern, groß geschrieben."""
+
+    code: str = Field(min_length=1, max_length=32)
+    name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("code", mode="before")
+    @classmethod
+    def _code(cls, wert: object) -> object:
+        return "".join(z for z in wert if z.isascii() and z.isalnum()).upper() if isinstance(wert, str) else wert
+
+    @field_validator("name", mode="before")
     @classmethod
     def _getrimmt(cls, wert: object) -> object:
         return wert.strip() if isinstance(wert, str) else wert
@@ -272,9 +293,23 @@ def erstellen(e: Einstellungen | None = None, kellerwolke: Kellerwolke | None = 
         return _kopf_text(request.headers.get(e.kopf("App")) or "") or e.app
 
     def abgewiesen(detail: str) -> JSONResponse:
-        """401 an ein Programm: mit Kennzeichen und dem Pfad, unter dem sich eine Desktop-App als Gerät anmeldet."""
-        return JSONResponse({"detail": detail, "anmelden": f"{pfad}/geraet"}, status_code=401,
-                            headers={**ABGEWIESEN, "Cache-Control": "no-store"})
+        """401 an ein Programm: mit Kennzeichen und den Pfaden, unter denen sich eine Desktop-App als Gerät anmeldet
+        (mit Passwort) oder koppelt (mit Code)."""
+        return JSONResponse({"detail": detail, "anmelden": f"{pfad}/geraet", "koppeln": f"{pfad}/koppeln"},
+                            status_code=401, headers={**ABGEWIESEN, "Cache-Control": "no-store"})
+
+    def nein(status: int, detail: str, **koepfe: str) -> JSONResponse:
+        return JSONResponse({"detail": detail}, status_code=status, headers={"Cache-Control": "no-store", **koepfe})
+
+    async def gekoppelt(ergebnis: GeraetAngemeldet, wer: str) -> JSONResponse:
+        """Antwort auf ein neu gekoppeltes Gerät: nur ein zugelassenes Konto behält es, sonst ist es sofort getrennt."""
+        if not _darf(e, ergebnis.konto):
+            await kw.abmelden(ergebnis.schluessel)
+            return nein(403, f"Das Konto {ergebnis.konto.name} ist hier nicht zugelassen")
+        bremse.gut(wer)
+        antwort = GeraetAntwort(schluessel=ergebnis.schluessel, konto=ergebnis.konto.name,
+                                geraet=GeraetAus(id=ergebnis.geraet_id, name=ergebnis.geraet_name), abmelden=f"{pfad}/abmelden")
+        return JSONResponse(antwort.model_dump(), status_code=201, headers={"Cache-Control": "no-store"})
 
     def weg() -> JSONResponse:
         return JSONResponse({"detail": "Die Kellerwolke ist nicht erreichbar; anmelden geht gerade nicht."}, status_code=503)
@@ -338,10 +373,6 @@ def erstellen(e: Einstellungen | None = None, kellerwolke: Kellerwolke | None = 
     async def geraet_anmelden(eingabe: GeraetEingabe, request: Request) -> Response:
         """Anmeldung einer Desktop-App: ergibt einen Geräteschlüssel für den Kopf X-Kellerwolke-Sitzung."""
         wer = _absender(request)
-
-        def nein(status: int, detail: str, **koepfe: str) -> JSONResponse:
-            return JSONResponse({"detail": detail}, status_code=status, headers={"Cache-Control": "no-store", **koepfe})
-
         if (warten := bremse.gesperrt_s(wer)) > 0:
             return nein(429, "Zu viele falsche Anmeldungen", **{"Retry-After": str(math.ceil(warten))})
         try:
@@ -359,13 +390,30 @@ def erstellen(e: Einstellungen | None = None, kellerwolke: Kellerwolke | None = 
         if ergebnis is None:
             bremse.fehler(wer)
             return nein(401, "Name oder Passwort stimmen nicht")
-        if not _darf(e, ergebnis.konto):
-            await kw.abmelden(ergebnis.schluessel)      # das Gerät ist sofort wieder getrennt
-            return nein(403, f"Das Konto {ergebnis.konto.name} ist hier nicht zugelassen")
-        bremse.gut(wer)
-        antwort = GeraetAntwort(schluessel=ergebnis.schluessel, konto=ergebnis.konto.name,
-                                geraet=GeraetAus(id=ergebnis.geraet_id, name=ergebnis.geraet_name), abmelden=f"{pfad}/abmelden")
-        return JSONResponse(antwort.model_dump(), status_code=201, headers={"Cache-Control": "no-store"})
+        return await gekoppelt(ergebnis, wer)
+
+    @app.post(f"{pfad}/koppeln", status_code=201, response_model=GeraetAntwort)
+    async def geraet_koppeln(eingabe: KoppelnEingabe, request: Request) -> Response:
+        """Koppeln einer Desktop-App mit einem Code aus der Kellerwolke (NETZ-45): ergibt denselben Geräteschlüssel wie
+        die Anmeldung mit Passwort. Ein falscher Code zählt bei der Bremse wie ein falsches Passwort."""
+        wer = _absender(request)
+        if (warten := bremse.gesperrt_s(wer)) > 0:
+            return nein(429, "Zu viele falsche Versuche", **{"Retry-After": str(math.ceil(warten))})
+        if not eingabe.code:
+            return nein(422, "Der Code besteht aus Buchstaben und Ziffern")
+        try:
+            ergebnis = await kw.geraet_koppeln(eingabe.code, eingabe.name)
+        except ZuVieleVersuche as f:
+            return nein(429, "Zu viele Versuche an der Kellerwolke", **{"Retry-After": str(f.sekunden)})
+        except EingabeAbgelehnt as f:
+            return nein(422, str(f))
+        except KellerwolkeWeg:
+            return weg()
+        if ergebnis is None:
+            bremse.fehler(wer)
+            return nein(404, "Dieser Code gilt nicht (mehr). Er gilt zehn Minuten und nur einmal; erzeug in der Kellerwolke "
+                             "unter Geräte einen neuen.")
+        return await gekoppelt(ergebnis, wer)
 
     @app.post(f"{pfad}/abmelden")
     async def abmelden(request: Request) -> Response:
