@@ -1,0 +1,55 @@
+/* Bausteine der Vorlage Flächen: was über die Marken (flaechen/marken.css) hinaus anders aussieht. Nur Marken, nur mit
+   data-vorlage="flaechen" am Wurzelelement; die Breite regelt der Einstieg.
+
+   Regeln: keine Linien zwischen Flächen, keine Schatten auf ruhenden Flächen, keine Ringe. Gewählt heißt Wahlfläche mit
+   Wahlschrift; Fokus der Tastatur heißt Fokusfläche. Die Seitenleiste ist dunkel und setzt für alles in ihr die Marken
+   der Schrift und Flächen um, damit Einträge, Felder und Zähler darin von selbst passen. */
+
+/* ═══ Grund ═══ */
+:root[data-vorlage="flaechen"] :is(h1, h2, h3) { font-family: var(--schrift-titel); }
+:root[data-vorlage="flaechen"] :focus-visible { outline: none; background-color: var(--fokus-flaeche); }
+:root[data-vorlage="flaechen"] ::selection { background: var(--akzent-weich); }
+
+/* ═══ Schale: Kopf und Fuß ohne Linie, Leiste dunkel ═══ */
+:root[data-vorlage="flaechen"] :is(.kopf, .fuss) { box-shadow: none; }
+:root[data-vorlage="flaechen"] .marke { font-family: var(--schrift-titel); }
+:root[data-vorlage="flaechen"] .nav {
+  --leiste: var(--seitenleiste); --text: var(--seitenleiste-text); --text-2: var(--seitenleiste-text-2);
+  --text-3: var(--seitenleiste-text-3); --bereich: var(--seitenleiste-ueber); --flaeche: var(--seitenleiste-ueber);
+  --flaeche-2: var(--seitenleiste-ueber); --karte: var(--seitenleiste-ueber); --karte-2: var(--seitenleiste-wahl);
+  --karte-3: var(--seitenleiste-ueber); --wahl: var(--seitenleiste-wahl); --wahl-text: var(--seitenleiste-wahl-text);
+  --fokus-flaeche: var(--seitenleiste-wahl); --rand: var(--seitenleiste-rand); --rand-stark: var(--seitenleiste-rand);
+  --akzent: var(--seitenleiste-wahl-text);
+  background: var(--seitenleiste); color: var(--text); box-shadow: none;
+}
+:root[data-vorlage="flaechen"] :is(.navi, .nav-eintrag):hover { background: var(--seitenleiste-ueber); }
+:root[data-vorlage="flaechen"] :is(.navi, .nav-eintrag).aktiv { background: var(--wahl); color: var(--wahl-text); font-weight: 600; }
+:root[data-vorlage="flaechen"] :is(.navi, .nav-eintrag).aktiv i { color: var(--wahl-text); }
+:root[data-vorlage="flaechen"] .nav-fuss { border-top: 0; }
+
+/* ═══ Knöpfe: Fläche ohne Rand; gewählt als Wahlfläche ═══ */
+:root[data-vorlage="flaechen"] .knopf { border-color: transparent; }
+:root[data-vorlage="flaechen"] .knopf.aktiv { background: var(--wahl); color: var(--wahl-text); border-color: transparent; }
+:root[data-vorlage="flaechen"] .knopf.ohne:hover { background: var(--karte-2); }
+
+/* ═══ Reiter, Segmente, Stufen, Chips: gewählt als Wahlfläche, ohne Rand und Schatten ═══ */
+:root[data-vorlage="flaechen"] .reiter :is(button, a) { border-color: transparent; }
+:root[data-vorlage="flaechen"] .reiter :is(button, a).aktiv { background: var(--wahl); color: var(--wahl-text); border-color: transparent; font-weight: 600; }
+:root[data-vorlage="flaechen"] .reiter :is(button, a).aktiv i { color: inherit; }
+:root[data-vorlage="flaechen"] :is(.segment button, .segment span).aktiv { background: var(--wahl); color: var(--wahl-text); box-shadow: none; }
+:root[data-vorlage="flaechen"] .reiterleiste button.aktiv { background: var(--wahl); color: var(--wahl-text); box-shadow: none; }
+:root[data-vorlage="flaechen"] .stufen { border-color: transparent; background: var(--karte-2); }
+:root[data-vorlage="flaechen"] .stufen button + button { box-shadow: none; }
+:root[data-vorlage="flaechen"] .stufen button.an { background: var(--wahl); color: var(--wahl-text); }
+:root[data-vorlage="flaechen"] .chip { border-color: transparent; }
+:root[data-vorlage="flaechen"] .chip.aktiv { background: var(--wahl); color: var(--wahl-text); border-color: transparent; }
+
+/* ═══ Eingaben: eingelassene Fläche, Fokus als Fokusfläche statt Rand ═══ */
+:root[data-vorlage="flaechen"] :is(.eingabe, .suche) { border-color: transparent; background: var(--flaeche-2); }
+:root[data-vorlage="flaechen"] :is(.eingabe:focus, .eingabe:focus-within, .suche:focus-within) { border-color: transparent; background: var(--fokus-flaeche); }
+:root[data-vorlage="flaechen"] .eingabe.geaendert { border-color: transparent; box-shadow: none; background: var(--akzent-weich); }
+
+/* ═══ Flächen: Karten, Tabellen, Hinweise ohne Linie und Schatten ═══ */
+:root[data-vorlage="flaechen"] :is(.karte, .tabelle, .auftrag, .protokoll-liste) { box-shadow: none; }
+:root[data-vorlage="flaechen"] .karte.gewaehlt { outline: none; background: var(--wahl); }
+:root[data-vorlage="flaechen"] .tabelle :is(th, td) { border-color: var(--hg); }

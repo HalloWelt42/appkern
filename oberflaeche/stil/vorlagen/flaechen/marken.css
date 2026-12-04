@@ -1,0 +1,113 @@
+/* Marken der Vorlage Flächen: ihre eine Wahrheit für Farben, Schriften, Ecken und Schatten, wie stil/marken.css für das
+   Grunddesign. Gewählt für die Pinnwand (HELF-339, Nutzer 04.12.2026: Muster C "Flächen"), steht aber jeder App offen.
+
+   Gilt nur mit data-vorlage="flaechen" am Wurzelelement (html); die Breite regelt der Einstieg. Hell und dunkel wie
+   gewohnt über data-theme, auch für einen Teil der Seite. Schriftgrößen und Maße kommen weiter aus den Schriftstufen.
+
+   Gestaltung: warme Tonflächen ohne Linien, eine dunkle Seitenleiste, Bernstein als Akzent, Überschriften in Chakra
+   Petch. Flächen heben sich nur durch ihren Ton ab, nie durch Rahmen oder Schatten. Gewählt, aktiv und Fokus zeigen sich
+   nur über Fläche und Schrift, nie über Ring, Rand oder Unterstrich. Kleine Ecken. Kontraste: Text über 7 : 1 auf jeder
+   Fläche, Nebentext und Etiketten über 4,5 : 1. */
+
+/* Beide Themen: Schriften, Ecken, neue Marken der Vorlage */
+:root[data-vorlage="flaechen"] {
+  --schrift-titel: "Chakra Petch", "Barlow", system-ui, sans-serif; /* Überschriften von Seiten, Blöcken und Spalten */
+  --r1: 3px;                            /* Marken, Zähler, kleine Flächen */
+  --r2: 4px;                            /* Knöpfe, Eingaben, Reiter, Einträge der Leiste */
+  --r3: 6px;                            /* Karten, Blöcke, Spalten */
+  --schatten: none;                     /* Flächen heben sich durch Ton ab, nicht durch Schatten */
+  --seitenleiste-rand: transparent;     /* in der dunklen Leiste keine Linien */
+}
+
+/* Hell: warmes Grau als Grund, fast weiße Karten, dunkle Leiste */
+:root[data-vorlage="flaechen"]:not([data-theme="dunkel"]), :root[data-vorlage="flaechen"] [data-theme="hell"] {
+  color-scheme: light;
+  --hg: #ebe8e2;                        /* Arbeitsfläche */
+  --leiste: #f6f4f0;                    /* Kopf und Fußleiste */
+  --flaeche: #fbfaf7;                   /* Karten und Blöcke */
+  --flaeche-2: #ece9e3;                 /* Knöpfe, Segmente, Felder */
+  --mulde: #dcd7ce;                     /* Balken, Code */
+  --bereich: #e0dcd4;                   /* Spalten und Bereiche um Karten */
+  --karte: #fbfaf7;
+  --karte-2: #ece9e3;
+  --karte-3: #e2ded6;                   /* überfahren und gedrückt */
+  --wahl: #f6e3bf;                      /* Gewähltes: Reiter, Segment, Eintrag */
+  --wahl-text: #6e4505;                 /* Schrift auf dem Gewählten, 7,4 : 1 */
+  --fokus-flaeche: #f6e3bf;             /* Fokus der Tastatur als Fläche, nie als Ring */
+  --text: #24221e;                      /* 15 : 1 auf der Karte */
+  --text-2: #55514a;                    /* 7,6 : 1 auf der Karte */
+  --text-3: #6f6a62;                    /* 5,2 : 1 auf der Karte, 4,6 : 1 auf dem Grund */
+  --rand: rgba(36, 34, 30, 0.08);       /* nur wo eine Linie unvermeidlich ist (Tabellen), sonst Ton */
+  --rand-stark: rgba(36, 34, 30, 0.14);
+  --diagrammlinie: rgba(36, 34, 30, 0.08);
+  --fokus-rand: transparent;            /* kein Ring: Fokus zeigt die Fläche */
+  --akzent: #8a5200;                    /* Bernstein als Schrift, 6,3 : 1 auf der Karte */
+  --akzent-weich: rgba(232, 160, 42, 0.22);
+  --akzent-flaeche: #e8a02a;            /* Hauptknöpfe und Schalter */
+  --auf-akzent: #24221e;                /* 8,2 : 1 auf der Akzentfläche */
+  --gut: #2f7342;
+  --gut-weich: rgba(60, 138, 79, 0.16);
+  --warn: #9a5a06;
+  --warn-weich: rgba(184, 115, 12, 0.16);
+  --gefahr: #a8322e;
+  --gefahr-weich: rgba(191, 63, 58, 0.14);
+  --gefahr-flaeche: #a8322e;
+  --info: #2f5f9c;
+  --toenung: 20%;
+  /* Seitenleiste: dunkel in beiden Themen */
+  --seitenleiste: #23262b;
+  --seitenleiste-text: #eceae6;         /* 13 : 1 */
+  --seitenleiste-text-2: #c4c1bb;
+  --seitenleiste-text-3: #a3a6ad;       /* 6,2 : 1 */
+  --seitenleiste-ueber: #2e3238;
+  --seitenleiste-wahl: #3a3326;
+  --seitenleiste-wahl-text: #f2b34a;    /* 7,6 : 1 auf der Wahl */
+  --schleier: rgba(235, 232, 226, 0.78);
+  --schatten-schwebend: 0 12px 32px rgba(36, 34, 30, 0.18), 0 2px 6px rgba(36, 34, 30, 0.1); /* Fenster, Menüs, Meldungen */
+}
+
+/* Dunkel: tiefes Warmgrau, Bernstein als Fläche und Schrift */
+:root[data-vorlage="flaechen"][data-theme="dunkel"], :root[data-vorlage="flaechen"] [data-theme="dunkel"] {
+  color-scheme: dark;
+  --hg: #1a1917;
+  --leiste: #201f1c;
+  --flaeche: #22211e;
+  --flaeche-2: #2d2b27;
+  --mulde: #141311;
+  --bereich: #22211e;
+  --karte: #2d2b27;
+  --karte-2: #37352f;
+  --karte-3: #413e37;
+  --wahl: #3a3020;
+  --wahl-text: #f2b34a;                 /* 7,7 : 1 auf der Wahl */
+  --fokus-flaeche: #3a3020;
+  --text: #ece9e3;                      /* 12 : 1 auf der Karte */
+  --text-2: #c4bfb5;                    /* 8 : 1 auf der Karte */
+  --text-3: #a29d93;                    /* 5,4 : 1 auf der Karte */
+  --rand: rgba(255, 250, 240, 0.07);
+  --rand-stark: rgba(255, 250, 240, 0.13);
+  --diagrammlinie: rgba(255, 250, 240, 0.06);
+  --fokus-rand: transparent;
+  --akzent: #f2b34a;                    /* 8 : 1 auf der Karte */
+  --akzent-weich: rgba(242, 179, 74, 0.16);
+  --akzent-flaeche: #e8a02a;
+  --auf-akzent: #1a1917;
+  --gut: #6fcf8a;
+  --gut-weich: rgba(95, 191, 122, 0.16);
+  --warn: #f2b34a;
+  --warn-weich: rgba(242, 179, 74, 0.16);
+  --gefahr: #f2867e;
+  --gefahr-weich: rgba(238, 106, 98, 0.16);
+  --gefahr-flaeche: #b8403a;
+  --info: #8db4e8;
+  --toenung: 24%;
+  --seitenleiste: #121212;
+  --seitenleiste-text: #e8e5df;
+  --seitenleiste-text-2: #c2beb6;
+  --seitenleiste-text-3: #9a968e;
+  --seitenleiste-ueber: #1f1e1c;
+  --seitenleiste-wahl: #3a3020;
+  --seitenleiste-wahl-text: #f2b34a;
+  --schleier: rgba(18, 17, 15, 0.76);
+  --schatten-schwebend: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+}

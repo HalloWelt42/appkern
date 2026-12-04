@@ -1,0 +1,8 @@
+/* Vorlage Flächen: warme Tonflächen ohne Linien, dunkle Seitenleiste, Bernstein, Überschriften in Chakra Petch; gewählt
+   und Fokus nur über die Fläche. Umschaltbar über data-vorlage="flaechen" am Wurzelelement; die Breite regelt der
+   Einstieg (vorlagen.css ab 1000 Pixel, vorlagen-alle-breiten.css in allen Breiten). Ohne das Merkmal bleibt das
+   Grunddesign unverändert. Laden nach leitstand.css und hilfe.css. Gewählt für die Pinnwand (HELF-339). */
+@import "@fontsource/chakra-petch/600.css";
+@import "@fontsource/chakra-petch/700.css";
+@import "./flaechen/marken.css";
+@import "./flaechen/bausteine.css";

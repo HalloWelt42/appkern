@@ -11,3 +11,4 @@
 @import "./vorlagen/klar.css" (min-width: 1000px);
 @import "./vorlagen/plakat.css" (min-width: 1000px);
 @import "./vorlagen/hifi.css" (min-width: 1000px);
+@import "./vorlagen/flaechen.css" (min-width: 1000px);
