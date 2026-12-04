@@ -100,7 +100,7 @@ class KoppelnEingabe(BaseModel):
     """Koppeln einer Desktop-App mit einem Code aus der Kellerwolke (NETZ-45). Der Code darf so kommen, wie ihn der
     Mensch abtippt ("abcd efgh", "ABCD-EFGH"): es zählen nur Buchstaben und Ziffern, groß geschrieben."""
 
-    code: str = Field(min_length=1, max_length=32)
+    code: str = Field(max_length=32)             # leer nach dem Bereinigen: eigene Meldung im Weg selbst
     name: str = Field(min_length=1, max_length=60)
 
     @field_validator("code", mode="before")

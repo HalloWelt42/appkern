@@ -493,6 +493,7 @@ def test_koppeln_mit_fehlern_und_ohne_kellerwolke(aufbau):
     c, schein, _ = aufbau()
     for code in ("", "äöü-", "x" * 33):
         assert koppeln(c, code).status_code == 422 and schein.gekoppelt == []
+    assert koppeln(c, "äöü-").json() == {"detail": "Der Code besteht aus Buchstaben und Ziffern"}
     assert koppeln(c, name="").status_code == 422 and schein.gekoppelt == []
     r = koppeln(c, name="Klartext\x07")
     assert r.status_code == 422 and "Gerätename" in r.json()["detail"], "die Kellerwolke lehnt ab: keine Störung (503)"
