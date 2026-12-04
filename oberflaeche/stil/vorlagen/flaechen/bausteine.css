@@ -7,7 +7,11 @@
 
 /* ═══ Grund ═══ */
 :root[data-vorlage="flaechen"] :is(h1, h2, h3) { font-family: var(--schrift-titel); }
-:root[data-vorlage="flaechen"] :focus-visible { outline: none; background-color: var(--fokus-flaeche); }
+:root[data-vorlage="flaechen"] :focus-visible { outline: none; }
+/* Fokusfläche nur auf Bedienelementen; Bereiche, die den Fokus bloß halten (tabindex -1, Tafeln), bleiben wie sie sind */
+:root[data-vorlage="flaechen"] :is(button, a[href], summary, select, [role="button"], [role="tab"], [role="option"], [role="menuitem"]):focus-visible {
+  background-color: var(--fokus-flaeche);
+}
 :root[data-vorlage="flaechen"] ::selection { background: var(--akzent-weich); }
 
 /* ═══ Schale: Kopf, Fuß und Seitenleiste ohne Linie, die Seitenleiste dunkel ═══ */
@@ -40,6 +44,10 @@
 :root[data-vorlage="flaechen"] .stufen { border-color: transparent; background: var(--karte-2); }
 :root[data-vorlage="flaechen"] .stufen button + button { box-shadow: none; }
 :root[data-vorlage="flaechen"] .stufen button.an { background: var(--wahl); color: var(--wahl-text); }
+/* Stufenwahl mit eigener Farbe je Stufe (Status, Priorität): getönte Fläche in der Stufenfarbe, ohne Ring */
+:root[data-vorlage="flaechen"] .stufen.stufenwahl button.an {
+  background: color-mix(in srgb, var(--stufe, var(--akzent-flaeche)) var(--toenung), var(--karte)); color: var(--stufe, var(--wahl-text)); box-shadow: none;
+}
 :root[data-vorlage="flaechen"] .chip { border-color: transparent; }
 :root[data-vorlage="flaechen"] .chip.aktiv { background: var(--wahl); color: var(--wahl-text); border-color: transparent; }
 
@@ -50,5 +58,13 @@
 
 /* ═══ Flächen: Karten, Tabellen, Hinweise ohne Linie und Schatten ═══ */
 :root[data-vorlage="flaechen"] :is(.karte, .tabelle, .auftrag, .protokoll-liste) { box-shadow: none; }
-:root[data-vorlage="flaechen"] .karte.gewaehlt { outline: none; background: var(--wahl); }
+:root[data-vorlage="flaechen"] :is(.karte, .zeile).gewaehlt { outline: none; background: var(--wahl); }
 :root[data-vorlage="flaechen"] .tabelle :is(th, td) { border-color: var(--hg); }
+
+/* ═══ Leere Zustände: oben links in der Flucht des Inhalts, nicht mittig ═══ */
+:root[data-vorlage="flaechen"] .leer { place-items: start; justify-content: start; text-align: left; padding: var(--a5); gap: var(--a2); }
+:root[data-vorlage="flaechen"] .leer i { font-size: var(--titel); }
+
+/* ═══ Treffer der Hilfe, Kästchen der Anmeldung: Fläche statt Ring ═══ */
+:root[data-vorlage="flaechen"] .hilfe-text mark.hilfe-treffer.aktiv { outline: none; }
+:root[data-vorlage="flaechen"] .anmeldung .kaestchen .k.aktiv { border-color: transparent; box-shadow: none; background: var(--wahl); }
