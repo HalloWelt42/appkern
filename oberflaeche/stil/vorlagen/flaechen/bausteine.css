@@ -62,7 +62,7 @@
 :root[data-vorlage="flaechen"] .tabelle :is(th, td) { border-color: var(--hg); }
 
 /* ═══ Leere Zustände: oben links in der Flucht des Inhalts, nicht mittig ═══ */
-:root[data-vorlage="flaechen"] .leer { place-items: start; justify-content: start; text-align: left; padding: var(--a5); gap: var(--a2); }
+:root[data-vorlage="flaechen"] .leer { place-items: initial; justify-items: stretch; align-content: start; text-align: left; padding: var(--a5); gap: var(--a2); }
 :root[data-vorlage="flaechen"] .leer i { font-size: var(--titel); }
 
 /* ═══ Treffer der Hilfe, Kästchen der Anmeldung: Fläche statt Ring ═══ */
