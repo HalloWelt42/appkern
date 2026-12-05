@@ -12,13 +12,16 @@
 //
 // Schalter: stumm, Abspielen ohne vorheriges Antippen (Prüfungen klicken per Skript), Kamera und Mikrofon als Attrappe
 // ohne Rückfrage, ohne Zwischenspeicher für Zurück (verlassene Seiten hielten sonst ihre Ereignisströme offen).
-// Umgebung: CHROME (Programm).
+// Programm: Chrome for Testing aus der Ablage des Appkerns, nie das Google Chrome des Nutzers. Läufe aus dessen Paket
+// meldet macOS als laufendes "Google Chrome" (ohne Fenster); ein Klick auf Chrome holte dann nur diesen unsichtbaren
+// Lauf nach vorn, und der Nutzer bekam nie ein Fenster (HELF-374). Umgebung: CHROME (Programm, ersetzt die Vorgabe).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 
-const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME = process.env.CHROME ?? path.join(os.homedir(), "Library/Application Support/Appkern/chrome",
+  "Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing");
 const PRAEFIX = "appkern-browser-";
 const SCHALTER = ["--headless=new", "--hide-scrollbars", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--no-first-run",
   "--disable-features=BackForwardCache", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
@@ -57,11 +60,16 @@ function richteAbraeumenEin() {
 
 // Öffnet einen eigenen Chrome mit einer leeren Seite; schalter ergänzt die festen Schalter (etwa für Erweiterungen)
 export async function oeffneSeite({ frist = FRIST_MS, schalter = [] } = {}) {
+  if (!fs.existsSync(CHROME)) throw new Error(`Kein Chrome for Testing unter ${CHROME} (Umgebung CHROME setzen oder dorthin legen)`);
   raeumeAlteProfile();
   richteAbraeumenEin();
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), `${PRAEFIX}${process.pid}-`));
+  // Chromes eigene Zwischenablage (etwa je Start ein Ordner url_fetcher) liegt im Profil und geht mit ihm (HELF-374)
+  const zwischen = path.join(profil, "tmp");
+  fs.mkdirSync(zwischen);
   const chrome = spawn(CHROME, [...SCHALTER, ...schalter, `--user-data-dir=${profil}`, "about:blank"],
-    { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"], detached: true });   // eigene Gruppe, siehe raeumeAb
+    { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"], detached: true,   // eigene Gruppe, siehe raeumeAb
+      env: { ...process.env, TMPDIR: `${zwischen}/` } });
   const beendet = new Promise((r) => chrome.once("exit", r));
   const eintrag = { chrome, profil };
   gestartet.add(eintrag);
