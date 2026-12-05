@@ -262,8 +262,8 @@ class Geruest(Generic[E]):
         self._laeuft = False
         self.push = None
         if push:
-            from ..push import Push                      # nur mit dem Extra push (Schlüssel und Verschlüsselung)
-            self.push = Push(self.db, lambda: self.einstellungen.stand.adresse or f"mailto:{kennung}@localhost",
+            from ..push import Push, absender_von                   # nur mit dem Extra push (Schlüssel und Verschlüsselung)
+            self.push = Push(self.db, lambda: absender_von(self.einstellungen.stand.adresse, kennung),
                              transport=transport)
 
     # --- Angebote für die Einstellungen: Auswahl aus dem System statt bloßer Textfelder ----------------------------

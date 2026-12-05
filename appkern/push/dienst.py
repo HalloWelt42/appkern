@@ -101,6 +101,21 @@ def verschluesseln(nutzlast: bytes, p256dh: str, auth: str) -> bytes:
                             dh=_b64(p256dh), auth_secret=_b64(auth), version="aes128gcm")
 
 
+#: Namen, die nur im eigenen Netz gelten. Apple lehnt eine Unterschrift mit so einem Absender ab ("BadJwtToken", HELF-363).
+HAUSNAMEN = (".lan", ".local", ".home", ".internal", ".localhost", ".test")
+
+
+def absender_von(adresse: str, kennung: str) -> str:
+    """Der Absender in der Unterschrift: die Adresse der App, wenn sie öffentlich erreichbar ist, sonst eine mailto-Angabe
+    unter einer allgemein reservierten Domäne. Zugestellt wird über den Absender nichts, die Push-Dienste prüfen nur,
+    dass er wie eine öffentliche Kontaktadresse aussieht."""
+    teile = urlsplit(adresse)
+    host = (teile.hostname or "").lower()
+    oeffentlich = (teile.scheme == "https" and "." in host and not host.endswith(HAUSNAMEN)
+                   and not host.replace(".", "").isdigit() and ":" not in host)
+    return adresse if oeffentlich else f"mailto:{kennung}@example.com"
+
+
 class Push:
     def __init__(self, db: Datenbank, absender: Callable[[], str], *, transport: httpx.AsyncBaseTransport | None = None,
                  jetzt: Callable[[], str] | None = None) -> None:

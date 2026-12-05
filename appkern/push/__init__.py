@@ -3,6 +3,6 @@
 HTTPS (oder localhost); auf dem iPhone nur aus der App auf dem Home-Bildschirm."""
 
 from .api import push_router
-from .dienst import Abo, Geraet, Mitteilung, Push, Versand
+from .dienst import Abo, Geraet, Mitteilung, Push, Versand, absender_von
 
-__all__ = ["Abo", "Geraet", "Mitteilung", "Push", "Versand", "push_router"]
+__all__ = ["Abo", "Geraet", "Mitteilung", "Push", "Versand", "absender_von", "push_router"]

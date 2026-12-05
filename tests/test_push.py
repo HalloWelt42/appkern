@@ -117,3 +117,13 @@ async def test_schluessel_bleibt_und_dienst_im_browser(umgebung, tmp_path: Path)
     r = await c.post("/api/v1/push/abo", headers=h, json={"abo": {"endpoint": "http://unsicher.test/x",
                                                                    "keys": {"p256dh": "a" * 87, "auth": "b" * 22}}})
     assert r.status_code == 422                                      # nur Abos über HTTPS
+
+
+def test_absender_im_hausnetz_wird_mailto() -> None:
+    """Apple lehnt Unterschriften mit Hausnamen ab (HELF-363): nur öffentliche https-Adressen gehen unverändert durch."""
+    from appkern.push import absender_von
+    assert absender_von("https://brieftaube.pi5b.lan", "brieftaube") == "mailto:brieftaube@example.com"
+    assert absender_von("", "brieftaube") == "mailto:brieftaube@example.com"
+    assert absender_von("https://192.168.1.5:8443", "x") == "mailto:x@example.com"
+    assert absender_von("http://app.example.org", "x") == "mailto:x@example.com"
+    assert absender_von("https://app.example.org", "x") == "https://app.example.org"
