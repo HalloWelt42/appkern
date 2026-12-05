@@ -69,7 +69,7 @@
         <dl class="gs-grund"><dt>Wann</dt><dd>{@render text(b.wann)}</dd><dt>Warum</dt><dd>{@render text(b.warum)}</dd></dl>
         <div class="gs-paar">
           {#each THEMEN as [t, titel] (t)}
-            <div class="gs-probe" data-theme={t} aria-label="{b.name}, {titel}">
+            <div class="gs-probe" data-bereich data-theme={t} aria-label="{b.name}, {titel}">
               <span class="gs-thema">{titel}</span>
               <!-- eigener Inhalt aus dem Katalog des Appkerns -->
               {@html b.html}

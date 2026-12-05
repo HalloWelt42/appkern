@@ -399,7 +399,7 @@ Wann: Suchfeld über Listen.
 Warum: Gleiche Höhe wie Knöpfe, Symbol vorn erklärt das Feld ohne Beschriftung.
 
 ```html
-<label class="suche"><i class="fa-solid fa-magnifying-glass"></i><input class="eingabe-roh" placeholder="Suchen"></label>
+<label class="suche"><i class="fa-solid fa-magnifying-glass"></i><input name="suche" class="eingabe-roh" placeholder="Suchen"></label>
 ```
 
 #### Eingabe
@@ -411,7 +411,7 @@ Wann: Werte in Einstellungen und Formularen; geändert mit Akzentrahmen, Geheimn
 Warum: Was geändert, aber nicht gespeichert ist, fällt auf; Schlüssel stehen nie offen.
 
 ```html
-<div class="eingabe"><input value="http://192.168.1.20:8530"></div>
+<div class="eingabe"><input name="adresse" value="https://dienst.haus.lan"></div>
 <div class="eingabe geaendert" style="margin-top:8px"><span class="wert">kw_app_••••3f9a</span><button class="auge" title="Zeigen"><i class="fa-solid fa-eye"></i></button></div>
 ```
 
@@ -425,7 +425,7 @@ Warum: Ein Schalter zeigt den Zustand ohne Wort daneben nur zusammen mit seiner 
 
 ```html
 <div class="knopfzeile"><button class="schalter" aria-label="aus"></button><button class="schalter an" aria-label="an"></button>
-<span class="zaehler"><button>-</button><input value="4"><button>+</button></span></div>
+<span class="zaehler"><button>-</button><input name="zahl" value="4"><button>+</button></span></div>
 ```
 
 #### Chips
@@ -453,7 +453,7 @@ Warum: Jeder Wert erklärt sich selbst; die Herkunft (gespeichert, Umgebung, Vor
 <div class="karte"><h2><i class="fa-solid fa-plug"></i> Verbindungen</h2>
 <div class="feld"><div class="was"><div class="name">Leitstelle <span class="herkunft gespeichert">gespeichert</span></div>
 <div class="beschreibung">Wohin die App ihre KI-Aufträge schickt.</div></div>
-<div class="eingabe"><input value="http://192.168.1.20:8530"></div></div></div>
+<div class="eingabe"><input name="adresse" value="https://dienst.haus.lan"></div></div></div>
 ```
 
 #### Auftrag
@@ -665,8 +665,8 @@ Wann: Werte und Suchfelder.
 Warum: Gleiche Höhe wie Knöpfe; Fokus mit ruhigem Bernstein-Rahmen.
 
 ```html
-<div style="display:flex; flex-direction:column; gap:8px"><input class="eingabe" value="http://192.168.1.20:8530">
-<label class="suche"><i class="fa-solid fa-magnifying-glass"></i><input placeholder="Suchen"></label></div>
+<div style="display:flex; flex-direction:column; gap:8px"><input name="adresse" class="eingabe" value="https://dienst.haus.lan">
+<label class="suche"><i class="fa-solid fa-magnifying-glass"></i><input name="suche" placeholder="Suchen"></label></div>
 ```
 
 #### Bereich und Karten

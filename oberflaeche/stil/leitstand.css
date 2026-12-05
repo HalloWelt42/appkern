@@ -441,14 +441,16 @@ select.eingabe { padding-right: var(--a5); }
 .einstellung .wert { display: flex; gap: var(--a2); justify-content: flex-end; align-items: center; }
 .einstellung .wert .eingabe { width: 130px; text-align: right; font-family: var(--schrift-zahl); }
 .einstellung .wert select.eingabe { width: 180px; text-align: left; font-family: var(--schrift); }
-.einstellung .einheit { color: var(--text-3); font-size: var(--klein); min-width: 34px; }
+.einstellung .einheit { color: var(--text-3); font-size: var(--klein); min-width: 8ch; flex: none; }   /* feste Spalte: die Zahlen fluchten */
 /* Einstellungen der App (teile/EinstellungsZeile.svelte): Punkt für ungespeichert, Zahl mit Schritten, Text, Geheimnis */
 .einstellung-punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--akzent-flaeche); flex: none; }
 .einstellung-zahl { display: inline-flex; align-items: center; gap: var(--a2); }
 .einstellung-zahl .zahl { min-width: 48px; text-align: center; font-family: var(--schrift-zahl); }
-.einstellung-reihe { display: inline-flex; align-items: center; gap: var(--a1); min-width: 0; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+.einstellung-reihe { display: inline-flex; align-items: center; gap: var(--a1); min-width: 0; max-width: 100%; justify-content: flex-end; }
+.einstellung-reihe.untereinander { flex-direction: column; align-items: flex-end; width: 100%; }
+.einstellung-knoepfe { display: inline-flex; align-items: center; gap: var(--a1); flex: none; }   /* eine Gruppe, bricht nie um */
 .einstellung .wert .eingabe.einstellung-text { width: min(360px, 100%); text-align: left; font-family: var(--schrift); }
-.einstellung-geheim { font-family: var(--schrift-code); font-size: var(--klein); color: var(--text-2); overflow-wrap: anywhere; }
+.einstellung-geheim { font-family: var(--schrift-code); font-size: var(--klein); color: var(--text-2); overflow-wrap: anywhere; min-width: 0; text-align: right; }
 .einstellung-chips { display: flex; flex-wrap: wrap; gap: var(--a1); justify-content: flex-end; }
 /* Liste von Paaren braucht die ganze Breite: Bezeichnung oben, Liste darunter */
 .einstellung.breit { grid-template-columns: minmax(0, 1fr); gap: var(--a2); }

@@ -3,9 +3,12 @@
   // passende Bedienelement: Schalter, Zahl mit Schritten, Auswahl mit lesbaren Namen (auch aus dem Angebot des Systems,
   // mit eigenem Wert, wo erlaubt), Text, Liste, Liste von Paaren (teile/PaarListe.svelte, ganze Breite), Geheimnis mit
   // Auge, Kopieren und Ändern. Geänderte Werte tragen einen Punkt, bis sie gespeichert sind (Entwurf in
-  // lib/einstellungen.svelte.ts). Mit `thema` sitzt ein Hilfepunkt am Namen. Felder mit `qr` haben einen Knopf zum
-  // Scannen eines QR-Codes; ein Scan füllt alle Felder, deren Schlüssel im Code stehen (KW-2, etwa Adresse und
+  // lib/einstellungen.svelte.ts). Mit `thema` sitzt ein Hilfepunkt am Namen. Felder mit `qr` (Text und Geheimnis) haben einen
+  // Knopf zum Scannen eines QR-Codes in ihrer Knopfgruppe; ein Scan füllt alle Felder, deren Schlüssel im Code stehen (KW-2, etwa Adresse und
   // App-Schlüssel aus dem QR der Kellerwolke); vom Ausrollen fest gesetzte bleiben, wie sie sind.
+  // Flucht (HELF-369): Zahlen haben immer eine Spalte fester Breite für die Einheit, auch ohne Einheit, damit Minus und
+  // Plus aller Zahlzeilen untereinander stehen; die Knöpfe hinter Text und Geheimnis bilden eine Gruppe, die nie umbricht,
+  // nur der Wert davor bricht um.
   import { einstellungen, einstellungsAngebot, einstellungsGeheimnis, einstellungSetzen, einstellungsWert } from "../lib/einstellungen.svelte";
   import type { Feld, Option } from "../lib/typen";
   import { kopieren } from "../lib/zwischenablage";
@@ -102,6 +105,13 @@
   }
 </script>
 
+{#snippet qr()}
+  {#if feld.qr && feld.herkunft !== "fest"}
+    <button type="button" class="knopf symbol klein ohne" title="QR-Code scannen" aria-label="QR-Code für {feld.titel} scannen"
+            onclick={() => (scannen = true)}><i class="fa-solid fa-qrcode"></i></button>
+  {/if}
+{/snippet}
+
 <div class="einstellung" class:geaendert class:breit={!!feld.paar}>
   <div>
     <div class="name">{feld.titel}{#if thema}<Hilfepunkt {thema} {abschnitt} titel="Hilfe zu {feld.titel}" />{/if}{#if geaendert}<span
@@ -120,7 +130,7 @@
         <button type="button" class="knopf symbol klein" title="{feld.titel} verringern" aria-label="{feld.titel} verringern" onclick={() => zahlSetzen(-schritt)}><i class="fa-solid fa-minus"></i></button>
         <b class="zahl">{Number(v ?? 0).toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen })}</b>
         <button type="button" class="knopf symbol klein" title="{feld.titel} erhöhen" aria-label="{feld.titel} erhöhen" onclick={() => zahlSetzen(schritt)}><i class="fa-solid fa-plus"></i></button>
-        {#if feld.einheit}<span class="einheit">{feld.einheit}</span>{/if}
+        <span class="einheit">{feld.einheit}</span>
       </span>
     {:else if feld.paar}
       <PaarListe paar={feld.paar} wert={Array.isArray(v) ? (v as string[]) : []} erste={angebot} {zweite} titel={feld.titel}
@@ -138,21 +148,24 @@
              onchange={(e) => einstellungSetzen(feld.name, e.currentTarget.value.split(",").map((x) => x.trim()).filter(Boolean))} />
     {:else if feld.art === "geheimnis"}
       {#if geheimAendern}
-        <span class="einstellung-reihe">
+        <span class="einstellung-reihe untereinander">
           <input name="neu-geheim" class="eingabe einstellung-text" bind:value={neuGeheim} placeholder="Neuer Wert" aria-label="Neuer Wert für {feld.titel}" autocomplete="off" />
-          <button type="button" class="knopf klein ohne" onclick={() => { geheimAendern = false; neuGeheim = ""; }}>Abbrechen</button>
+          <span class="einstellung-knoepfe"><button type="button" class="knopf klein ohne" onclick={() => { geheimAendern = false; neuGeheim = ""; }}>Abbrechen</button>
           <button type="button" class="knopf klein" disabled={!neuGeheim.trim()}
-                  onclick={() => { einstellungSetzen(feld.name, neuGeheim.trim()); geheimAendern = false; neuGeheim = ""; }}><i class="fa-solid fa-check"></i>Übernehmen</button>
+                  onclick={() => { einstellungSetzen(feld.name, neuGeheim.trim()); geheimAendern = false; neuGeheim = ""; }}><i class="fa-solid fa-check"></i>Übernehmen</button></span>
         </span>
       {:else}
         <span class="einstellung-reihe">
           <code class="einstellung-geheim">{geaendert ? "neu, noch nicht gespeichert" : aufgedeckt || (feld.gesetzt ? String(feld.wert ?? "") : "nicht gesetzt")}</code>
+          <span class="einstellung-knoepfe">
           {#if feld.gesetzt && !geaendert}
             <button type="button" class="knopf symbol klein ohne" title={aufgedeckt ? "Wieder verdecken" : "Ganz zeigen"} aria-label={aufgedeckt ? "Verdecken" : "Aufdecken"}
                     onclick={aufdecken}><i class="fa-solid {aufgedeckt ? 'fa-eye-slash' : 'fa-eye'}"></i></button>
             <button type="button" class="knopf symbol klein ohne" title="Ganzen Wert kopieren" aria-label="Kopieren" onclick={geheimKopieren}><i class="fa-solid fa-copy"></i></button>
           {/if}
           <button type="button" class="knopf symbol klein ohne" title="Einen neuen Wert eintragen" aria-label="Ändern" onclick={() => (geheimAendern = true)}><i class="fa-solid fa-pen"></i></button>
+          {@render qr()}
+          </span>
         </span>
       {/if}
     {:else if (feld.art === "auswahl" || feld.angebot) && !eigen}
@@ -165,12 +178,9 @@
       <span class="einstellung-reihe">
         <input name="input" class="eingabe einstellung-text" value={String(v ?? "")} aria-label={feld.titel}
                onchange={(e) => einstellungSetzen(feld.name, e.currentTarget.value.trim())} />
-        {#if eigen}<button type="button" class="knopf klein ohne" title="Zurück zur Auswahl" onclick={() => (eigen = false)}><i class="fa-solid fa-list"></i>Auswahl</button>{/if}
+        {#if eigen || feld.qr}<span class="einstellung-knoepfe">{#if eigen}<button type="button" class="knopf klein ohne" title="Zurück zur Auswahl"
+          onclick={() => (eigen = false)}><i class="fa-solid fa-list"></i>Auswahl</button>{/if}{@render qr()}</span>{/if}
       </span>
-    {/if}
-    {#if feld.qr && feld.herkunft !== "fest"}
-      <button type="button" class="knopf symbol klein ohne" title="QR-Code scannen" aria-label="QR-Code für {feld.titel} scannen"
-              onclick={() => (scannen = true)}><i class="fa-solid fa-qrcode"></i></button>
     {/if}
   </div>
 </div>

@@ -257,6 +257,111 @@ const MESSEN = `(() => {
     if (gleiche.length >= 2 && gleiche.length === alle.length && !behaelter && gleichBreit)
       ungekennzeichnet.push(weg(b) + " (" + gleiche.length + " Karten ." + klasse + " ohne data-karte; Baustein Karte des Appkerns nehmen)");
   }
+  // Spaltenflucht (HELF-369): was untereinander steht, steht in einer Linie.
+  // 1. Gleichartige Zeilen (Geschwister mit gleichem Tag und gleicher erster Klasse, untereinander, gleich breit, etwa
+  //    Einstellungszeilen, Listeneinträge, Tabellenzeilen): ihre Teile in Zeilen- und Rasteraufbau (Eltern flex oder grid)
+  //    beginnen in jeder Zeile an derselben Stelle. Sonst schiebt ein verschieden breites Kürzel (HAUS-1, PROBE-4) oder
+  //    eine Einheit (Stunden, Tage) alles dahinter. Aufzählungen (mehrere gleiche Geschwister, etwa Chips) zählen nur mit
+  //    ihrem ersten Teil; Teile, die es nicht in jeder Zeile gibt, zählen nicht.
+  // 2. Zahlen einer Tabellenspalte (Zellen, Eingaben) enden rechts auf einer Linie, auch zwischen Kartenzeilen mit
+  //    Eingabefeld und Summenzeilen mit Text.
+  // 3. Eine Gruppe reiner Symbolknöpfe bricht nicht um.
+  const spalten = [];
+  const ZAHL = /^[-+−]?\\s*\\d[\\d.,:\\s]*\\s*(%|h|min|s)?$/;
+  const sichtbar = (e) => { const r = e.getBoundingClientRect(); const s = stil(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden"; };
+  const art = (e) => e.tagName + "." + (e.classList[0] ?? "");
+  const aufbau = (e) => { const d = stil(e).display; return d.includes("flex") || d.includes("grid"); };
+  /** Anhang an eine Beschriftung (Zähler oder Hilfepunkt hinter einer Überschrift, "du" hinter dem Namen): folgt direkt
+   *  auf Text oder ist als letztes, schmales Teil an den Text davor gehängt; das ist keine Spalte */
+  const anhang = (k, kinder) => { let v = k.previousSibling; while (v && v.nodeType === 3 && !v.textContent.trim()) v = v.previousSibling;
+    if (v && v.nodeType === 3) return true;
+    return kinder.at(-1) === k && k.getBoundingClientRect().width < 48 && !!v && v.nodeType === 1 && !v.children.length && !!(v.textContent || "").trim(); };
+  /** Teile einer Zeile mit ihrem Weg (Art je Stufe, Stelle unter gleichartigen Geschwistern); Aufzählungen nur mit dem ersten */
+  const teileVon = (zeile) => { const t = new Map();
+    const gehe = (e, pfad, tiefe) => { if (tiefe > 6) return;
+      const kinder = [...e.children].filter(sichtbar);
+      const zaehl = new Map(); for (const k of kinder) zaehl.set(art(k), (zaehl.get(art(k)) ?? 0) + 1);
+      const gesehen = new Map();
+      for (const k of kinder) { const a = art(k); const n = gesehen.get(a) ?? 0; gesehen.set(a, n + 1);
+        if (zaehl.get(a) > 1 && n > 0) continue;
+        const p = pfad + "/" + a + (n ? "#" + n : "");
+        if (aufbau(e) && stil(k).position !== "absolute" && stil(k).position !== "fixed" && !anhang(k, kinder)) t.set(p, k);
+        if (!k.matches("button, a, label, select, [role=button]")) gehe(k, p, tiefe + 1); } };   // ein Bedienteil ist ein Ganzes
+    gehe(zeile, "", 0); return t; };
+  const zeilenGruppen = new Set();
+  for (const e of document.querySelectorAll("body *")) {
+    if (!e.parentElement || zeilenGruppen.has(e.parentElement) || !sichtbar(e)) continue;
+    zeilenGruppen.add(e.parentElement);
+    const geschw = [...e.parentElement.children].filter(sichtbar);
+    const gruppen = new Map(); for (const g of geschw) { const a = art(g); if (!gruppen.has(a)) gruppen.set(a, []); gruppen.get(a).push(g); }
+    // je Art die Stapel, die untereinander stehen (gleiche linke Kante und Breite): eine Liste ist ein Stapel, ein Raster
+    // aus Feldern (Beschriftung, Schalter, Wert) hat je Spalte einen
+    const stapel = [];
+    for (const gleiche of gruppen.values()) {
+      const nach = new Map();
+      for (const z of gleiche) { const k = z.getBoundingClientRect(); const s = Math.round(k.left / 3) + ":" + Math.round(k.width / 3);
+        if (!nach.has(s)) nach.set(s, []); nach.get(s).push(z); }
+      for (const z of nach.values()) stapel.push(z.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top));
+    }
+    for (const zeilen of stapel) {
+      if (zeilen.length < 2) continue;
+      const r = zeilen.map((z) => z.getBoundingClientRect());
+      const untereinander = r.every((x, i) => i === 0 || (Math.abs(x.left - r[0].left) <= 2 && Math.abs(x.width - r[0].width) <= 2 && x.top >= r[i - 1].bottom - 1));
+      if (!untereinander || r[0].width < 80 || r.some((x) => x.height > 160)) continue;
+      const teile = zeilen.map(teileVon);
+      for (const [pfad, erstes] of teile[0]) {
+        const alle = teile.map((t) => t.get(pfad)); if (alle.some((x) => !x)) continue;
+        const k = alle.map((x) => x.getBoundingClientRect());
+        const spanne = (f) => { const w = k.map(f); return Math.max(...w) - Math.min(...w); };
+        const links = k.map((x) => x.left);
+        // links-, rechtsbündig oder mittig untereinander ist eine Flucht
+        if (spanne((x) => x.left) > 2 && spanne((x) => x.right) > 2 && spanne((x) => x.left + x.width / 2) > 2) {
+          const wer = (erstes.innerText || erstes.getAttribute("aria-label") || erstes.getAttribute("title") || "").trim().slice(0, 24);
+          spalten.push(weg(erstes) + (wer ? " '" + wer.split("\\n")[0] + "'" : "") + " beginnt in " + zeilen.length + " gleichen Zeilen untereinander bei " +
+            Math.round(Math.min(...links) - r[0].left) + " bis " + Math.round(Math.max(...links) - r[0].left) + " px; Teil davor mit fester Breite oder Raster");
+          break;                                             // ein Befund je Zeilengruppe: der erste schiefe Teil ist die Ursache
+        }
+      }
+    }
+  }
+  // Zahlen in Tabellenspalten: rechtes Ende des Texts (bei Eingaben aus Wert, Schrift und Ausrichtung gerechnet)
+  const mass = document.createElement("canvas").getContext("2d");
+  const zahlEnde = (zelle) => {
+    const feld = zelle.querySelector("input:not([type=checkbox]):not([type=radio]):not([type=hidden])");
+    if (feld && sichtbar(feld)) { if (!ZAHL.test(feld.value.trim())) return null;
+      const s = stil(feld), k = feld.getBoundingClientRect();
+      mass.font = s.font; const w = mass.measureText(feld.value.trim()).width;
+      const innen = { l: k.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft), r: k.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight) };
+      return s.textAlign === "right" || s.textAlign === "end" ? innen.r : s.textAlign === "center" ? (innen.l + innen.r + w) / 2 : innen.l + w; }
+    const text = (zelle.innerText || "").trim(); if (!text || !ZAHL.test(text)) return null;
+    const b = document.createRange(); b.selectNodeContents(zelle);
+    const rs = [...b.getClientRects()].filter((x) => x.width); return rs.length ? Math.max(...rs.map((x) => x.right)) : null; };
+  for (const tab of document.querySelectorAll("table")) {
+    if (!sichtbar(tab)) continue;
+    const enden = new Map();
+    for (const tr of tab.querySelectorAll(":scope > tbody > tr, :scope > tfoot > tr, :scope > tr")) {
+      let spalte = 0;
+      for (const td of tr.children) { const breit = td.colSpan || 1;
+        if (breit === 1 && sichtbar(td)) { const x = zahlEnde(td); if (x !== null) { if (!enden.has(spalte)) enden.set(spalte, []); enden.get(spalte).push(x); } }
+        spalte += breit; }
+    }
+    for (const [spalte, xs] of enden) if (xs.length >= 2 && Math.max(...xs) - Math.min(...xs) > 1.5)
+      spalten.push(weg(tab) + " Spalte " + (spalte + 1) + ": Zahlen enden bei " + Math.round(Math.min(...xs)) + " bis " + Math.round(Math.max(...xs)) + " px; gleicher Innenabstand und rechtsbündig");
+  }
+  // Symbolknöpfe einer Gruppe (Knöpfe ohne eigenen Text) in einer Zeilenanordnung (flex) auf mehreren Zeilen; ein Raster
+  // (grid, etwa eine Farbpalette) ordnet mehrere Zeilen selbst in Spalten, darf aber nicht zu einer Säule werden
+  for (const g of document.querySelectorAll("body *")) {
+    const anordnung = stil(g).display;
+    if (!sichtbar(g) || !(anordnung.includes("flex") || anordnung.includes("grid"))) continue;
+    const k = [...g.children].filter(sichtbar);
+    const knoepfe = k.filter((x) => (x.tagName === "BUTTON" || x.getAttribute("role") === "button" || x.matches("a.knopf")) && !(x.innerText || "").trim());
+    if (knoepfe.length < 2) continue;
+    const oben = new Set(knoepfe.map((x) => Math.round(x.getBoundingClientRect().top / 4)));
+    // ein Raster, das auf eine Spalte zusammenfällt (auto-fill in schrumpfender Breite), stapelt alle Knöpfe zu einer Säule
+    if (anordnung.includes("grid")) { if (knoepfe.length >= 4 && oben.size === knoepfe.length)
+      spalten.push(weg(g) + ": " + knoepfe.length + " Symbolknöpfe stehen als eine Säule untereinander; feste Spaltenzahl im Raster"); continue; }
+    if (oben.size > 1) spalten.push(weg(g) + ": " + knoepfe.length + " Symbolknöpfe brechen auf " + oben.size + " Zeilen um; die Gruppe gehört zusammen in eine Zeile");
+  }
   // Seitenkopf bleibt stehen (IMG-16, Regel "Kopf sticky, Rollfelder"): ab 1000 Pixel Breite rollt nur der Inhalt.
   // Kopf ist [data-seitenkopf] (Baustein Seitenkopf des Appkerns), sonst die erste Überschrift h1 der Seite. Jedes Rollfeld
   // und die Seite selbst werden ans Ende gerollt; steht der Kopf danach woanders oder außerhalb, ist das ein Befund.
@@ -340,7 +445,7 @@ const MESSEN = `(() => {
   return { seitlich: document.documentElement.scrollWidth > breite + 1, ueber: [...new Set(ueber)].slice(0, 5), kontrast: [...new Set(kontrast)].slice(0, 5),
            unerreichbar: [...new Set(unerreichbar)].slice(0, 5),
            geschnitten: [...new Set(geschnitten)].slice(0, 5), flucht: [...new Set(flucht)].slice(0, 5),
-           ungekennzeichnet: [...new Set(ungekennzeichnet)].slice(0, 5), kopfweg, kopfluecke: [...new Set(kopfluecke)].slice(0, 5) };
+           ungekennzeichnet: [...new Set(ungekennzeichnet)].slice(0, 5), spalten: [...new Set(spalten)].slice(0, 8), kopfweg, kopfluecke: [...new Set(kopfluecke)].slice(0, 5) };
 })()`;
 
 // Rahmen am Telefon (stil/rahmen.css): die Sollwerte (Kopf- und Fußhöhe) liest die Messung aus der Seite selbst, die
@@ -610,6 +715,7 @@ for (const thema of themen) {
       for (const g of m.geschnitten) befunde.push(`${name}: breiter als sein Rahmen: ${g}`);
       for (const f of m.flucht) befunde.push(`${name}: Karten einer Reihe, Fußzeilen nicht auf einer Linie: ${f}`);
       for (const f of m.ungekennzeichnet ?? []) befunde.push(`${name}: Kartenraster ohne Kennzeichen: ${f}`);
+      for (const f of m.spalten ?? []) befunde.push(`${name}: Flucht: ${f}`);
       for (const f of m.kopfweg ?? []) befunde.push(`${name}: Seitenkopf bleibt beim Rollen nicht stehen: ${f}`);
       for (const f of m.kopfluecke ?? []) befunde.push(`${name}: fester Tabellenkopf deckt nicht ab: ${f}`);
       const bild = await rufe("Page.captureScreenshot", { format: "png" });
@@ -642,6 +748,7 @@ for (const thema of themen) {
         for (const k of mw.kontrast) befunde.push(`${name}-wechsel${i + 1}: Kontrast unter ${KONTRAST_MIN}: ${k}`);
         for (const g of mw.geschnitten) befunde.push(`${name}-wechsel${i + 1}: breiter als sein Rahmen: ${g}`);
         for (const f of mw.flucht) befunde.push(`${name}-wechsel${i + 1}: Karten einer Reihe, Fußzeilen nicht auf einer Linie: ${f}`);
+        for (const f of mw.spalten ?? []) befunde.push(`${name}-wechsel${i + 1}: Flucht: ${f}`);
         const nach = await rufe("Page.captureScreenshot", { format: "png" });
         fs.writeFileSync(path.join(ausgabe, `${name}-wechsel${i + 1}.png`), Buffer.from(nach.result.data, "base64"));
       }
