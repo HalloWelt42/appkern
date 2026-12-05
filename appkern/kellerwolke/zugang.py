@@ -84,6 +84,8 @@ GEDULD_S = 900.0
 """So lange wartet ein Aufruf auf eine nicht erreichbare Kellerwolke (ein Neustart des Rechners dauert wenige Minuten).
 Tests setzen APPKERN_KELLERWOLKE_GEDULD_S=0 (über appkern.testen), damit eine fehlende Kellerwolke sofort auffällt."""
 WARTEN_S = 5.0
+VERSUCHE_MIN = 3
+"""So oft setzt `hochladen` nach Unterbrechungen ohne Fortschritt mindestens neu an, auch bei kurzer Geduld."""
 log = logging.getLogger("appkern.kellerwolke")
 
 
@@ -329,7 +331,7 @@ class Kellerwolke:
                 eingabe["etag"] = stand
             upload = (await self._anfrage("POST", "", basis=self._uploads, json=eingabe)).json()
         kennung, empfangen = upload["id"], int(upload["empfangen"])
-        zuletzt_weiter = time.monotonic()
+        zuletzt_weiter, versuche = time.monotonic(), 0
         while not upload.get("fertig"):
             if melden is not None:
                 await melden(empfangen, groesse)
@@ -340,7 +342,8 @@ class Kellerwolke:
             except (NichtErreichbar, Konflikt) as f:
                 # abgerissen, die Kellerwolke startet neu, ein Teil hängt noch an oder der Versatz stimmt nicht:
                 # nachsehen, was angekommen ist, und dort weitermachen
-                if time.monotonic() - zuletzt_weiter >= max(self._geduld_s, WARTEN_S):
+                versuche += 1
+                if versuche > VERSUCHE_MIN and time.monotonic() - zuletzt_weiter >= self._geduld_s:
                     raise NichtErreichbar(f"Hochladen kam {self._geduld_s / 60:.0f} Minuten nicht weiter: {f.meldung}") from f
                 log.info("Hochladen von %s bei %d von %d unterbrochen (%s); setze fort", name, empfangen, groesse, f.meldung)
                 await asyncio.sleep(WARTEN_S)
@@ -353,7 +356,7 @@ class Kellerwolke:
                         break
                     raise
             if int(upload["empfangen"]) > empfangen:
-                zuletzt_weiter = time.monotonic()
+                zuletzt_weiter, versuche = time.monotonic(), 0
             empfangen = int(upload["empfangen"])
         if melden is not None:
             await melden(groesse, groesse)

@@ -409,6 +409,18 @@ async def test_hochladen_in_teilen_ueber_stoerungen(tmp_path: Path, monkeypatch)
     assert gemeldet[0] == (0, len(inhalt)) and gemeldet[-1] == (len(inhalt), len(inhalt))
 
 
+async def test_hochladen_ohne_geduld_uebersteht_einzelne_stoerungen(tmp_path: Path, monkeypatch):
+    """Geduld 0 (wie in Tests): jede einzelne Unterbrechung wird trotzdem nachgesehen und fortgesetzt; aufgegeben wird
+    erst nach mehreren Versuchen ohne Fortschritt."""
+    import appkern.kellerwolke.zugang as z
+    monkeypatch.setattr(z, "WARTEN_S", 0.01)
+    datei = tmp_path / "teil.mp4"
+    datei.write_bytes(b"b" * 9_000)
+    stelle = Uploadstelle(str(uuid4()), stoerungen=[None, 502, "abriss", 502, 502, None])
+    await wolke(stelle).mit_geduld(0).hochladen("Apps/Test/Archiv/Teil 001.mp4", datei, teil=3_000)
+    assert bytes(stelle.daten) == b"b" * 9_000
+
+
 async def test_hochladen_setzt_offene_sitzung_fort(tmp_path: Path):
     datei = tmp_path / "teil.mp4"
     datei.write_bytes(b"a" * 5_000)
