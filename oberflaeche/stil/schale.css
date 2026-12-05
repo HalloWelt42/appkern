@@ -292,9 +292,11 @@ a.herkunft i { font-size: var(--marke); }
 .protokoll-zeile > i.stufe.info { color: var(--akzent); }
 .protokoll-zeile > i.stufe.warnung { color: var(--warn); }
 .protokoll-zeile > i.stufe.fehler { color: var(--gefahr); }
-.protokoll-oben { display: flex; gap: 12px; align-items: baseline; }
-.protokoll-oben b { font-weight: 600; }
-.protokoll-zeit { margin-left: auto; font-size: var(--klein); color: var(--text-3); white-space: nowrap; }
+/* Name und Zeit als Raster: die Zeit steht in jeder Zeile in derselben Spalte, auch wenn ein langer Name umbricht */
+.protokoll-oben { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--knopf-hoehe); column-gap: 12px; align-items: baseline; }
+.protokoll-oben > .knopf { grid-column: 3; justify-self: end; }   /* Erledigt nur bei offenen; die Spalte bleibt immer frei */
+.protokoll-oben b { font-weight: 600; overflow-wrap: anywhere; }
+.protokoll-zeit { font-size: var(--klein); color: var(--text-3); white-space: nowrap; }
 .protokoll-bezug { font-size: var(--klein); color: var(--text-2); margin-top: 2px; overflow-wrap: anywhere; }
 .protokoll-text { font-size: var(--klein); color: var(--text-3); margin-top: 2px; overflow-wrap: anywhere; }
 .tabelle td { overflow-wrap: anywhere; }
