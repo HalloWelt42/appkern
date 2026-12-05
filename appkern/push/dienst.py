@@ -35,6 +35,10 @@ CREATE TABLE appkern_push_abos (
   angelegt TEXT NOT NULL, zuletzt TEXT
 );
 CREATE INDEX appkern_push_abos_konto ON appkern_push_abos(konto);
+""", """
+-- Apps nennen Personen beim Namen (Besitzer, weitere Konten), die Anmeldung bei der Kennung: beides am Abo (HELF-363)
+ALTER TABLE appkern_push_abos ADD COLUMN name TEXT;
+CREATE INDEX appkern_push_abos_name ON appkern_push_abos(name);
 """]
 #: so lange gilt die Unterschrift eines Versands (höchstens 24 Stunden erlaubt)
 UNTERSCHRIFT_S = 12 * 3600
@@ -157,19 +161,24 @@ class Push:
                                                                    serialization.PublicFormat.UncompressedPoint)
         return base64.urlsafe_b64encode(punkt).rstrip(b"=").decode()
 
-    async def abo_setzen(self, konto: str, abo: Abo, geraet: str) -> Geraet:
+    async def abo_setzen(self, konto: str, abo: Abo, geraet: str, name: str | None = None) -> Geraet:
         """Ein Gerät meldet sein Abo; ein Endpunkt gehört immer nur einem Konto (meldet sich auf dem Gerät jemand
-        anderes an, geht das Abo an ihn über)."""
+        anderes an, geht das Abo an ihn über). `konto` ist die Kennung, `name` der Name des Kontos."""
         await self._bereit()
-        name = " ".join(geraet.split())[:80] or "Gerät"
+        geraet_name, kontoname = " ".join(geraet.split())[:80] or "Gerät", name
         jetzt = self.jetzt()
         await self.db.ausfuehren(
-            "INSERT INTO appkern_push_abos (endpunkt, konto, p256dh, auth, geraet, angelegt) VALUES (?, ?, ?, ?, ?, ?) "
-            "ON CONFLICT(endpunkt) DO UPDATE SET konto=excluded.konto, p256dh=excluded.p256dh, auth=excluded.auth, "
-            "geraet=excluded.geraet", (abo.endpoint, konto, abo.keys.p256dh, abo.keys.auth, name, jetzt))
+            "INSERT INTO appkern_push_abos (endpunkt, konto, name, p256dh, auth, geraet, angelegt) VALUES (?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(endpunkt) DO UPDATE SET konto=excluded.konto, name=excluded.name, p256dh=excluded.p256dh, "
+            "auth=excluded.auth, geraet=excluded.geraet", (abo.endpoint, konto, kontoname, abo.keys.p256dh, abo.keys.auth, geraet_name, jetzt))
         zeile = await self.db.zeile("SELECT angelegt, zuletzt FROM appkern_push_abos WHERE endpunkt = ?", (abo.endpoint,))
-        return Geraet(id=geraet_id(abo.endpoint), name=name, angelegt=zeile["angelegt"] if zeile else jetzt,
+        return Geraet(id=geraet_id(abo.endpoint), name=geraet_name, angelegt=zeile["angelegt"] if zeile else jetzt,
                       zuletzt=zeile["zuletzt"] if zeile else None)
+
+    async def namen_merken(self, konto: str, name: str) -> None:
+        """Trägt den Namen des Kontos an seinen Abos nach (ältere Abos kennen nur die Kennung)."""
+        await self._bereit()
+        await self.db.ausfuehren("UPDATE appkern_push_abos SET name = ? WHERE konto = ? AND name IS NOT ?", (name, konto, name))
 
     async def geraete(self, konto: str) -> list[Geraet]:
         await self._bereit()
@@ -188,9 +197,11 @@ class Push:
         return False
 
     async def senden(self, konto: str, m: Mitteilung) -> Versand:
-        """An alle Geräte der Person. Scheitert nie: Fehler stehen im Ergebnis und im Protokoll der App."""
+        """An alle Geräte der Person, `konto` als Kennung oder Name. Scheitert nie: Fehler stehen im Ergebnis und im
+        Protokoll der App."""
         await self._bereit()
-        abos = await self.db.zeilen("SELECT endpunkt, p256dh, auth FROM appkern_push_abos WHERE konto = ?", (konto,))
+        abos = await self.db.zeilen("SELECT endpunkt, p256dh, auth FROM appkern_push_abos WHERE konto = ? OR name = ?",
+                                    (konto, konto))
         ergebnis = Versand()
         if not abos:
             return ergebnis

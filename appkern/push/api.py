@@ -38,7 +38,8 @@ def push_router(push: Push, mensch: params.Depends, name: str) -> APIRouter:
     r = APIRouter(prefix="/api/v1/push", tags=["push"])
 
     @r.get("/schluessel", response_model=Schluessel)
-    async def schluessel(_konto: Konto = mensch) -> Schluessel:
+    async def schluessel(konto: Konto = mensch) -> Schluessel:
+        await push.namen_merken(konto.id, konto.name)        # jede geöffnete App holt den Schlüssel: ältere Abos lernen den Namen
         return Schluessel(schluessel=await push.oeffentlich())
 
     @r.get("/geraete", response_model=list[Geraet])
@@ -47,7 +48,7 @@ def push_router(push: Push, mensch: params.Depends, name: str) -> APIRouter:
 
     @r.post("/abo", response_model=Geraet)
     async def abo(eingabe: AboEingabe, konto: Konto = mensch) -> Geraet:
-        return await push.abo_setzen(konto.id, eingabe.abo, eingabe.geraet)
+        return await push.abo_setzen(konto.id, eingabe.abo, eingabe.geraet, konto.name)
 
     @r.post("/abo/entfernen", response_model=Entfernt)
     async def abo_entfernen(eingabe: Endpunkt, konto: Konto = mensch) -> Entfernt:

@@ -127,3 +127,17 @@ def test_absender_im_hausnetz_wird_mailto() -> None:
     assert absender_von("https://192.168.1.5:8443", "x") == "mailto:x@example.com"
     assert absender_von("http://app.example.org", "x") == "mailto:x@example.com"
     assert absender_von("https://app.example.org", "x") == "https://app.example.org"
+
+
+async def test_versand_auch_ueber_den_kontonamen(umgebung):
+    """HELF-363: Apps nennen ihre Personen beim Namen (Besitzer, weitere Konten); ein Abo erreicht man über Name und
+    Kennung. Ältere Abos ohne Namen lernen ihn, sobald die App den Schlüssel holt."""
+    geruest, dienste, c, h = umgebung
+    await c.post("/api/v1/push/abo", headers=h, json={"abo": dienste.telefon.abo(), "geraet": "iPhone, Web-App"})
+    assert (await geruest.push.senden("chef", Mitteilung(titel="Über den Namen"))).zugestellt == 1
+    assert (await geruest.push.senden("1", Mitteilung(titel="Über die Kennung"))).zugestellt == 1
+    await geruest.db.ausfuehren("UPDATE appkern_push_abos SET name = NULL")          # wie ein Abo von früher
+    assert (await geruest.push.senden("chef", Mitteilung(titel="Noch unbekannt"))).zugestellt == 0
+    await c.get("/api/v1/push/schluessel", headers=h)
+    assert (await geruest.push.senden("chef", Mitteilung(titel="Wieder da"))).zugestellt == 1
+    assert (await geruest.push.senden("fremd", Mitteilung(titel="Niemand"))).zugestellt == 0
