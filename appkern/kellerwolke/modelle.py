@@ -46,6 +46,9 @@ class Speicher(_Modell):
     frei: int | None = None
     benutzt: int = 0
     quota: int | None = None
+    max_datei: int | None = None
+    """Die größte Datei, die die Kellerwolke annimmt (KW-32); vorher prüfen und zeigen, nie still daran scheitern.
+    Ältere Kellerwolken nennen sie nicht (None)."""
 
 
 class AppZugang(_Modell):

@@ -335,3 +335,106 @@ async def test_pruefsumme_und_verweis():
     assert v.ist_verweis and str(v.ziel_id) == ziel["id"] and not v.verwaist
     assert json.loads(gesehen[-1][2]) == {"ziel_id": ziel["id"], "pfad": "Apps/Test/2026-11/bild.jpg"}
     assert (await kw.loeschfolgen(ziel["id"]))["folgen"][0]["art"] == "verweis"
+
+
+# --- Fortsetzbares Hochladen (KINO-217) -----------------------------------------------------------------------------
+
+class Uploadstelle:
+    """Nachgestellte Upload-Sitzungen der Kellerwolke: hängt Teile am Versatz an; `stoerungen` bestimmt, was bei den
+    ersten PATCH-Anfragen schiefgeht (502 vom Vorbau, Abriss nach dem Ankommen, falscher Versatz)."""
+
+    def __init__(self, ordner_id: str, stoerungen=(), offen: dict | None = None) -> None:
+        self.ordner_id, self.stoerungen, self.daten = ordner_id, list(stoerungen), bytearray()
+        self.upload = offen
+        self.patches = 0
+
+    def __call__(self, anfrage: httpx.Request):
+        pfad, m = anfrage.url.path, anfrage.method
+        if pfad == "/api/v1/ablage/pfad":
+            ziel = anfrage.url.params["pfad"]
+            if ziel == "Apps/Test/Archiv":
+                return httpx.Response(200, json=knoten_json("Archiv", "ordner", id=self.ordner_id))
+            return httpx.Response(200, json=knoten_json("Teil 001.mp4", groesse=len(self.daten)))
+        if pfad == "/api/v1/uploads" and m == "GET":
+            return httpx.Response(200, json=[self.upload] if self.upload else [])
+        if pfad == "/api/v1/uploads" and m == "POST":
+            e = json.loads(anfrage.content)
+            assert e["parent_id"] == self.ordner_id
+            self.upload = {"id": str(uuid4()), "name": e["name"], "parent_id": e["parent_id"], "groesse": e["groesse"],
+                           "empfangen": 0, "fertig": False}
+            return httpx.Response(201, json=self.upload)
+        if pfad.startswith("/api/v1/uploads/") and m == "GET":
+            return httpx.Response(200, json={**self.upload, "empfangen": len(self.daten)})
+        if pfad.startswith("/api/v1/uploads/") and m == "PATCH":
+            self.patches += 1
+            stoerung = self.stoerungen.pop(0) if self.stoerungen else None
+            if stoerung == 502:
+                return httpx.Response(502, text="Bad Gateway")
+            versatz = int(anfrage.headers["Upload-Offset"])
+            if versatz != len(self.daten):
+                return httpx.Response(409, json={"detail": "Falscher Versatz"}, headers={"Upload-Offset": str(len(self.daten))})
+            self.daten += anfrage.content
+            if stoerung == "abriss":                                        # angekommen, aber die Antwort fehlt
+                raise httpx.ReadError("Verbindung weg", request=anfrage)
+            fertig = len(self.daten) == self.upload["groesse"]
+            return httpx.Response(200, json={**self.upload, "empfangen": len(self.daten), "fertig": fertig})
+        return httpx.Response(404, json={"detail": "Not Found"})
+
+
+async def test_hochladen_in_teilen_ueber_stoerungen(tmp_path: Path, monkeypatch):
+    import appkern.kellerwolke.zugang as z
+    monkeypatch.setattr(z, "WARTEN_S", 0.01)
+    datei = tmp_path / "teil.mp4"
+    inhalt = bytes(range(256)) * 40                                         # 10.240 Bytes, Teile zu 3.000
+    datei.write_bytes(inhalt)
+    stelle = Uploadstelle(str(uuid4()), stoerungen=[None, 502, "abriss", None])
+    gemeldet = []
+
+    async def melden(gesendet, groesse):
+        gemeldet.append((gesendet, groesse))
+
+    k = await wolke(stelle).mit_geduld(5).hochladen("Apps/Test/Archiv/Teil 001.mp4", datei, nur_neu=True, teil=3_000,
+                                                     melden=melden)
+    assert bytes(stelle.daten) == inhalt and k.name == "Teil 001.mp4"     # nichts doppelt, nichts fehlt
+    assert gemeldet[0] == (0, len(inhalt)) and gemeldet[-1] == (len(inhalt), len(inhalt))
+
+
+async def test_hochladen_setzt_offene_sitzung_fort(tmp_path: Path):
+    datei = tmp_path / "teil.mp4"
+    datei.write_bytes(b"a" * 5_000)
+    ordner = str(uuid4())
+    stelle = Uploadstelle(ordner, offen={"id": str(uuid4()), "name": "Teil 001.mp4", "parent_id": ordner, "groesse": 5_000,
+                                         "empfangen": 2_000, "fertig": False})
+    stelle.daten += b"a" * 2_000                                            # vor dem Neustart schon angekommen
+    await wolke(stelle).hochladen("Apps/Test/Archiv/Teil 001.mp4", datei, teil=10_000)
+    assert len(stelle.daten) == 5_000 and stelle.patches == 1              # nur der Rest ging noch einmal
+
+
+async def test_hochladen_gibt_auf_ohne_fortschritt(tmp_path: Path, monkeypatch):
+    import appkern.kellerwolke.zugang as z
+    monkeypatch.setattr(z, "WARTEN_S", 0.01)
+    datei = tmp_path / "teil.mp4"
+    datei.write_bytes(b"a" * 100)
+    stelle = Uploadstelle(str(uuid4()), stoerungen=[502] * 1000)
+    with pytest.raises(NichtErreichbar, match="nicht weiter"):
+        await wolke(stelle).mit_geduld(0.05).hochladen("Apps/Test/Archiv/Teil 001.mp4", datei)
+
+
+async def test_vorbau_502_wird_beim_lesen_wiederholt(monkeypatch):
+    import appkern.kellerwolke.zugang as z
+    monkeypatch.setattr(z, "WARTEN_S", 0.01)
+    versuche = []
+
+    def handler(anfrage):
+        versuche.append(1)
+        if len(versuche) < 3:
+            return httpx.Response(502, text="Bad Gateway")
+        return httpx.Response(200, json={"konto": "admin", "app": "Probe", "rechte": []})
+
+    assert (await wolke(handler).mit_geduld(5).ich()).app == "Probe" and len(versuche) == 3
+
+
+async def test_speicher_nennt_die_grenze_je_datei():
+    antwort = {"verfuegbar": True, "gesamt": 24, "frei": 14, "benutzt": 5, "quota": None, "max_datei": 2_000_000_000}
+    s = await wolke(lambda a: httpx.Response(200, json=antwort)).speicher()
+    assert s.max_datei == 2_000_000_000

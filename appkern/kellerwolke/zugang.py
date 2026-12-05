@@ -24,7 +24,7 @@ from uuid import UUID
 
 import httpx
 
-from .fehler import KellerwolkeFehler, NichtErreichbar, NichtGefunden, StandVeraltet, fehler_aus
+from .fehler import KellerwolkeFehler, Konflikt, NichtErreichbar, NichtGefunden, StandVeraltet, fehler_aus
 from .modelle import (
     Aenderungen, Aktion, Anfrage, AppZugang, AnfrageNeu, Herkunft, Ich, ImPapierkorb, Knoten, Speicher, Sperre, Text, Treffer, Version,
     WahlSeite,
@@ -35,6 +35,8 @@ Inhalt = bytes | Path | AsyncIterable[bytes]
 
 _STUECK = 1024 * 1024
 _SEITE = 500
+TEIL = 64 * 1024 * 1024
+"""Größe eines Teils beim fortsetzbaren Hochladen: ein Abbruch kostet höchstens so viel."""
 
 
 def pfad_aus(*teile: str) -> str:
@@ -60,6 +62,12 @@ async def _aus_datei(pfad: Path, stueck: int) -> AsyncIterator[bytes]:
             if not daten:
                 return
             yield daten
+
+
+def _teil_lesen(pfad: Path, ab: int, anzahl: int) -> bytes:
+    with open(pfad, "rb") as datei:
+        datei.seek(ab)
+        return datei.read(anzahl)
 
 
 def _meldung(antwort: httpx.Response) -> str:
@@ -93,11 +101,24 @@ def _wiederholbar(f: httpx.TransportError, methode: str, weiter: dict[str, Any])
     return methode in ("GET", "HEAD") and isinstance(f, (httpx.ReadError, httpx.RemoteProtocolError))
 
 
+def _antwort_wiederholbar(antwort: httpx.Response, methode: str, weiter: dict[str, Any]) -> bool:
+    """Die Kellerwolke startet neu oder ihr Speicher ist kurz weg (KINO-217: 14 Archive scheiterten an einem kurzen
+    "Bad Gateway"). 502 heißt, der Vorbau erreichte sie nicht, 503, sie nahm nichts an: beides lässt sich wiederholen,
+    solange der Inhalt kein schon gelesener Strom ist. 504 (Frist abgelaufen, vielleicht doch ausgeführt) nur beim Lesen."""
+    inhalt = weiter.get("content")
+    if inhalt is not None and not isinstance(inhalt, (bytes, str)):
+        return False
+    if antwort.status_code in (502, 503):
+        return True
+    return antwort.status_code == 504 and methode in ("GET", "HEAD")
+
+
 class Kellerwolke:
     def __init__(self, adresse: str, schluessel: str, *, client: httpx.AsyncClient | None = None,
                  stueck: int = _STUECK, geduld_s: float | None = None) -> None:
         self.adresse = adresse.rstrip("/")
         self._basis = f"{self.adresse}/api/v1/ablage"
+        self._uploads = f"{self.adresse}/api/v1/uploads"
         self._kopf = {"Authorization": f"Bearer {schluessel}"}
         self._client = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, read=300.0))
         self._eigener_client = client is None
@@ -135,24 +156,29 @@ class Kellerwolke:
 
     # --- Anfragen -------------------------------------------------------------------------------------------------
 
-    async def _anfrage(self, methode: str, pfad: str, *, kopf: dict[str, str] | None = None, **weiter: Any) -> httpx.Response:
-        """Kommt keine Verbindung zustande (Kellerwolke startet noch, Rechner neu gestartet), wird bis zur Geduld
-        gewartet und erneut versucht, statt die Arbeit abzubrechen. Wiederholt wird nur, was die Kellerwolke sicher nicht
-        erreicht hat (Verbindungsaufbau), bei Lesen auch abgerissene Antworten; ein Strom als Inhalt nie."""
+    async def _anfrage(self, methode: str, pfad: str, *, kopf: dict[str, str] | None = None, basis: str | None = None,
+                       **weiter: Any) -> httpx.Response:
+        """Kommt keine Verbindung zustande (Kellerwolke startet noch, Rechner neu gestartet) oder meldet der Vorbau, dass
+        er sie nicht erreicht (502, 503), wird bis zur Geduld gewartet und erneut versucht, statt die Arbeit abzubrechen.
+        Wiederholt wird nur, was die Kellerwolke sicher nicht ausgeführt hat, bei Lesen auch abgerissene Antworten; ein
+        Strom als Inhalt nie. `basis` wählt eine andere Schnittstelle als die Ablage (etwa die Upload-Sitzungen)."""
         beginn, zuletzt = time.monotonic(), ""
         while True:
             try:
-                antwort = await self._client.request(methode, self._basis + pfad, headers={**self._kopf, **(kopf or {})},
-                                                     **weiter)
-                break
+                antwort = await self._client.request(methode, (basis or self._basis) + pfad,
+                                                     headers={**self._kopf, **(kopf or {})}, **weiter)
             except httpx.TransportError as f:
                 if not _wiederholbar(f, methode, weiter) or time.monotonic() - beginn >= self._geduld_s:
                     raise _nicht_erreichbar(f) from f
                 text = f"Kellerwolke nicht erreichbar ({type(f).__name__}); neuer Versuch in {WARTEN_S:.0f} s"
-                if text != zuletzt:
-                    zuletzt = text
-                    log.info(text)
-                await asyncio.sleep(WARTEN_S)
+            else:
+                if not _antwort_wiederholbar(antwort, methode, weiter) or time.monotonic() - beginn >= self._geduld_s:
+                    break
+                text = f"Kellerwolke antwortet {antwort.status_code} ({_meldung(antwort)}); neuer Versuch in {WARTEN_S:.0f} s"
+            if text != zuletzt:
+                zuletzt = text
+                log.info(text)
+            await asyncio.sleep(WARTEN_S)
         if antwort.status_code >= 400:
             raise fehler_aus(antwort.status_code, _meldung(antwort))
         return antwort
@@ -284,6 +310,53 @@ class Kellerwolke:
                 await self._vorbedingung_nachsehen(f, lambda: self.finden(pfad), nur_neu=nur_neu, stand=stand)
             raise
         return Knoten.model_validate(antwort.json())
+
+    async def hochladen(self, pfad: str, datei: Path, *, nur_neu: bool = False, stand: str | None = None,
+                        teil: int = TEIL, melden: Callable[[int, int], Awaitable[None]] | None = None) -> Knoten:
+        """Eine große Datei fortsetzbar hochladen (Upload-Sitzungen der Kellerwolke, KINO-217): in Teilen zu `teil`
+        Bytes, jedes Teil mit seinem Versatz. Reißt die Verbindung, startet die Kellerwolke neu oder antwortet der
+        Vorbau mit 502, fragt der Zugang nach, wie viel angekommen ist, und setzt dort fort (bis zur Geduld ohne
+        Fortschritt). Eine offene Sitzung derselben Datei (gleicher Ordner, Name und Größe), etwa von vor einem Neustart
+        der App, wird fortgesetzt statt neu begonnen. `melden(gesendet, groesse)` kommt vor jedem Teil; wer abbrechen
+        will, wirft dort. Bedingungen wie bei `schreiben` (`nur_neu`, `stand`)."""
+        ordner, name = pfad.rstrip("/").rsplit("/", 1)
+        eltern = await self.pfad(ordner)
+        groesse = datei.stat().st_size
+        upload = await self._upload_finden(eltern.id, name, groesse)
+        if upload is None:
+            eingabe: dict[str, Any] = {"name": name, "parent_id": str(eltern.id), "groesse": groesse, "nur_neu": nur_neu}
+            if stand is not None:
+                eingabe["etag"] = stand
+            upload = (await self._anfrage("POST", "", basis=self._uploads, json=eingabe)).json()
+        kennung, empfangen = upload["id"], int(upload["empfangen"])
+        zuletzt_weiter = time.monotonic()
+        while not upload.get("fertig"):
+            if melden is not None:
+                await melden(empfangen, groesse)
+            stueck = await asyncio.to_thread(_teil_lesen, datei, empfangen, teil)
+            try:
+                upload = (await self._anfrage("PATCH", f"/{kennung}", basis=self._uploads, content=stueck,
+                                              kopf={"Upload-Offset": str(empfangen)})).json()
+            except (NichtErreichbar, Konflikt) as f:
+                # abgerissen, die Kellerwolke startet neu, ein Teil hängt noch an oder der Versatz stimmt nicht:
+                # nachsehen, was angekommen ist, und dort weitermachen
+                if time.monotonic() - zuletzt_weiter >= max(self._geduld_s, WARTEN_S):
+                    raise NichtErreichbar(f"Hochladen kam {self._geduld_s / 60:.0f} Minuten nicht weiter: {f.meldung}") from f
+                log.info("Hochladen von %s bei %d von %d unterbrochen (%s); setze fort", name, empfangen, groesse, f.meldung)
+                await asyncio.sleep(WARTEN_S)
+                upload = (await self._anfrage("GET", f"/{kennung}", basis=self._uploads)).json()
+            if int(upload["empfangen"]) > empfangen:
+                zuletzt_weiter = time.monotonic()
+            empfangen = int(upload["empfangen"])
+        if melden is not None:
+            await melden(groesse, groesse)
+        return await self.pfad(pfad)
+
+    async def _upload_finden(self, eltern_id: UUID, name: str, groesse: int) -> dict[str, Any] | None:
+        for u in (await self._anfrage("GET", "", basis=self._uploads)).json():
+            if u["parent_id"] == str(eltern_id) and u["name"] == name and u["groesse"] == groesse and not u.get("fertig"):
+                return u
+        return None
 
     async def neue_version(self, knoten_id: UUID | str, inhalt: Inhalt, *, stand: str,
                            inhaltstyp: str | None = None) -> Knoten:
