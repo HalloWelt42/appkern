@@ -344,7 +344,14 @@ class Kellerwolke:
                     raise NichtErreichbar(f"Hochladen kam {self._geduld_s / 60:.0f} Minuten nicht weiter: {f.meldung}") from f
                 log.info("Hochladen von %s bei %d von %d unterbrochen (%s); setze fort", name, empfangen, groesse, f.meldung)
                 await asyncio.sleep(WARTEN_S)
-                upload = (await self._anfrage("GET", f"/{kennung}", basis=self._uploads)).json()
+                try:
+                    upload = (await self._anfrage("GET", f"/{kennung}", basis=self._uploads)).json()
+                except NichtGefunden:
+                    # mit dem letzten Teil eingetragen, nur die Antwort ging verloren: die Sitzung ist dann weg
+                    fertig = await self.finden(pfad)
+                    if fertig is not None and fertig.groesse == groesse:
+                        break
+                    raise
             if int(upload["empfangen"]) > empfangen:
                 zuletzt_weiter = time.monotonic()
             empfangen = int(upload["empfangen"])

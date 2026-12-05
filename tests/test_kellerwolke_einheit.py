@@ -347,6 +347,7 @@ class Uploadstelle:
         self.ordner_id, self.stoerungen, self.daten = ordner_id, list(stoerungen), bytearray()
         self.upload = offen
         self.patches = 0
+        self.eingetragen = False
 
     def __call__(self, anfrage: httpx.Request):
         pfad, m = anfrage.url.path, anfrage.method
@@ -354,6 +355,8 @@ class Uploadstelle:
             ziel = anfrage.url.params["pfad"]
             if ziel == "Apps/Test/Archiv":
                 return httpx.Response(200, json=knoten_json("Archiv", "ordner", id=self.ordner_id))
+            if not self.eingetragen:
+                return httpx.Response(404, json={"detail": "Nicht gefunden"})
             return httpx.Response(200, json=knoten_json("Teil 001.mp4", groesse=len(self.daten)))
         if pfad == "/api/v1/uploads" and m == "GET":
             return httpx.Response(200, json=[self.upload] if self.upload else [])
@@ -364,6 +367,8 @@ class Uploadstelle:
                            "empfangen": 0, "fertig": False}
             return httpx.Response(201, json=self.upload)
         if pfad.startswith("/api/v1/uploads/") and m == "GET":
+            if self.upload is None:
+                return httpx.Response(404, json={"detail": "Upload nicht gefunden"})
             return httpx.Response(200, json={**self.upload, "empfangen": len(self.daten)})
         if pfad.startswith("/api/v1/uploads/") and m == "PATCH":
             self.patches += 1
@@ -374,9 +379,14 @@ class Uploadstelle:
             if versatz != len(self.daten):
                 return httpx.Response(409, json={"detail": "Falscher Versatz"}, headers={"Upload-Offset": str(len(self.daten))})
             self.daten += anfrage.content
+            fertig = len(self.daten) == self.upload["groesse"]
+            if fertig:
+                self.eingetragen, upload = True, self.upload
+                self.upload = None                                          # wie die Kellerwolke: Sitzung weg
             if stoerung == "abriss":                                        # angekommen, aber die Antwort fehlt
                 raise httpx.ReadError("Verbindung weg", request=anfrage)
-            fertig = len(self.daten) == self.upload["groesse"]
+            if fertig:
+                return httpx.Response(200, json={**upload, "empfangen": len(self.daten), "fertig": True})
             return httpx.Response(200, json={**self.upload, "empfangen": len(self.daten), "fertig": fertig})
         return httpx.Response(404, json={"detail": "Not Found"})
 
@@ -387,7 +397,7 @@ async def test_hochladen_in_teilen_ueber_stoerungen(tmp_path: Path, monkeypatch)
     datei = tmp_path / "teil.mp4"
     inhalt = bytes(range(256)) * 40                                         # 10.240 Bytes, Teile zu 3.000
     datei.write_bytes(inhalt)
-    stelle = Uploadstelle(str(uuid4()), stoerungen=[None, 502, "abriss", None])
+    stelle = Uploadstelle(str(uuid4()), stoerungen=[None, 502, "abriss", None, "abriss"])   # zuletzt reißt das letzte Teil ab
     gemeldet = []
 
     async def melden(gesendet, groesse):
