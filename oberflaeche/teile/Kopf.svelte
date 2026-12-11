@@ -1,12 +1,14 @@
 <script lang="ts">
   // Kopf: Marke mit Fassung und Rolle; rechts eine Pille für alle Verbindungen (gestörte mit Namen, Einzelheiten in
   // der Fußleiste) und was die App selbst dort zeigt (`rechts`, etwa eine Glocke). Antwortet die App selbst nicht,
-  // steht dort nur das: ihre Verbindungen wären dann ein alter Stand. `mitte`: was die App in die Mitte stellt (etwa
-  // ihre Suche); dann entfällt die Rolle neben der Marke.
+  // steht dort nur das: ihre Verbindungen wären dann ein alter Stand. Ganz rechts die Darstellung (Thema und Schrift,
+  // HELF-439), damit sie auch bei eingeklappter Seitenleiste erreichbar ist. `mitte`: was die App in die Mitte stellt
+  // (etwa ihre Suche); dann entfällt die Rolle neben der Marke.
   import type { Snippet } from "svelte";
   import { pruefen, verbindung } from "../lib/erreichbar.svelte";
   import { sitzung } from "../lib/sitzung.svelte";
   import AppSymbol from "./AppSymbol.svelte";
+  import Darstellung from "./Darstellung.svelte";
   import { gestoert as istGestoert, verbindungen, vermisst } from "../lib/verbindungen.svelte";
   import Vermisst from "./Vermisst.svelte";
   import { fest } from "../lib/stelle.svelte";
@@ -43,5 +45,6 @@
     {/if}
     <Vermisst />
     {@render rechts?.()}
+    <Darstellung />
   </div>
 </header>

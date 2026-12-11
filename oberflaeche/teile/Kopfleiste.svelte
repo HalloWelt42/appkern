@@ -7,7 +7,7 @@
   // (KINO-29): die Bereiche als eine Reihe im Kopf, ohne Schiene und Tastenlicht, die Wahl über Fläche und Schrift;
   // laufende Aufträge zeigt die Zahl an Aufträge.
   import type { Snippet } from "svelte";
-  import { anzeige, anzeigeSetzen, schriftSchritt, SCHRIFTSTUFEN, THEMEN, type Thema } from "../lib/anzeige.svelte";
+  import Darstellung from "./Darstellung.svelte";
   import { auftraege } from "../lib/auftraege.svelte";
   import { pruefen, verbindung } from "../lib/erreichbar.svelte";
   import { gehe, umschalten } from "../lib/navigation.svelte";
@@ -26,23 +26,14 @@
   const konto = $derived(sitzung.konto!);
   const offen = $derived(auftraege.laufen + auftraege.warten);
   const gestoert = $derived(verbindungen.liste.filter(istGestoert));
-  let tafel = $state(false);
 
-  const SYMBOL: Record<Thema, string> = { hell: "fa-sun", dunkel: "fa-moon", system: "fa-circle-half-stroke" };
-  const schriftIndex = $derived(SCHRIFTSTUFEN.findIndex(([s]) => s === anzeige.schrift));
-  const schriftName = $derived(SCHRIFTSTUFEN[schriftIndex]?.[1] ?? "");
 
   function lichtVon(b: Bereich): Tastenlicht | null {
     return b.licht?.() ?? (seite === b.schluessel ? { farbe: "gruen" } : null);
   }
   const auftragsLicht = $derived<Tastenlicht | null>(auftraege.laufen ? { farbe: "gelb" } : seite === "auftraege" ? { farbe: "gruen" } : null);
-
-  function schliessen(e: MouseEvent) {
-    if (tafel && !(e.target as Element).closest(".ak-kopf-darstellung")) tafel = false;
-  }
 </script>
 
-<svelte:window onclick={schliessen} />
 
 <header class="ak-kopfleiste" data-navigation={navigation} use:fest={"oben"}>
   <div class="ak-kopf-marke">
@@ -84,29 +75,7 @@
         <i class="fa-solid fa-triangle-exclamation"></i><span class="ak-kopf-knopftext">{gestoert.length === 1 ? `${gestoert[0].name} gestört` : `${gestoert.length} gestört`}</span></button>
     {/if}
     {@render rechts?.()}
-    <div class="ak-kopf-darstellung">
-      <button class="knopf" type="button" aria-expanded={tafel} title="Darstellung: Thema und Schrift" onclick={() => (tafel = !tafel)}>
-        <i class="fa-solid fa-circle-half-stroke"></i><span class="ak-kopf-knopftext">Darstellung</span></button>
-      {#if tafel}
-        <div class="ak-kopf-tafel" role="dialog" aria-label="Darstellung">
-          <h3>Thema</h3>
-          <div class="segment" role="group" aria-label="Thema">
-            {#each THEMEN as [t, name] (t)}
-              <button type="button" class:aktiv={anzeige.thema === t} aria-pressed={anzeige.thema === t} onclick={() => anzeigeSetzen({ thema: t })}>
-                <i class="fa-solid {SYMBOL[t]}"></i>{t === "system" ? "System" : name}</button>
-            {/each}
-          </div>
-          {#if anzeige.schrift}
-            <h3>Schrift</h3>
-            <div class="ak-kopf-schrift">
-              <button class="knopf" type="button" aria-label="Schrift kleiner" title="Schrift kleiner" disabled={schriftIndex <= 0} onclick={() => schriftSchritt(-1)}><i class="fa-solid fa-minus"></i></button>
-              <output>{schriftName}</output>
-              <button class="knopf" type="button" aria-label="Schrift größer" title="Schrift größer" disabled={schriftIndex >= SCHRIFTSTUFEN.length - 1} onclick={() => schriftSchritt(1)}><i class="fa-solid fa-plus"></i></button>
-            </div>
-          {/if}
-        </div>
-      {/if}
-    </div>
+    <Darstellung />
     <button class="rund" type="button" class:aktiv={seite === "protokoll"} title="Protokoll: was in der App geschah" aria-label="Protokoll" onclick={() => umschalten("protokoll")}>
       <i class="fa-solid fa-clock-rotate-left"></i></button>
     <button class="rund" type="button" class:aktiv={seite === "einstellungen"} title="Einstellungen: Verbindungen, Zugang, Sicherung, Verhalten" aria-label="Einstellungen" onclick={() => umschalten("einstellungen")}>
