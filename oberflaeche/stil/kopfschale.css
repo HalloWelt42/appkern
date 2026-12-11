@@ -72,14 +72,11 @@
 /* Störung im Kopf: ein Knopf wie "Darstellung", das Tastenlicht oben mittig innen */
 .ak-kopf-meldung { position: relative; padding-top: 6px; }
 
-/* Darstellung: Tafel unter dem Knopf mit Thema und Schrift */
-.ak-kopf-darstellung { position: relative; }
-.ak-kopf-tafel { position: absolute; right: 0; top: calc(100% + var(--a2)); z-index: 30; inline-size: max-content; min-inline-size: 260px; display: grid; gap: var(--a2);
-  padding: var(--a3) var(--a4) var(--a4); border-radius: var(--r3); background-color: var(--flaeche); box-shadow: var(--schatten-schwebend); }
-.ak-kopf-tafel h3 { margin: var(--a2) 0 0; font-size: var(--marke); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
-.ak-kopf-tafel .segment button { display: inline-flex; align-items: center; gap: var(--a1); }
-.ak-kopf-schrift { display: grid; grid-template-columns: auto minmax(6em, 1fr) auto; align-items: center; gap: var(--a2); }
-.ak-kopf-schrift output { text-align: center; font-weight: 600; }
+/* Darstellung (HELF-439): Schrift kleiner und größer, dann ein Knopf, der das Thema reihum weiterschaltet; keine Tafel */
+.ak-kopf-darstellung { display: inline-flex; align-items: center; gap: var(--a1); }
+.ak-kopf-schriftzeichen { font-weight: 700; font-size: 1.05em; line-height: 1; }
+.ak-kopf-schriftzeichen.klein { font-size: .8em; }
+.ak-kopf-darstellung .rund:disabled { opacity: .4; cursor: default; }
 
 /* schmaler: Navigation in die zweite Zeile, unter 700 Pixeln nur Symbole, die gewählte mit Namen */
 @media (max-width: 1180px) {
