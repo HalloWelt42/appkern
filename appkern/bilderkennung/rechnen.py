@@ -62,12 +62,15 @@ class ErkennenHier:
             raise BildFehler(f"Apple Vision: {fehler.localizedDescription() if fehler else 'unbekannter Fehler'}")
         texte = []
         for beob in (text.results() or []) if text is not None else []:
-            kandidat = beob.topCandidates_(1)
+            kandidat = beob.topCandidates_(3)
             if not kandidat:
                 continue
             r = beob.boundingBox()
-            texte.append(Textstelle(text=str(kandidat[0].string()), rahmen=aus_vision(r.origin.x, r.origin.y, r.size.width, r.size.height),
-                                    sicherheit=max(0.0, min(1.0, float(kandidat[0].confidence())))))
+            erster = str(kandidat[0].string())
+            weitere = [str(k.string()) for k in list(kandidat)[1:]]
+            texte.append(Textstelle(text=erster, rahmen=aus_vision(r.origin.x, r.origin.y, r.size.width, r.size.height),
+                                    sicherheit=max(0.0, min(1.0, float(kandidat[0].confidence()))),
+                                    alternativen=[w for w in dict.fromkeys(weitere) if w != erster][:2]))
         gefunden = []
         for beob in (gesichter.results() or []) if gesichter is not None else []:
             r = beob.boundingBox()

@@ -16,10 +16,12 @@ class Rahmen(BaseModel):
 
 
 class Textstelle(BaseModel):
-    """Eine Zeile Text, wie Apple Vision sie liest."""
+    """Eine Zeile Text, wie Apple Vision sie liest. `alternativen`: die nächstbesten Lesarten derselben Zeile (höchstens zwei);
+    wo sie vom `text` abweichen, war Vision unsicher, so findet eine App die einzelnen fraglichen Wörter."""
     text: str
     rahmen: Rahmen
     sicherheit: float = Field(ge=0, le=1)
+    alternativen: list[str] = Field(default_factory=list, max_length=2)
 
 
 class Gesicht(BaseModel):
