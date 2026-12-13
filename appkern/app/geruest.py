@@ -74,6 +74,9 @@ E = TypeVar("E", bound=Grundeinstellungen)
 LOKAL = {"127.0.0.1", "::1", "localhost"}
 TAG_S = 24 * 3600
 PRUEFEN_S = 10.0     # so lange darf die Prüfung einer Verbindung dauern (beide laufen nebeneinander)
+#: so oft fragt eine App, die ihren Besitzer beim Start nicht bestimmen konnte (Kellerwolke noch nicht erreichbar, etwa
+#: nach einem Neustart des Rechners), im Hintergrund nach; bis dahin weist sie jede Anmeldung ab
+BESITZER_NACHFRAGEN_S = 15.0
 #: so lange darf der Start dauern, bevor er meldet, welcher Schritt wie lange brauchte (Protokoll und Log): erst nach dem
 #: Start nimmt der Server Anfragen an, ein langsamer Schritt hält die ganze App auf (und das Ausrollen wartet begrenzt)
 START_MELDEN_S = 10.0
@@ -252,6 +255,7 @@ class Geruest(Generic[E]):
         self.seite_lesen = Depends(angemeldet(self.anmeldung, cookie=self.inhalt_cookie, umleiten="/"))
         self.inhalt_pfade = (INHALT_PFAD, *seiten)
         self._pflege: asyncio.Task | None = None
+        self._besitzer_nachfrage: asyncio.Task | None = None
         self.abholer = Abholer(angebote, self.auftraege, lambda: self.kellerwolke,
                                lambda: self.einstellungen.stand.adresse or None)
         self.sicherung = RegelmaessigeSicherung(ablage_der_app(self.daten, kennung, sicherungen),
@@ -479,9 +483,35 @@ class Geruest(Generic[E]):
             self.besitzer, self.app_name = ich.konto, ich.app
         except NichtErreichbar as f:
             logger.warning("Kellerwolke: Besitzer nicht bestimmbar (%s); es gilt der zuletzt bekannte", f)
+            if self.besitzer is None:
+                self._besitzer_nachholen()
         except KellerwolkeFehler as f:
             logger.warning("Kellerwolke: Besitzer nicht bestimmbar (%s)", f)
             self.besitzer = self.app_name = None
+
+    def _besitzer_nachholen(self) -> None:
+        """Ohne bekannten Besitzer weist die App jede Anmeldung ab: im Hintergrund nachfragen, bis die Kellerwolke
+        antwortet (eine Nachfrage zur Zeit; sie endet, sobald der Besitzer bekannt ist oder die Zugänge neu gebaut sind)."""
+        if self._besitzer_nachfrage is not None and not self._besitzer_nachfrage.done():
+            return
+
+        async def nachfragen() -> None:
+            while self.besitzer is None and self.kellerwolke is not None:
+                await asyncio.sleep(BESITZER_NACHFRAGEN_S)
+                kellerwolke = self.kellerwolke
+                if kellerwolke is None:
+                    return
+                try:
+                    ich = await kellerwolke.mit_geduld(0).ich()
+                except NichtErreichbar:
+                    continue
+                except KellerwolkeFehler as f:
+                    logger.warning("Kellerwolke: Besitzer nicht bestimmbar (%s)", f)
+                    return
+                self.besitzer, self.app_name = ich.konto, ich.app
+                logger.info("Kellerwolke erreichbar: Besitzer %s, Anmeldungen gehen wieder", ich.konto)
+
+        self._besitzer_nachfrage = asyncio.create_task(nachfragen(), name="besitzer-nachholen")
 
     @property
     def einrichtung_noetig(self) -> bool:
@@ -636,9 +666,10 @@ class Geruest(Generic[E]):
         logger.warning("Erste Einrichtung nötig; der Einrichtungscode liegt in %s", self.einrichtungscode.ort)
 
     async def stoppen(self) -> None:
-        if self._pflege:
-            self._pflege.cancel()
-            await asyncio.gather(self._pflege, return_exceptions=True)
+        for aufgabe in (self._pflege, self._besitzer_nachfrage):
+            if aufgabe:
+                aufgabe.cancel()
+                await asyncio.gather(aufgabe, return_exceptions=True)
         await self.auftraege.stoppen()
         await self._begleiter_rufen("stoppen", list(reversed(self._begleiter)))
         self._laeuft = False

@@ -422,6 +422,42 @@ async def test_start_ohne_kellerwolke_sperrt_andere_apps_nicht_dauerhaft_aus(tmp
         await geruest.stoppen()
 
 
+async def test_start_ohne_kellerwolke_holt_den_besitzer_im_hintergrund_nach(tmp_path: Path, monkeypatch):
+    """Startet die App, während die Kellerwolke noch nicht erreichbar ist, fragt sie im Hintergrund nach, bis die
+    Kellerwolke antwortet. Danach geht auch eine Anmeldung ohne Sitzung wieder (der eigene App-Schlüssel des Besitzers,
+    etwa des Helfers), ohne dass erst eine andere App oder die Verbindungsanzeige den Besitzer nachträgt (HELF-500: die
+    Pinnwand wies nach einem Neustart des Pi jede Anmeldung ab)."""
+    monkeypatch.setattr("appkern.app.geruest.BESITZER_NACHFRAGEN_S", 0.01)
+    wolke = Wolke()
+
+    def bauen() -> Geruest:
+        return Geruest(name="Probe", kennung="probe", rolle="probiert", fassung="0.1.0", daten=tmp_path / "daten",
+                       einstellungen=ProbeEinstellungen, transport=httpx.MockTransport(wolke))
+
+    erste = bauen()
+    await erste.starten()
+    await erste.einstellungen.aendern({"kellerwolke_adresse": "http://kw.test", "kellerwolke_schluessel": "kw_app_gut"})
+    await erste.stoppen()
+
+    wolke.kellerwolke_weg = True
+    geruest = bauen()
+    await geruest.starten()
+    try:
+        assert geruest.besitzer is None
+        await asyncio.sleep(0.05)
+        assert geruest.besitzer is None                       # Kellerwolke noch weg: weiter unbekannt, keine Ausnahme
+        wolke.kellerwolke_weg = False
+        for _ in range(100):
+            if geruest.besitzer is not None:
+                break
+            await asyncio.sleep(0.01)
+        assert geruest.besitzer == "chef"
+        assert (await geruest.anmeldung.pruefen("kw_app_gut")) is not None
+        assert geruest._besitzer_nachfrage is not None and geruest._besitzer_nachfrage.done()
+    finally:
+        await geruest.stoppen()
+
+
 async def test_schnittstellendoku_nur_in_der_entwicklung(tmp_path: Path, monkeypatch):
     """Ohne Anmeldung zeigt die App ihren Aufbau nicht (/docs, /redoc, /openapi.json); mit
     PROBE_SCHNITTSTELLEN_DOKU=1 schon. Das Schema im Code (app.openapi()) gibt es immer."""
