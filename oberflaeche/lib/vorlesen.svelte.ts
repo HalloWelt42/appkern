@@ -216,7 +216,8 @@ class Vorleser {
   #verfolgen(): void {
     this.#uhr ??= setInterval(() => {
       const t = this.#gehoert();
-      const platz = this.#plaetze.findLast((p) => p.beginn <= t) ?? null;
+      let platz: Platz | null = null;               // der letzte begonnene (ohne findLast: Apps prüfen gegen ES2022)
+      for (const p of this.#plaetze) if (p.beginn <= t) platz = p;
       if (!platz || platz === this.#platz) return;
       this.#platz = platz;
       this.satz = platz.satz;
