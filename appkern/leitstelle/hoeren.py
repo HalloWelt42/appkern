@@ -54,11 +54,13 @@ def segmente_aus(roh: list[dict], versatz: float = 0.0) -> list[GehoertesSegment
 
 
 async def hoeren(leitstelle: Leitstelle, dienst: str, datei: Path, sprache: str, *, versatz: float = 0.0, titel: str = "",
-                 prioritaet=None) -> Gehoert:
-    """`sprache` als Kürzel (de, en) oder "auto"; die Datei wird gestreamt, nie am Stück gelesen."""
+                 prioritaet=None, hinweis: str = "") -> Gehoert:
+    """`sprache` als Kürzel (de, en) oder "auto"; die Datei wird gestreamt, nie am Stück gelesen. `hinweis`: was zu hören
+    ist (etwa "Liedtext, gesungen" mit Titel und Künstler), der Hördienst gibt ihn jedem Abschnitt mit."""
+    daten = {"language": sprache, "diarize": "false", **({"prompt": hinweis} if hinweis else {})}
     with open(datei, "rb") as inhalt:
         antwort = await leitstelle.dienst(dienst).json(
-            "POST", "/stt", titel=titel, prioritaet=prioritaet, data={"language": sprache, "diarize": "false"},
+            "POST", "/stt", titel=titel, prioritaet=prioritaet, data=daten,
             files={"file": (datei.name, inhalt, INHALTSTYPEN.get(datei.suffix.lower(), "application/octet-stream"))})
     return Gehoert(segmente=segmente_aus(antwort.get("segments") or [], versatz), sprache=antwort.get("language"),
                    modell=antwort.get("model"))

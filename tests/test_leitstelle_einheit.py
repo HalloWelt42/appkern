@@ -521,3 +521,22 @@ async def test_einordnen_schickt_fragen_und_liest_die_antwort():
     assert koerper["fragen"]["dringend"] == {"frage": "Dringend?", "art": "ja_nein", "moeglichkeiten": {}}
     assert e.antworten["bereich"].wahl == "garten" and e.antworten["dringend"].wahrscheinlichkeiten["nein"] == 0.9
     assert e.anfragen == 2 and e.auftrag == "a-1" and e.modell == "Qwen3 Next 80B"
+
+
+async def test_hoeren_reicht_den_hinweis_weiter(tmp_path: Path):
+    from appkern.leitstelle import hoeren
+    ton = tmp_path / "lied.mp3"
+    ton.write_bytes(b"ID3" + b"\x00" * 500)
+    gesehen: list[bytes] = []
+
+    def handler(request):
+        gesehen.append(request.content)
+        return httpx.Response(200, json={"segments": [{"start": 1, "end": 2, "text": " Hallo ",
+                                                       "words": [{"word": " Hallo", "start": 1, "end": 2}]}], "language": "de"})
+
+    async with leitstelle(handler) as ls:
+        mit = await hoeren(ls, "klangwerk-hoeren", ton, "auto", titel="Lied", hinweis="Liedtext, gesungen")
+        await hoeren(ls, "klangwerk-hoeren", ton, "auto", titel="Lied")
+    assert b'name="prompt"' in gesehen[0] and "Liedtext, gesungen".encode() in gesehen[0]
+    assert b'name="prompt"' not in gesehen[1]
+    assert mit.text == "Hallo" and mit.segmente[0].woerter[0].wort == "Hallo"
