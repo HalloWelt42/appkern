@@ -202,6 +202,12 @@ class Leitstelle:
         antwort = await self._senden("POST", "/v1/einordnen", kopf=self.koepfe(titel, prioritaet), json=koerper)
         return Einordnung.model_validate({**antwort.json(), "auftrag": antwort.headers.get("x-leitstelle-auftrag")})
 
+    async def lage(self) -> dict[str, Any]:
+        """Das Lagebild der Leitstelle (`/v1/lage`): Rechner mit Akku und Sperren, je App die laufenden und wartenden
+        Aufträge samt Grund. Damit kann ein langer Lauf sagen, worauf er wartet (HELF-514). Lädt nichts."""
+        antwort = await self._senden("GET", "/v1/lage", kopf=dict(self._schluessel_kopf), timeout=ABFRAGE)
+        return antwort.json()
+
     # --- Sprachmodelle ---------------------------------------------------------------------------------------------
 
     async def modelle(self) -> list[Modell]:
