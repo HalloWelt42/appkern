@@ -18,8 +18,8 @@
   import Fassungsmarke from "./Fassungsmarke.svelte";
 
   // `auftraegeReiter` false (KINO-125): keine eigene Taste für die Aufträge im Kopf; die App führt anders dorthin
-  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", auftraegeTitel = "Aufträge", rechts, navigation = "pillen", auftraegeReiter = true }: {
-    bereiche: Bereich[]; seite: string; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold";
+  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", zeichen = [], auftraegeTitel = "Aufträge", rechts, navigation = "pillen", auftraegeReiter = true }: {
+    bereiche: Bereich[]; seite: string; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[];
     auftraegeTitel?: string; rechts?: Snippet; navigation?: "pillen" | "schlicht"; auftraegeReiter?: boolean } = $props();
 
   const app = $derived(sitzung.app!);
@@ -38,7 +38,7 @@
 <header class="ak-kopfleiste" data-navigation={navigation} use:fest={"oben"}>
   <div class="ak-kopf-marke">
     <a class="ak-schriftzug" data-praegung={praegung} href="/" aria-label={app.name}
-       onclick={(e) => { e.preventDefault(); gehe(bereiche[0]?.schluessel ?? "auftraege"); }}>{schriftzug ?? app.name.toUpperCase()}</a>
+       onclick={(e) => { e.preventDefault(); gehe(bereiche[0]?.schluessel ?? "auftraege"); }}>{#if zeichen.length}<span class="ak-schriftzug-zeichen" aria-hidden="true">{#each zeichen.slice(0, 4) as farbe}<i style:background={farbe}></i>{/each}</span>{/if}{schriftzug ?? app.name.toUpperCase()}</a>
     {#if unterzeile}<span class="ak-kopf-unterzeile">{unterzeile}</span>{/if}
     <Fassungsmarke />
   </div>

@@ -17,9 +17,9 @@
   import Kopfleiste from "./Kopfleiste.svelte";
   import Protokoll from "./Protokoll.svelte";
 
-  let { bereiche, oeffnen, einstellungen = [], kopf, fuss, schriftzug, unterzeile, praegung, auftraegeTitel, kopfNavigation = "pillen", auftraegeReiter = true }: {
+  let { bereiche, oeffnen, einstellungen = [], kopf, fuss, schriftzug, unterzeile, praegung, zeichen, auftraegeTitel, kopfNavigation = "pillen", auftraegeReiter = true }: {
     bereiche: Bereich[]; oeffnen?: (a: Anfrage) => Promise<string> | string; einstellungen?: EinstellungsReiter[];
-    kopf?: Snippet; fuss?: Snippet; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold"; auftraegeTitel?: string;
+    kopf?: Snippet; fuss?: Snippet; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; auftraegeTitel?: string;
     kopfNavigation?: "pillen" | "schlicht"; auftraegeReiter?: boolean } = $props();
 
   onMount(() => {
@@ -37,7 +37,7 @@
 </script>
 
 <div class="fenster-voll ak-kopfschale" data-navigation={kopfNavigation}>
-  <Kopfleiste {bereiche} {seite} {schriftzug} {unterzeile} {praegung} {auftraegeTitel} navigation={kopfNavigation} rechts={kopf} {auftraegeReiter} />
+  <Kopfleiste {bereiche} {seite} {schriftzug} {unterzeile} {praegung} {zeichen} {auftraegeTitel} navigation={kopfNavigation} rechts={kopf} {auftraegeReiter} />
   {#if !verbindung.ok}
     <AppWeg />
   {:else if fassung.neu}

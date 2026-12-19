@@ -129,7 +129,7 @@ Gelten in beiden Themen.
 
 ### Prägung
 
-Schriftzug im Kopf der Schale in der Form "kopf" (KINO-2): poliertes Metall mit Lichtkante oben und Horizont in der Mitte, die Kanten nach unten rechts dunkler, darunter ein weicher Schatten; Silber wie BASIC, Gold wie PRO der Radio-App. Gilt in beiden Themen.
+Schriftzug im Kopf der Schale in der Form "kopf" (KINO-2): poliertes Metall mit Lichtkante oben und Horizont in der Mitte, die Kanten nach unten rechts dunkler, darunter ein weicher Schatten; Silber wie BASIC, Gold wie PRO der Radio-App. Gilt in beiden Themen. Für helle Flächen gibt es die Prägung "schlicht": fette Schrift in der Textfarbe, davor auf Wunsch ein Zeichen aus bis zu vier Farben der App (HELF-514).
 
 | Marke | Wert | Zweck |
 |---|---|---|
