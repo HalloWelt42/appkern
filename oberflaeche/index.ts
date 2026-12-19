@@ -1,5 +1,7 @@
 // Gemeinsame Oberfläche der eigenen Apps: Schale, Bausteine und Zugriff auf die Schnittstellen des Appkerns.
 export { default as Schale } from "./teile/Schale.svelte";
+// Thema reihum, Schrift kleiner und größer: für eine eigene Telefonform (Schale `telefon`) oder einen eigenen Kopf
+export { default as Darstellung } from "./teile/Darstellung.svelte";
 export { default as Anmeldung } from "./teile/Anmeldung.svelte";
 export { default as Einrichtung } from "./teile/Einrichtung.svelte";
 export { default as AppWeg } from "./teile/AppWeg.svelte";

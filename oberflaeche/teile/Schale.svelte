@@ -34,12 +34,18 @@
   // `kopfNavigation`: "pillen" (Schiene mit Tastenlicht, ragt in den Inhalt) oder "schlicht" (eine Reihe im Kopf, spart
   // Raum; KINO-29).
   // `reiterNamen`: false zeigt die Reiter unten am Telefon nur mit Symbolen (HELF-313); Vorgabe mit Namen.
+  // `telefon`: eigene Telefonform der App (eigener Kopf, ohne Reiterleiste; HELF-514). Sie gilt für die Seiten der App;
+  // die Seiten des Hauses (Mehr, Einstellungen, Protokoll, Aufträge, Anfrage) zeigt weiter die gemeinsame Telefonform,
+  // deren Reiter zurück in die App führen. Aus der eigenen Form führt gehe("mehr") dorthin.
   let { bereiche = [], fassung, ruhig, oeffnen, einstellungen = [], ansicht = {}, kopf, kopfMitte, navigation: navZusatz, fuss,
-        auftraegeReiter = true, reiterNamen = true, form = "leiste", schriftzug, unterzeile, praegung, zeichen, auftraegeTitel, kopfNavigation = "pillen" }: {
+        auftraegeReiter = true, reiterNamen = true, telefon, form = "leiste", schriftzug, unterzeile, praegung, zeichen, auftraegeTitel, kopfNavigation = "pillen" }: {
     bereiche?: Bereich[]; fassung: string; ruhig?: () => boolean; oeffnen?: (a: Anfrage) => Promise<string> | string;
     einstellungen?: EinstellungsReiter[]; ansicht?: AnzeigeVorgabe; kopf?: Snippet; kopfMitte?: Snippet; navigation?: Snippet;
-    fuss?: Snippet; auftraegeReiter?: boolean; reiterNamen?: boolean; form?: "leiste" | "kopf"; schriftzug?: string; unterzeile?: string;
+    fuss?: Snippet; auftraegeReiter?: boolean; reiterNamen?: boolean; telefon?: Snippet; form?: "leiste" | "kopf"; schriftzug?: string; unterzeile?: string;
     praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; auftraegeTitel?: string; kopfNavigation?: "pillen" | "schlicht" } = $props();
+
+  const HAUSSEITEN = new Set(["mehr", "einstellungen", "protokoll", "auftraege", "anfrage"]);
+  const eigeneTelefonform = $derived(!!telefon && !HAUSSEITEN.has(navigation.seite));
 
   anzeigeStarten(untrack(() => ansicht));     // nur die Vorgabe beim Start; danach gilt die Wahl im Browser
   // Flächenfarbe des Symbols aus der App-Angabe (Kopf, Anmeldung)
@@ -79,6 +85,8 @@
   <Einrichtung />
 {:else if !sitzung.angemeldet}
   <Anmeldung />
+{:else if geraet.mobil && eigeneTelefonform}
+  {@render telefon?.()}
 {:else if geraet.mobil}
   <MobilSchale bereiche={bereiche.filter((b) => b.geraete !== "rechner")} {oeffnen} {einstellungen} {auftraegeReiter} {reiterNamen} />
 {:else if form === "kopf"}
