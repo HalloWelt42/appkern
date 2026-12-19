@@ -36,7 +36,9 @@
   // `reiterNamen`: false zeigt die Reiter unten am Telefon nur mit Symbolen (HELF-313); Vorgabe mit Namen.
   // `telefon`: eigene Telefonform der App (eigener Kopf, ohne Reiterleiste; HELF-514). Sie gilt für die Seiten der App;
   // die Seiten des Hauses (Mehr, Einstellungen, Protokoll, Aufträge, Anfrage) zeigt weiter die gemeinsame Telefonform,
-  // deren Reiter zurück in die App führen. Aus der eigenen Form führt gehe("mehr") dorthin.
+  // deren Reiter zurück in die App führen. Aus der eigenen Form führt gehe("mehr") dorthin. Sie trägt die Marken des
+  // Rahmens (data-rahmen app, kopf, inhalt aus stil/rahmen.css: fest stehende Seite, Kopf unter der Statusleiste) und
+  // erklärt eine eigene Kopfhöhe mit --rahmen-kopf an ihrer Wurzel; die Ansichtsprüfung (--rahmen) misst sie daran.
   let { bereiche = [], fassung, ruhig, oeffnen, einstellungen = [], ansicht = {}, kopf, kopfMitte, navigation: navZusatz, fuss,
         auftraegeReiter = true, reiterNamen = true, telefon, form = "leiste", schriftzug, unterzeile, praegung, zeichen, auftraegeTitel, kopfNavigation = "pillen" }: {
     bereiche?: Bereich[]; fassung: string; ruhig?: () => boolean; oeffnen?: (a: Anfrage) => Promise<string> | string;

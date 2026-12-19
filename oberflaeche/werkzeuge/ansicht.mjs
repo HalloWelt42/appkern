@@ -448,8 +448,9 @@ const MESSEN = `(() => {
            ungekennzeichnet: [...new Set(ungekennzeichnet)].slice(0, 5), spalten: [...new Set(spalten)].slice(0, 8), kopfweg, kopfluecke: [...new Set(kopfluecke)].slice(0, 5) };
 })()`;
 
-// Rahmen am Telefon (stil/rahmen.css): die Sollwerte (Kopf- und Fußhöhe) liest die Messung aus der Seite selbst, die
-// sicheren Ränder aus env() wie das Gerät sie meldet.
+// Rahmen am Telefon (stil/rahmen.css): die Sollwerte (Kopf- und Fußhöhe) misst die Prüfung am Rahmen selbst aus, die
+// sicheren Ränder aus env() wie das Gerät sie meldet. Eine eigene Telefonform der App (Schale `telefon`) trägt dieselben
+// Marken und erklärt ihre Kopfhöhe mit --rahmen-kopf an ihrer Wurzel, auch in em (wächst mit der Schrift).
 const RAHMEN = `(() => {
   const b = [];
   const px = (v) => parseFloat(v) || 0;
@@ -470,7 +471,10 @@ const RAHMEN = `(() => {
   if (wurzeln.length !== 1) { b.push(wurzeln.length ? "mehr als ein Rahmen (data-rahmen=app)" : "keine Telefonansicht mit data-rahmen=app"); return b; }
   const app = wurzeln[0];
   const H = innerHeight;
-  const soll = (n) => px(getComputedStyle(document.documentElement).getPropertyValue(n));
+  // Sollhöhe aus der Marke, aufgelöst im Rahmen (em, rem, calc gelten dort wie am Kopf); fehlt die Marke, 0
+  const soll = (n) => { const p = document.createElement("div");
+    p.style.cssText = "position:absolute;visibility:hidden;margin:0;padding:0;border:0;height:var(" + n + ")";
+    app.append(p); const h = p.getBoundingClientRect().height; p.remove(); return h; };
   if (!soll("--rahmen-kopf")) { b.push("stil/rahmen.css nicht geladen (keine Marke --rahmen-kopf)"); return b; }
   for (const e of [document.documentElement, document.body]) {
     const s = getComputedStyle(e);
