@@ -36,11 +36,40 @@
   function lichtVon(b: Bereich): Tastenlicht | null {
     return b.licht?.() ?? (seite === b.schluessel ? { farbe: "gruen" } : null);
   }
+  // Eine Zeile nur, wenn die Navigation mittig zwischen Schriftzug und Bedienung passt (KINO-229). Gemessen werden die
+  // eigenen Breiten der Teile (Inhalt, nicht die Spalte, in der sie gerade stehen), damit das Umstellen selbst nichts
+  // ändert und der Kopf nie hin und her kippt; neu gemessen, wenn sich Fenster, Schrift oder ein Teil ändern.
+  let kopf = $state<HTMLElement>();
+  let eng = $state(false);
+  function messen(): void {
+    if (!kopf) return;
+    const s = getComputedStyle(kopf);
+    const platz = kopf.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    const spalte = parseFloat(s.columnGap) || 0;
+    const breite = (el: Element | null) => (el instanceof HTMLElement ? el.scrollWidth : 0);
+    const schiene = kopf.querySelector<HTMLElement>(".ak-pillen-schiene");
+    let nav = 0;
+    if (schiene) {
+      const ss = getComputedStyle(schiene);
+      const pillen = [...schiene.children].map((c) => c.getBoundingClientRect().width);
+      nav = pillen.reduce((a, b) => a + b, 0) + (parseFloat(ss.columnGap) || 0) * Math.max(0, pillen.length - 1)
+        + parseFloat(ss.paddingLeft) + parseFloat(ss.paddingRight);
+    }
+    const seite = Math.max(breite(kopf.querySelector(".ak-kopf-marke")), breite(kopf.querySelector(".ak-kopf-rechts")));
+    eng = nav > 0 && nav + 2 * (seite + spalte) > platz + 1;
+  }
+  $effect(() => {
+    if (!kopf) return;
+    const beob = new ResizeObserver(messen);
+    for (const el of [kopf, ...kopf.querySelectorAll(".ak-kopf-marke, .ak-kopf-rechts, .ak-kopf-rechts > *, .ak-pillen-schiene > *")]) beob.observe(el);
+    messen();
+    return () => beob.disconnect();
+  });
   const auftragsLicht = $derived<Tastenlicht | null>(auftraege.laufen ? { farbe: "gelb" } : seite === "auftraege" ? { farbe: "gruen" } : null);
 </script>
 
 
-<header class="ak-kopfleiste" data-navigation={navigation} use:fest={"oben"}>
+<header class="ak-kopfleiste" data-navigation={navigation} data-eng={eng || undefined} bind:this={kopf} use:fest={"oben"}>
   <div class="ak-kopf-marke" class:mit-bild={!!marke}>
     {#if marke}<img class="ak-kopf-bild" src={marke} alt="" aria-hidden="true" />{/if}
     {#snippet zug()}{#if zeichen.length && !marke}<span class="ak-schriftzug-zeichen" aria-hidden="true">{#each zeichen.slice(0, 4) as farbe}<i style:background={farbe}></i>{/each}</span>{/if}{schriftzug ?? app.name.toUpperCase()}{/snippet}
