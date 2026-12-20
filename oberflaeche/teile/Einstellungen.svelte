@@ -44,13 +44,16 @@
   const ANZEIGE = "Anzeige auf diesem Gerät";
   // Grunddesign aller Apps: Marken und Bausteine echt gerendert (dieselbe Seite steht im Handbuch)
   const GESTALTUNG = "Gestaltung";
-  const gruppen = $derived([...new Set(felder.map((f) => f.gruppe ?? sitzung.app!.name)), ...reiter.map((r) => r.titel), ANZEIGE, GESTALTUNG]);
+  // Heißt ein eigener Reiter wie eine Gruppe von Feldern, ist es ein Reiter: erst die eigene Seite, darunter die Felder
+  // (vorher stand der Name zweimal in der Leiste, und die Liste brach ab, KINO-224)
+  const gruppen = $derived([...new Set([...felder.map((f) => f.gruppe ?? sitzung.app!.name), ...reiter.map((r) => r.titel), ANZEIGE, GESTALTUNG])]);
   const eigenerReiter = (g: string) => reiter.find((r) => r.titel === g);
   // Adresse eines Reiters: technischer Bezeichner aus dem Namen der Gruppe (eigene Reiter nennen ihren selbst)
   const schluessel = (g: string) => (g === ANZEIGE ? "anzeige" : g === GESTALTUNG ? "gestaltung" : eigenerReiter(g)?.schluessel ?? g.toLowerCase().replace(/ä/g, "ae")
     .replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
   const aktiv = $derived(gruppen.find((g) => schluessel(g) === navigation.teile[0]) ?? gruppen[0]);
   const aktivEigen = $derived(eigenerReiter(aktiv));
+  const felderAktiv = $derived(felder.filter((f) => (f.gruppe ?? sitzung.app!.name) === aktiv));
   const geaendertIn = (g: string) => felder.some((f) => (f.gruppe ?? sitzung.app!.name) === g && f.name in aenderungen);
   // Angebote: Auswahl aus dem System (Dienste der Leitstelle, bekannte Adressen) und was gerade gilt; geholt, sobald
   // ein Reiter sie zeigt. "Eigener Wert" öffnet das Textfeld.
@@ -196,11 +199,12 @@
     {#if ladeFehler}<div class="fehlertext">{ladeFehler}</div>{/if}
     {#if aktivEigen}
       <aktivEigen.seite />
-    {:else if aktiv === GESTALTUNG}
+    {/if}
+    {#if aktiv === GESTALTUNG}
       <Gestaltung />
-    {:else if aktiv && aktiv !== ANZEIGE}
+    {:else if aktiv && aktiv !== ANZEIGE && felderAktiv.length}
       <div class="karte breit">
-        {#each felder.filter((f) => (f.gruppe ?? sitzung.app!.name) === aktiv) as f (f.name)}
+        {#each felderAktiv as f (f.name)}
           <div class="feld">
             <div class="was">
               <div class="name">
