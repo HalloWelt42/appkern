@@ -33,7 +33,10 @@
   letter-spacing: 0; background: none; filter: none; color: var(--text); -webkit-text-fill-color: currentColor; }
 .ak-schriftzug-zeichen { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 1.1em; height: 1.1em; flex: none; }
 .ak-schriftzug-zeichen i { border-radius: 2px; }
-.ak-schriftzug-marke { display: block; height: 1.3em; width: auto; flex: none; margin-block: -.15em; }
+/* Marke als Bild (HELF-516): links neben Schriftzug und Fassung, über alle Zeilen des Blocks */
+.ak-kopf-marke.mit-bild { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--a3); align-items: center; align-content: center; }
+.ak-kopf-marke.mit-bild > :not(.ak-kopf-bild) { grid-column: 2; }
+.ak-kopf-bild { grid-column: 1; grid-row: 1 / span 3; display: block; width: auto; height: var(--kopf-bild-hoehe, calc((var(--appname) + 7px) * 3.25)); }
 .ak-schriftzug:not([data-praegung="schlicht"]):hover, .ak-schriftzug:not([data-praegung="schlicht"]):focus-visible { background-position: -30% 0, 0 0; }
 .ak-schriftzug:focus-visible { outline: 1px solid var(--ak-fokus-rand, var(--rand-stark)); outline-offset: 3px; }
 .ak-kopf-unterzeile { font-family: var(--schrift-zahl); font-size: var(--marke); letter-spacing: .32em; text-transform: uppercase; white-space: nowrap; color: var(--text-3); }
@@ -91,6 +94,7 @@
 }
 @media (max-width: 700px) {
   .ak-kopf-unterzeile, .ak-kopf-knopftext { display: none; }
+  .ak-kopf-bild { height: calc((var(--appname) + 7px) * 1.6); }
   .ak-pillen { justify-self: stretch; }
   .ak-pillen-schiene { justify-content: space-between; }
   .ak-pille { padding-inline: 12px; }

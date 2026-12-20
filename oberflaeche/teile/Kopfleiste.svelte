@@ -41,8 +41,9 @@
 
 
 <header class="ak-kopfleiste" data-navigation={navigation} use:fest={"oben"}>
-  <div class="ak-kopf-marke">
-    {#snippet zug()}{#if marke}<img class="ak-schriftzug-marke" src={marke} alt="" aria-hidden="true" />{:else if zeichen.length}<span class="ak-schriftzug-zeichen" aria-hidden="true">{#each zeichen.slice(0, 4) as farbe}<i style:background={farbe}></i>{/each}</span>{/if}{schriftzug ?? app.name.toUpperCase()}{/snippet}
+  <div class="ak-kopf-marke" class:mit-bild={!!marke}>
+    {#if marke}<img class="ak-kopf-bild" src={marke} alt="" aria-hidden="true" />{/if}
+    {#snippet zug()}{#if zeichen.length && !marke}<span class="ak-schriftzug-zeichen" aria-hidden="true">{#each zeichen.slice(0, 4) as farbe}<i style:background={farbe}></i>{/each}</span>{/if}{schriftzug ?? app.name.toUpperCase()}{/snippet}
     {#if amStart}<span class="ak-schriftzug" data-praegung={praegung} role="img" aria-label={app.name}>{@render zug()}</span>
     {:else}<a class="ak-schriftzug" data-praegung={praegung} href="/" aria-label="{app.name}, zum Anfang"
        onclick={(e) => { e.preventDefault(); gehe(start); }}>{@render zug()}</a>{/if}
