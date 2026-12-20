@@ -75,9 +75,9 @@
     <Vermisst />
     {#if verbindung.ok && stoerung}
       <!-- schmal nur Licht und Zeichen, damit der Titel Platz behält; der Name steht im Hinweis und für Vorleser -->
-      <button class="pille" class:warn={stoerung.gestoert} class:aus={!stoerung.gestoert} style="border:0" title="{stoerung.text}: {stoerung.hinweis}"
+      <button class="pille warn" style="border:0" title="{stoerung.text}: {stoerung.hinweis}"
               aria-label="{stoerung.text}: {stoerung.hinweis}" onclick={() => gehe(stoerung.ziel)}><span class="punkt"></span>
-        <i class="fa-solid {stoerung.gestoert ? 'fa-triangle-exclamation' : 'fa-power-off'}" aria-hidden="true"></i></button>
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></button>
     {/if}
     {#if offen && seite !== "auftraege"}<button class="pille aktiv" style="border:0" onclick={() => gehe("auftraege")}><i class="fa-solid fa-gears"></i>{offen}</button>{/if}
   </div>

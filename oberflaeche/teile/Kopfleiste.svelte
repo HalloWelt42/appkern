@@ -77,10 +77,10 @@
         <span class="ak-tastenlicht an blinkt" data-farbe="rot" aria-hidden="true"></span>
         <i class="fa-solid fa-plug-circle-xmark"></i><span class="ak-kopf-knopftext">{verbindung.meldung}</span></button>
     {:else if stoerung}
-      <!-- gestört: gelbes Licht; nur ausgeschaltet (KINO-227): Licht aus. Der Druck führt dorthin, wo sie sich einstellt -->
+      <!-- gestört: gelbes Licht (KINO-227); ausgeschaltete zeigt der Kopf nicht (KINO-229). Der Druck führt dorthin, wo sie sich einstellt -->
       <button class="knopf ak-kopf-meldung" type="button" title={stoerung.hinweis} onclick={() => gehe(stoerung.ziel)}>
-        <span class="ak-tastenlicht" class:an={stoerung.gestoert} data-farbe={stoerung.gestoert ? "gelb" : ""} aria-hidden="true"></span>
-        <i class="fa-solid {stoerung.gestoert ? 'fa-triangle-exclamation' : 'fa-power-off'}"></i><span class="ak-kopf-knopftext">{stoerung.text}</span></button>
+        <span class="ak-tastenlicht an" data-farbe="gelb" aria-hidden="true"></span>
+        <i class="fa-solid fa-triangle-exclamation"></i><span class="ak-kopf-knopftext">{stoerung.text}</span></button>
     {/if}
     {@render rechts?.()}
     <Darstellung />

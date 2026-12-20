@@ -10,14 +10,13 @@
   import AppSymbol from "./AppSymbol.svelte";
   import Darstellung from "./Darstellung.svelte";
   import { gehe } from "../lib/navigation.svelte";
-  import { abgeschaltet, gestoert as istGestoert, stoerung as stoerungVon, verbindungen, vermisst } from "../lib/verbindungen.svelte";
+  import { abgeschaltet, stoerung as stoerungVon, verbindungen, vermisst } from "../lib/verbindungen.svelte";
   import Vermisst from "./Vermisst.svelte";
   import { fest } from "../lib/stelle.svelte";
 
   let { rechts, mitte }: { rechts?: Snippet; mitte?: Snippet } = $props();
   const app = $derived(sitzung.app!);
-  // die Pille nennt gestörte und ausgeschaltete (KINO-227); vermisste (nie eingetragen) zeigt das Minisymbol daneben (WIKI-68)
-  const gestoert = $derived(verbindungen.liste.filter(istGestoert));
+  // die Pille nennt gestörte (KINO-227; ausgeschaltete nicht, KINO-229); vermisste (nie eingetragen) zeigt das Minisymbol daneben (WIKI-68)
   const stoerung = $derived(stoerungVon(verbindungen.liste));
   const eingerichtet = $derived(verbindungen.liste.filter((v) => !vermisst(v) && !abgeschaltet(v)));
   const alle = $derived(verbindungen.liste.map((v) => `${v.name}: ${v.ok ? "verbunden" : v.meldung}`).join("\n"));
@@ -39,7 +38,7 @@
         <span class="punkt"></span>{verbindung.meldung}</button>
     {:else if verbindungen.geprueft}
       {#if stoerung}
-        <button class="pille" class:warn={!!gestoert.length} class:aus={!gestoert.length} style="border:0; cursor:pointer" title={alle}
+        <button class="pille warn" style="border:0; cursor:pointer" title={alle}
                 onclick={() => gehe(stoerung.ziel)}><span class="punkt"></span>{stoerung.text}</button>
       {:else if verbindungen.liste.length && eingerichtet.length === verbindungen.liste.length}
         <span class="pille" title={alle}><span class="punkt"></span>alles verbunden</span>
