@@ -33,6 +33,7 @@
   letter-spacing: 0; background: none; filter: none; color: var(--text); -webkit-text-fill-color: currentColor; }
 .ak-schriftzug-zeichen { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 1.1em; height: 1.1em; flex: none; }
 .ak-schriftzug-zeichen i { border-radius: 2px; }
+.ak-schriftzug-marke { display: block; height: 1.9em; width: auto; flex: none; }
 .ak-schriftzug:not([data-praegung="schlicht"]):hover, .ak-schriftzug:not([data-praegung="schlicht"]):focus-visible { background-position: -30% 0, 0 0; }
 .ak-schriftzug:focus-visible { outline: 1px solid var(--ak-fokus-rand, var(--rand-stark)); outline-offset: 3px; }
 .ak-kopf-unterzeile { font-family: var(--schrift-zahl); font-size: var(--marke); letter-spacing: .32em; text-transform: uppercase; white-space: nowrap; color: var(--text-3); }
