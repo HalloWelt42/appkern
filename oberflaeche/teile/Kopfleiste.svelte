@@ -10,7 +10,7 @@
   import Darstellung from "./Darstellung.svelte";
   import { auftraege } from "../lib/auftraege.svelte";
   import { pruefen, verbindung } from "../lib/erreichbar.svelte";
-  import { gehe, umschalten } from "../lib/navigation.svelte";
+  import { gehe, navigation as ort, umschalten } from "../lib/navigation.svelte";
   import { abmelden, ohneAnmeldung, sitzung } from "../lib/sitzung.svelte";
   import type { Bereich, Tastenlicht } from "../lib/typen";
   import { gestoert as istGestoert, verbindungen } from "../lib/verbindungen.svelte";
@@ -23,6 +23,11 @@
     auftraegeTitel?: string; rechts?: Snippet; navigation?: "pillen" | "schlicht"; auftraegeReiter?: boolean } = $props();
 
   const app = $derived(sitzung.app!);
+  // Tasten ohne Wirkung zeigt der Kopf nicht als Tasten (HELF-518): der Schriftzug führt zum ersten Bereich und ist dort
+  // kein Verweis; eine Navigation mit nur einem Eintrag entfällt, jede Unterseite führt selbst zurück.
+  const start = $derived(bereiche[0]?.schluessel ?? "auftraege");
+  const amStart = $derived(seite === start && !ort.teile.length);
+  const mitNavigation = $derived(bereiche.length + (auftraegeReiter ? 1 : 0) > 1);
   const konto = $derived(sitzung.konto!);
   const offen = $derived(auftraege.laufen + auftraege.warten);
   const gestoert = $derived(verbindungen.liste.filter(istGestoert));
@@ -37,13 +42,15 @@
 
 <header class="ak-kopfleiste" data-navigation={navigation} use:fest={"oben"}>
   <div class="ak-kopf-marke">
-    <a class="ak-schriftzug" data-praegung={praegung} href="/" aria-label={app.name}
-       onclick={(e) => { e.preventDefault(); gehe(bereiche[0]?.schluessel ?? "auftraege"); }}>{#if zeichen.length}<span class="ak-schriftzug-zeichen" aria-hidden="true">{#each zeichen.slice(0, 4) as farbe}<i style:background={farbe}></i>{/each}</span>{/if}{schriftzug ?? app.name.toUpperCase()}</a>
+    {#snippet zug()}{#if zeichen.length}<span class="ak-schriftzug-zeichen" aria-hidden="true">{#each zeichen.slice(0, 4) as farbe}<i style:background={farbe}></i>{/each}</span>{/if}{schriftzug ?? app.name.toUpperCase()}{/snippet}
+    {#if amStart}<span class="ak-schriftzug" data-praegung={praegung} role="img" aria-label={app.name}>{@render zug()}</span>
+    {:else}<a class="ak-schriftzug" data-praegung={praegung} href="/" aria-label="{app.name}, zum Anfang"
+       onclick={(e) => { e.preventDefault(); gehe(start); }}>{@render zug()}</a>{/if}
     {#if unterzeile}<span class="ak-kopf-unterzeile">{unterzeile}</span>{/if}
     <Fassungsmarke />
   </div>
 
-  <nav class="ak-pillen" aria-label="Bereiche"><div class="ak-pillen-schiene">
+  {#if mitNavigation}<nav class="ak-pillen" aria-label="Bereiche"><div class="ak-pillen-schiene">
     {#each bereiche as b, i (b.schluessel)}
       {@const l = lichtVon(b)}
       <button class="ak-pille" type="button" aria-current={seite === b.schluessel ? "page" : undefined}
@@ -60,7 +67,7 @@
         <i class="fa-solid fa-gears"></i><span class="ak-pille-text">{auftraegeTitel}</span>{#if navigation === "schlicht" && offen}<span class="ak-pille-zahl">{offen}</span>{/if}
       </button>
     {/if}
-  </div></nav>
+  </div></nav>{/if}
 
   <div class="ak-kopf-rechts">
     <!-- Störungen als Taste wie alle anderen: das Tastenlicht trägt den Zustand, ein Druck tut das Naheliegende -->
