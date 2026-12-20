@@ -36,6 +36,8 @@ export interface Verbindung {
   adresse: string;
   meldung: string;
   wahlweise?: boolean;    // die App kommt ohne sie aus (WIKI-11); nicht eingerichtet zeigt die Schale sie nicht
+  abgeschaltet?: boolean; // zeitweise ausgeschaltet (KINO-227): weder gestört noch verbunden, die Lampe ist aus
+  ziel?: string;          // Seite der App, auf der sie sich einstellen lässt; leer: Einstellungen
 }
 
 export type Zustand = "wartet" | "laeuft" | "fertig" | "fehler" | "abgebrochen" | "unterbrochen";
@@ -113,6 +115,7 @@ export interface Feld {
   vorgabe: unknown;
   herkunft: "gespeichert" | "umgebung" | "vorgabe" | "fest";   // fest: vom Ausrollen gesetzt, nicht änderbar
   gruppe: string | null;
+  bereich?: string | null;   // Abschnitt über den Gruppen (KINO-227); leer: der Name der App
 }
 
 // Liste von Paaren: je Eintrag "erster" oder "erster<trenner>zweiter"; Optionen aus dem Angebot (optionen, zweite)
@@ -182,6 +185,8 @@ export interface EinstellungsReiter {
   schluessel: string;   // Adresse des Reiters (/einstellungen/<schluessel>), ASCII
   titel: string;
   seite: Component;
+  bereich?: string;     // Abschnitt der Einstellungen (KINO-227); leer: der Name der App
+  stichworte?: string;  // was die Suche der Einstellungen hier finden soll (die Seite selbst durchsucht sie nicht)
 }
 
 // --- Kellerwolke: Dateiwahl und Anfragen (Gerüst mit Angeboten, Kellerwolke ab 0.81) -----------------------------

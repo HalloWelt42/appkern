@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Eigene Ansicht fürs Telefon: Reiter unten (Bereiche der App, Aufträge, Mehr), Band bei fehlender Verbindung.
+  // Eigene Ansicht fürs Telefon: Reiter unten (Bereiche der App, Aufträge, Mehr); gestörte und ausgeschaltete
+  // Verbindungen als Pille mit Licht im Kopf (KINO-227).
   // Höhe, Kopf, Fußleiste und sichere Ränder kommen allein aus stil/rahmen.css (data-rahmen), wie in jeder Telefonansicht.
   import { onMount } from "svelte";
   import { fest } from "../../lib/stelle.svelte";
@@ -10,7 +11,7 @@
   import { fassung } from "../../lib/fassung.svelte";
   import { gehe, navigation } from "../../lib/navigation.svelte";
   import type { Anfrage, Bereich, EinstellungsReiter } from "../../lib/typen";
-  import { gestoert, verbindungen, verbindungenVerfolgen } from "../../lib/verbindungen.svelte";
+  import { stoerung as stoerungVon, verbindungen, verbindungenVerfolgen } from "../../lib/verbindungen.svelte";
   import Vermisst from "../Vermisst.svelte";
   import Fassungsmarke from "../Fassungsmarke.svelte";
   import Einstellungen from "../Einstellungen.svelte";
@@ -39,7 +40,7 @@
   const unterMehr = $derived(seite === "protokoll" || seite === "einstellungen" || (seite === "auftraege" && !auftraegeReiter)
                              || weitere.some((b) => b.schluessel === seite));
   const titel = $derived(bereich?.titel ?? ({ auftraege: "Aufträge", protokoll: "Protokoll", einstellungen: "Einstellungen", mehr: "Mehr" } as Record<string, string>)[seite] ?? "");
-  const fehlend = $derived(verbindungen.liste.filter(gestoert));   // vermisste zeigt nur das Minisymbol im Kopf
+  const stoerung = $derived(stoerungVon(verbindungen.liste));   // vermisste zeigt nur das Minisymbol im Kopf
   const offen = $derived(auftraege.laufen + auftraege.warten);
 
   // Mehr ist ein Menü (WIKI-76): der erste Tipp öffnet es und merkt sich, woher man kam; der zweite schließt es und
@@ -72,6 +73,12 @@
     {#if navigation.aktionen}<span class="t-aktionen">{@render navigation.aktionen()}</span>{/if}
     <Fassungsmarke />
     <Vermisst />
+    {#if verbindung.ok && stoerung}
+      <!-- schmal nur Licht und Zeichen, damit der Titel Platz behält; der Name steht im Hinweis und für Vorleser -->
+      <button class="pille" class:warn={stoerung.gestoert} class:aus={!stoerung.gestoert} style="border:0" title="{stoerung.text}: {stoerung.hinweis}"
+              aria-label="{stoerung.text}: {stoerung.hinweis}" onclick={() => gehe(stoerung.ziel)}><span class="punkt"></span>
+        <i class="fa-solid {stoerung.gestoert ? 'fa-triangle-exclamation' : 'fa-power-off'}" aria-hidden="true"></i></button>
+    {/if}
     {#if offen && seite !== "auftraege"}<button class="pille aktiv" style="border:0" onclick={() => gehe("auftraege")}><i class="fa-solid fa-gears"></i>{offen}</button>{/if}
   </div>
   {#if !verbindung.ok}
@@ -80,10 +87,6 @@
     <div class="t-band"><i class="fa-solid fa-rotate" style="margin-top:3px"></i>
       <span style="flex:1">Neue Fassung {fassung.neu}; lädt beim nächsten Wechsel von selbst.</span>
       <button class="rund" aria-label="Jetzt neu laden" onclick={() => location.reload()}><i class="fa-solid fa-rotate"></i></button></div>
-  {/if}
-  {#if verbindung.ok && fehlend.length}
-    <div class="t-band"><i class="fa-solid fa-triangle-exclamation" style="margin-top:3px"></i>
-      <span>{#each fehlend as v, i (v.name)}{i ? " " : ""}{`${v.name} nicht erreichbar; nichts geht verloren.`}{/each}</span></div>
   {/if}
   <div class="t-inhalt" data-rahmen="inhalt">
     {#if bereich}

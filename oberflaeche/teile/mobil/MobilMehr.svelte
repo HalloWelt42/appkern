@@ -33,8 +33,8 @@
 <div class="t-gruppe">Verbindungen</div>
 <div class="t-liste">
   {#each verbindungen.liste as v (v.name)}
-    <div class="t-zeile"><i class="fa-solid fa-circle" style="font-size:12px; color:var({v.ok ? '--gut' : '--warn'})"></i>
-      <span class="t-text"><div class="t-name">{v.name}</div><div class="t-meta">{v.meldung}</div></span></div>
+    <div class="t-zeile"><i class="fa-solid fa-circle" style="font-size:12px; color:var({v.ok ? '--gut' : v.abgeschaltet ? '--text-3' : '--warn'})"></i>
+      <span class="t-text"><div class="t-name">{v.name}</div><div class="t-meta">{v.abgeschaltet ? `ausgeschaltet${v.meldung ? `, ${v.meldung}` : ""}` : v.meldung}</div></span></div>
   {/each}
 </div>
 

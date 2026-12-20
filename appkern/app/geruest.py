@@ -134,6 +134,10 @@ class Verbindung(BaseModel):
     meldung: str = ""
     # wahlweise (WIKI-11): die App kommt ohne sie aus; nicht eingerichtet fehlt sie nicht, die Oberfläche zeigt sie nicht
     wahlweise: bool = False
+    # zeitweise ausgeschaltet (KINO-227): der Zugang bleibt, die App fragt dort nichts; weder gestört noch verbunden
+    abgeschaltet: bool = False
+    # Seite der App, auf der sie sich einstellen lässt (etwa "quellen"); leer: die Einstellungen
+    ziel: str = ""
 
 
 class Einrichtung(BaseModel):

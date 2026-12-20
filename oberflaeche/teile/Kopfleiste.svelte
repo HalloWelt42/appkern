@@ -13,7 +13,7 @@
   import { gehe, navigation as ort, umschalten } from "../lib/navigation.svelte";
   import { abmelden, ohneAnmeldung, sitzung } from "../lib/sitzung.svelte";
   import type { Bereich, Tastenlicht } from "../lib/typen";
-  import { gestoert as istGestoert, verbindungen } from "../lib/verbindungen.svelte";
+  import { stoerung as stoerungVon, verbindungen } from "../lib/verbindungen.svelte";
   import { fest } from "../lib/stelle.svelte";
   import Fassungsmarke from "./Fassungsmarke.svelte";
 
@@ -30,7 +30,7 @@
   const mitNavigation = $derived(bereiche.length + (auftraegeReiter ? 1 : 0) > 1);
   const konto = $derived(sitzung.konto!);
   const offen = $derived(auftraege.laufen + auftraege.warten);
-  const gestoert = $derived(verbindungen.liste.filter(istGestoert));
+  const stoerung = $derived(stoerungVon(verbindungen.liste));
 
 
   function lichtVon(b: Bereich): Tastenlicht | null {
@@ -76,11 +76,11 @@
       <button class="knopf ak-kopf-meldung" type="button" title="{verbindung.meldung}: erneut versuchen" onclick={() => pruefen()}>
         <span class="ak-tastenlicht an blinkt" data-farbe="rot" aria-hidden="true"></span>
         <i class="fa-solid fa-plug-circle-xmark"></i><span class="ak-kopf-knopftext">{verbindung.meldung}</span></button>
-    {:else if gestoert.length}
-      <button class="knopf ak-kopf-meldung" type="button" title={gestoert.map((v) => `${v.name}: ${v.meldung}`).join("\n")}
-        onclick={() => gehe("einstellungen")}>
-        <span class="ak-tastenlicht an" data-farbe="gelb" aria-hidden="true"></span>
-        <i class="fa-solid fa-triangle-exclamation"></i><span class="ak-kopf-knopftext">{gestoert.length === 1 ? `${gestoert[0].name} gestört` : `${gestoert.length} gestört`}</span></button>
+    {:else if stoerung}
+      <!-- gestört: gelbes Licht; nur ausgeschaltet (KINO-227): Licht aus. Der Druck führt dorthin, wo sie sich einstellt -->
+      <button class="knopf ak-kopf-meldung" type="button" title={stoerung.hinweis} onclick={() => gehe(stoerung.ziel)}>
+        <span class="ak-tastenlicht" class:an={stoerung.gestoert} data-farbe={stoerung.gestoert ? "gelb" : ""} aria-hidden="true"></span>
+        <i class="fa-solid {stoerung.gestoert ? 'fa-triangle-exclamation' : 'fa-power-off'}"></i><span class="ak-kopf-knopftext">{stoerung.text}</span></button>
     {/if}
     {@render rechts?.()}
     <Darstellung />

@@ -27,6 +27,9 @@ button { font: inherit; color: inherit; }
 .pille .punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--gut); }
 .pille.warn .punkt { background: var(--warn); }
 .pille.warn { color: var(--warn); background: var(--warn-weich); }
+/* ausgeschaltet (KINO-227): Lampe aus, Schrift gedämpft */
+.pille.aus { color: var(--text-3); }
+.pille.aus .punkt { background: var(--text-3); box-shadow: none; }
 .pille.aktiv { background: var(--akzent-weich); color: var(--akzent); }
 .rund { width: var(--knopf-hoehe); height: var(--knopf-hoehe); border-radius: var(--r2); flex: none; position: relative; border: 0; background: var(--flaeche-2); display: grid; place-items: center; cursor: pointer; color: var(--text-2); }
 
@@ -278,10 +281,46 @@ a.herkunft i { font-size: var(--marke); }
 .reiter-punkt { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--akzent); margin-left: 6px; vertical-align: 2px; }
 
 /* ----- Einstellungen in voller Breite ----- */
+.einstellungen { container-type: inline-size; }
 .einstellungen .rollfeld { --rollfeld-oben: 18px; padding-top: var(--rollfeld-oben); }
 .karte.breit { max-width: none; }
 .einstellungen .feld { grid-template-columns: minmax(0, 1fr) minmax(300px, 44%); }
 .einstellungen .speicherleiste { max-width: none; }
+/* Ordnung und Suche (KINO-227): links die Gruppen in Bereichen, rechts die gewählte Gruppe oder die Treffer der Suche;
+   schmal steht die Leiste als rollende Reihe über dem Inhalt */
+.einstellungen-suche { flex: 1 1 18em; max-width: 30em; display: flex; align-items: center; gap: 8px; }
+.einstellungen-suche > i { color: var(--text-3); }
+.einstellungen-suche input { flex: 1; min-width: 0; }
+.einstellungen-suche input::-webkit-search-cancel-button { display: none; }
+.einstellungen-rumpf { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(11em, 15em) minmax(0, 1fr); }
+.einstellungen-leiste { overflow-y: auto; padding: 4px 8px 16px 16px; display: flex; flex-direction: column; gap: 2px; }
+.einstellungen-leiste .leiste-bereich { font-size: var(--marke); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3);
+                                        padding: 12px 10px 4px; }
+.einstellungen-leiste .leiste-bereich:first-child { padding-top: 4px; }
+.einstellungen-leiste button { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; font: inherit; font-size: var(--klein);
+                               color: var(--text-2); text-align: left; padding: 6px 10px; border-radius: var(--r2); cursor: pointer; }
+.einstellungen-leiste button:hover { color: var(--text); background: var(--flaeche-2); }
+.einstellungen-leiste button.aktiv { color: var(--akzent); background: var(--flaeche); font-weight: 600; }
+.einstellungen-leiste button.ohne { opacity: .45; }
+.einstellungen-leiste .leiste-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.einstellungen-leiste .leiste-zahl { font-size: var(--marke); font-weight: 600; color: var(--akzent); font-variant-numeric: tabular-nums; }
+.einstellungen-leiste .reiter-punkt { margin-left: 0; }
+.einstellungen .treffer-kopf { display: flex; align-items: baseline; gap: 10px; width: 100%; border: 0; background: transparent; font: inherit;
+                               font-weight: 600; color: var(--text); text-align: left; padding: 14px 0 6px; cursor: pointer; }
+.einstellungen .treffer-kopf:hover { color: var(--akzent); }
+.einstellungen .treffer-kopf .treffer-bereich { font-size: var(--marke); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.einstellungen .treffer-kopf > i { margin-left: auto; font-size: var(--marke); color: var(--text-3); }
+.einstellungen .karte.breit + .karte.breit { margin-top: 14px; }
+.einstellungen-leer { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
+@container (max-width: 46em) {
+  .einstellungen-rumpf { display: flex; flex-direction: column; }
+  .einstellungen-leiste { flex: none; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 0 16px 8px; gap: 4px;
+                          scrollbar-width: thin; }
+  .einstellungen-leiste .leiste-bereich { flex: none; align-self: center; padding: 0 2px 0 8px; }
+  .einstellungen-leiste .leiste-bereich:first-child { padding: 0 2px 0 0; }
+  .einstellungen-leiste button { flex: none; white-space: nowrap; }
+  .einstellungen-leiste .leiste-name { overflow-wrap: normal; }
+}
 .feld .segment { flex-wrap: wrap; justify-self: start; }
 
 /* ----- Protokoll als Liste (schmal) ----- */
@@ -392,6 +431,8 @@ a.knopf.primaer { color: var(--auf-akzent); }
 .fuss .verbindung .punkt { width: 7px; height: 7px; border-radius: 50%; background: var(--gut); flex: none; }
 .fuss .verbindung.gestoert { color: var(--warn); }
 .fuss .verbindung.gestoert .punkt { background: var(--warn); }
+.fuss .verbindung.aus { color: var(--text-3); }
+.fuss .verbindung.aus .punkt { background: var(--text-3); box-shadow: none; }
 .fuss .rechts { margin-left: auto; display: flex; gap: 12px; min-width: 0; overflow: hidden; }
 .fuss .arbeit-laeuft i { color: var(--akzent); }
 @media (max-width: 999px) {

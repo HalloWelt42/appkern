@@ -38,6 +38,9 @@ class Feld(BaseModel):
     vorgabe: Any = None
     herkunft: Literal["gespeichert", "umgebung", "vorgabe", "fest"]   # fest: vom Ausrollen gesetzt, nicht änderbar
     gruppe: str | None = None
+    # Bereich über den Gruppen (KINO-227): ordnet die Reiter der Einstellungen in Abschnitte (etwa "Filmdaten" mit TMDb
+    # und IMDb); leer: der Bereich trägt den Namen der App
+    bereich: str | None = None
     # Teil eines QR-Codes (KW-2): Schlüssel dieses Feldes im JSON des Codes; ein Scan füllt alle Felder, deren Schlüssel
     # im Code stehen (etwa Adresse und App-Schlüssel aus dem QR der Kellerwolke). Leer: kein Scan.
     qr: str = ""

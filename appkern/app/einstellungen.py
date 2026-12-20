@@ -14,10 +14,12 @@ from pydantic import BaseModel, Field, SecretStr
 
 from appkern.sicherung import VORGABE
 
-VERBINDUNGEN = {"gruppe": "Verbindungen"}
-ZUGANG = {"gruppe": "Zugang"}
-SICHERUNG = {"gruppe": "Sicherung"}
-PFLEGE = {"gruppe": "Pflege"}
+# was das Gerüst mitbringt, steht in den Einstellungen im Bereich System, nach dem, was die App selbst einstellt (KINO-227)
+SYSTEM = "System"
+VERBINDUNGEN = {"gruppe": "Verbindungen", "bereich": SYSTEM}
+ZUGANG = {"gruppe": "Zugang", "bereich": SYSTEM}
+SICHERUNG = {"gruppe": "Sicherung", "bereich": SYSTEM}
+PFLEGE = {"gruppe": "Pflege", "bereich": SYSTEM}
 
 Anmeldeart = Literal["kellerwolke", "ohne"]
 MIT_KELLERWOLKE: Anmeldeart = "kellerwolke"

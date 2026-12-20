@@ -5,7 +5,7 @@
   import { auftraege } from "../lib/auftraege.svelte";
   import { gehe } from "../lib/navigation.svelte";
   import { sitzung } from "../lib/sitzung.svelte";
-  import { verbindungen } from "../lib/verbindungen.svelte";
+  import { abgeschaltet, gestoert, verbindungen } from "../lib/verbindungen.svelte";
 
   let { rechts }: { rechts?: Snippet } = $props();
   const app = $derived(sitzung.app!);
@@ -20,7 +20,7 @@
     <i class="fa-solid fa-gears"></i>{text}</button>
   <span class="verbindungen">
     {#each verbindungen.liste as v (v.name)}
-      <span class="verbindung" class:gestoert={!v.ok} title="{v.name}{v.adresse ? ` (${v.adresse})` : ''}: {v.ok ? `verbunden, ${v.meldung}` : v.meldung}">
+      <span class="verbindung" class:gestoert={gestoert(v)} class:aus={abgeschaltet(v)} title="{v.name}{v.adresse ? ` (${v.adresse})` : ''}: {v.ok ? `verbunden, ${v.meldung}` : abgeschaltet(v) ? `ausgeschaltet${v.meldung ? `, ${v.meldung}` : ''}` : v.meldung}">
         <span class="punkt"></span><span class="name">{v.name}</span></span>
     {/each}
   </span>

@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Ansicht am Rechner: Kopf, Band (App antwortet nicht, neue Fassung oder fehlende Verbindung), Navigation, Seite
+  // Ansicht am Rechner: Kopf, Band (App antwortet nicht oder neue Fassung; gestörte
+  // Verbindungen zeigt allein der Kopf, KINO-227), Navigation, Seite
   // (Aufträge mit Leiste).
   import { onMount } from "svelte";
   import AnfrageOeffnen from "./AnfrageOeffnen.svelte";
@@ -9,9 +10,8 @@
   import { fassung, ruhig } from "../lib/fassung.svelte";
   import { navigation } from "../lib/navigation.svelte";
   import type { Anfrage, Bereich, EinstellungsReiter } from "../lib/typen";
-  import { gestoert, verbindungen, verbindungenVerfolgen } from "../lib/verbindungen.svelte";
+  import { verbindungenVerfolgen } from "../lib/verbindungen.svelte";
   import Auftraege from "./Auftraege.svelte";
-  import Band from "./Band.svelte";
   import Einstellungen from "./Einstellungen.svelte";
   import Kopf from "./Kopf.svelte";
   import Navigation from "./Navigation.svelte";
@@ -37,7 +37,6 @@
 
   const seite = $derived(navigation.seite || bereiche[0]?.schluessel || "auftraege");
   const bereich = $derived(bereiche.find((b) => b.schluessel === seite));
-  const fehlend = $derived(verbindungen.liste.filter(gestoert));   // vermisste zeigt nur das Minisymbol im Kopf (WIKI-68)
 </script>
 
 <div class="fenster-voll">
@@ -51,7 +50,7 @@
         {ruhig() ? "Beim nächsten Seitenwechsel lädt die App sie von selbst." : "Sie lädt von selbst, sobald die laufende Arbeit hier fertig ist."}</span>
       <button class="knopf" onclick={() => location.reload()}><i class="fa-solid fa-rotate"></i> Jetzt neu laden</button>
     </div>
-  {:else if fehlend.length}<Band verbindungen={fehlend} />{:else}<div></div>{/if}
+  {:else}<div></div>{/if}
   <div class="geruest" class:mit-leiste={!bereich && seite === "auftraege"} class:eingeklappt={anzeige.eingeklappt}>
     <Navigation {bereiche} {seite} zusatz={navZusatz} />
     {#if bereich}

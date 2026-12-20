@@ -541,8 +541,9 @@ Log.
 Die Oberflächen der Apps teilen Gestaltung und Schale aus einer Quelle, dem npm-Paket `appkern-oberflaeche` in diesem
 Repo (Ordner `oberflaeche`, Entwurf in `oberflaeche/mockups`, freigegeben am 17.10.2026). Die Schale bringt mit:
 erste Einrichtung, Anmeldung mit dem Kellerwolke-Konto (Passwort oder Code), Kopf mit Rolle, Verbindungen und
-laufenden Aufträgen, Band bei fehlender Verbindung, Navigation, Aufträge mit Schritten und Leiste, erzeugte
-Einstellungen (Geheimnisse verdeckt mit Auge), Protokoll, Thema je Gerät (die Schrift ist dicht und fest: 15 px, klein 13 px, Etiketten 12 px), eine eigene Ansicht fürs
+laufenden Aufträgen (gestörte und zeitweise ausgeschaltete Verbindungen als Taste mit Licht, ein Druck führt zu ihrem
+`ziel`), Navigation, Aufträge mit Schritten und Leiste, erzeugte Einstellungen (Geheimnisse verdeckt mit Auge, Gruppen
+links in Bereichen über `json_schema_extra={"gruppe": ..., "bereich": ...}`, Suche über alle Felder), Protokoll, Thema je Gerät (die Schrift ist dicht und fest: 15 px, klein 13 px, Etiketten 12 px), eine eigene Ansicht fürs
 Telefon mit Reitern. Barlow und die Symbole kommen über npm.
 
 ```svelte
