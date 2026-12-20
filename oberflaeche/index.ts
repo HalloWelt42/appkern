@@ -5,6 +5,7 @@ export { default as Darstellung } from "./teile/Darstellung.svelte";
 export { default as Anmeldung } from "./teile/Anmeldung.svelte";
 export { default as Einrichtung } from "./teile/Einrichtung.svelte";
 export { default as AppWeg } from "./teile/AppWeg.svelte";
+export { default as HaltenTaste, HALTEN_MS } from "./teile/HaltenTaste.svelte";
 export { default as AuftragZeile } from "./teile/AuftragZeile.svelte";
 export { default as Schritte } from "./teile/Schritte.svelte";
 export { default as Auswahl } from "./teile/Auswahl.svelte";
