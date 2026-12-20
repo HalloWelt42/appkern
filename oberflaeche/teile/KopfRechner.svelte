@@ -4,8 +4,6 @@
   // eine Spieler- oder Betriebsleiste). Die Navigation ragt in den Inhalt; die Seite rollt nie selbst, nur ihre Felder.
   import { onMount, type Snippet } from "svelte";
   import AnfrageOeffnen from "./AnfrageOeffnen.svelte";
-  import AppWeg from "./AppWeg.svelte";
-  import { verbindung } from "../lib/erreichbar.svelte";
   import { verfolgen } from "../lib/auftraege.svelte";
   import { fassung, ruhig } from "../lib/fassung.svelte";
   import { navigation } from "../lib/navigation.svelte";
@@ -36,9 +34,8 @@
 
 <div class="fenster-voll ak-kopfschale" data-navigation={kopfNavigation}>
   <Kopfleiste {bereiche} {seite} {schriftzug} {unterzeile} {praegung} {zeichen} {marke} {auftraegeTitel} navigation={kopfNavigation} rechts={kopf} {auftraegeReiter} />
-  {#if !verbindung.ok}
-    <AppWeg />
-  {:else if fassung.neu}
+  <!-- keine Verbindung zur App zeigt nur der Kopf mit Neuversuch; ein Band darunter sagte dasselbe (KINO-229) -->
+  {#if fassung.neu}
     <div class="band">
       <i class="fa-solid fa-rotate"></i>
       <span><b>Neue Fassung {fassung.neu} ist da.</b>

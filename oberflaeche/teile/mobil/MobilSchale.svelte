@@ -5,8 +5,7 @@
   import { onMount } from "svelte";
   import { fest } from "../../lib/stelle.svelte";
   import AnfrageOeffnen from "../AnfrageOeffnen.svelte";
-  import AppWeg from "../AppWeg.svelte";
-  import { verbindung } from "../../lib/erreichbar.svelte";
+  import { pruefen, verbindung } from "../../lib/erreichbar.svelte";
   import { auftraege, verfolgen } from "../../lib/auftraege.svelte";
   import { fassung } from "../../lib/fassung.svelte";
   import { gehe, navigation } from "../../lib/navigation.svelte";
@@ -73,7 +72,11 @@
     {#if navigation.aktionen}<span class="t-aktionen">{@render navigation.aktionen()}</span>{/if}
     <Fassungsmarke />
     <Vermisst />
-    {#if verbindung.ok && stoerung}
+    {#if !verbindung.ok}
+      <!-- die App antwortet nicht: rotes Licht im Kopf, ein Druck fragt sofort nach; kein Band darunter (KINO-229) -->
+      <button class="pille warn" style="border:0" title="{verbindung.meldung}: erneut versuchen" aria-label="{verbindung.meldung}: erneut versuchen"
+              onclick={() => pruefen()}><span class="punkt"></span><i class="fa-solid fa-plug-circle-xmark" aria-hidden="true"></i></button>
+    {:else if stoerung}
       <!-- schmal nur Licht und Zeichen, damit der Titel Platz behält; der Name steht im Hinweis und für Vorleser -->
       <button class="pille warn" style="border:0" title="{stoerung.text}: {stoerung.hinweis}"
               aria-label="{stoerung.text}: {stoerung.hinweis}" onclick={() => gehe(stoerung.ziel)}><span class="punkt"></span>
@@ -81,9 +84,7 @@
     {/if}
     {#if offen && seite !== "auftraege"}<button class="pille aktiv" style="border:0" onclick={() => gehe("auftraege")}><i class="fa-solid fa-gears"></i>{offen}</button>{/if}
   </div>
-  {#if !verbindung.ok}
-    <AppWeg kompakt />
-  {:else if fassung.neu}
+  {#if fassung.neu}
     <div class="t-band"><i class="fa-solid fa-rotate" style="margin-top:3px"></i>
       <span style="flex:1">Neue Fassung {fassung.neu}; lädt beim nächsten Wechsel von selbst.</span>
       <button class="rund" aria-label="Jetzt neu laden" onclick={() => location.reload()}><i class="fa-solid fa-rotate"></i></button></div>

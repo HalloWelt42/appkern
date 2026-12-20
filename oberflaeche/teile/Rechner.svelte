@@ -4,8 +4,6 @@
   // (Aufträge mit Leiste).
   import { onMount } from "svelte";
   import AnfrageOeffnen from "./AnfrageOeffnen.svelte";
-  import AppWeg from "./AppWeg.svelte";
-  import { verbindung } from "../lib/erreichbar.svelte";
   import { verfolgen } from "../lib/auftraege.svelte";
   import { fassung, ruhig } from "../lib/fassung.svelte";
   import { navigation } from "../lib/navigation.svelte";
@@ -41,9 +39,8 @@
 
 <div class="fenster-voll">
   <Kopf rechts={kopf} mitte={kopfMitte} />
-  {#if !verbindung.ok}
-    <AppWeg />
-  {:else if fassung.neu}
+  <!-- keine Verbindung zur App zeigt nur der Kopf mit Neuversuch; ein Band darunter sagte dasselbe (KINO-229) -->
+  {#if fassung.neu}
     <div class="band">
       <i class="fa-solid fa-rotate"></i>
       <span><b>Neue Fassung {fassung.neu} ist da.</b>

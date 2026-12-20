@@ -76,6 +76,13 @@
 /* reicht die Breite bei großer Schrift nicht, bricht die schlichte Reihe um, statt über den Rand zu ragen (KINO-227) */
 .ak-kopfleiste[data-navigation="schlicht"] .ak-pillen { max-width: 100%; min-width: 0; }
 .ak-kopfleiste[data-navigation="schlicht"] .ak-pillen-schiene { flex-wrap: wrap; justify-content: center; }
+/* breit genug für eine Zeile: Schriftzug und Bedienung so breit wie ihr Inhalt, die Navigation bekommt den Platz
+   dazwischen und bricht dort um, wenn er nicht reicht. Die starre Drittelung schob die Bedienung bis 80 px über die
+   Navigation (gemessen bei 1280 px), und jede weitere Taste rechts ließ den Kopf springen (KINO-229) */
+@media (min-width: 1181px) {
+  .ak-kopfleiste[data-navigation="schlicht"] { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ak-kopfleiste[data-navigation="schlicht"] .ak-pillen { justify-self: stretch; }
+}
 .ak-kopfleiste[data-navigation="schlicht"] .ak-pille { min-block-size: var(--knopf-hoehe); padding: 0 var(--a3); border-radius: var(--r2); color: var(--text-2); }
 .ak-kopfleiste[data-navigation="schlicht"] .ak-pille:hover { color: var(--text); }
 .ak-kopfleiste[data-navigation="schlicht"] .ak-pille[aria-current="page"] { color: var(--akzent); background-color: var(--flaeche-2); background-image: none; box-shadow: none; }
