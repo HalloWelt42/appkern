@@ -314,9 +314,11 @@ class Vorleser {
     }
   }
 
-  /** Was einen Lauf in der Ablage ausmacht: Weg, Text, Sprache, Stimme und Tempo */
+  /** Was einen Lauf in der Ablage ausmacht: Weg, Inhalt des Auftrags (Text, Sprache), Stimme und Tempo */
   #tonAuftrag(pfad: string, auftrag: Record<string, unknown>) {
-    return { pfad, text: String(auftrag.text ?? ""), sprache: String(auftrag.sprache ?? ""), stimme: stimmwahl.gewaehlt, tempo: this.tempo };
+    // der ganze Auftrag außer Stelle und Tempo: so passt der Schlüssel zu jedem Weg, wie er den Text auch nennt
+    const { ab: _ab, tempo: _tempo, ...inhalt } = auftrag;
+    return { pfad, inhalt, stimme: stimmwahl.gewaehlt, tempo: this.tempo };
   }
 
   /** Zählt die Aufnahme des Texts im Gerät neu (alle Stimmen und Tempi) und den Anteil für Vorab; gedrosselt. */

@@ -2,7 +2,7 @@
 // bleibt jeder gesprochene Satz im Gerät. Liest der Vorleser denselben Text mit derselben Stimme, demselben Tempo und
 // derselben Sprache noch einmal, spielt das Aufgehobene sofort, und nur das Fehlende wird neu gesprochen.
 //
-// Gespeichert wird je Satz unter dem Schlüssel des Laufs (SHA-256 über Weg, Sprache, Stimme, Tempo und Text) und seiner
+// Gespeichert wird je Satz unter dem Schlüssel des Laufs (SHA-256 über Weg, Auftrag, Stimme und Tempo) und seiner
 // Nummer im ganzen Text: Ändert sich ein Wort, passt der Schlüssel nicht mehr, und der Text wird neu gesprochen. Dazu
 // ein Kopf je Lauf (Zahl der Sätze im ganzen Text, was der Weg kann), damit Vorab und Leiste den Anteil kennen, ohne
 // Ton zu lesen. Jeder Satz trägt außerdem die Prüfsumme nur des Textes: so zählt und löscht die Leiste die Aufnahme
@@ -13,8 +13,8 @@ const NAME = "appkern-vorlesen";
 const SAETZE = "saetze";
 const KOEPFE = "koepfe";
 
-/** Was einen Lauf eindeutig macht */
-export interface TonAuftrag { pfad: string; text: string; sprache: string; stimme: string; tempo: number }
+/** Was einen Lauf eindeutig macht: Weg, Inhalt des Auftrags ohne Stelle und Tempo (Text, Sprache), Stimme, Tempo */
+export interface TonAuftrag { pfad: string; inhalt: Record<string, unknown>; stimme: string; tempo: number }
 
 /** Ein aufgehobener Satz */
 export interface SatzTon { satz: VorleseSatz; ton: ArrayBuffer }
@@ -32,7 +32,7 @@ async function summe(wert: unknown): Promise<string> {
 
 /** Schlüssel eines Laufs und Prüfsumme nur des Textes (samt Weg) */
 export async function tonSchluessel(a: TonAuftrag): Promise<{ lauf: string; text: string }> {
-  const [lauf, text] = await Promise.all([summe([a.pfad, a.sprache, a.stimme, a.tempo, a.text]), summe([a.pfad, a.text])]);
+  const [lauf, text] = await Promise.all([summe([a.pfad, a.inhalt, a.stimme, a.tempo]), summe([a.pfad, a.inhalt])]);
   return { lauf, text };
 }
 
