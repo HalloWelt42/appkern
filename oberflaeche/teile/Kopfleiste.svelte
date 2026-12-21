@@ -115,7 +115,8 @@
           {/if}
         {/each}
         {#if gi === gruppen.length - 1}
-          {#if auftraegeReiter}
+          <!-- in der Zeile stehen die Aufträge immer bei Protokoll und Einstellungen; `auftraegeReiter` gilt dann nur am Telefon -->
+          {#if zeile}
             <button class="rund ak-zeile-symbol" type="button" class:aktiv={seite === "auftraege"} title="{auftraegeTitel}: was die App im Hintergrund erledigt{offen ? `, ${offen} offen` : ''}"
                     aria-label={auftraegeTitel} onclick={() => gehe("auftraege")}><i class="fa-solid fa-list-check"></i>{#if offen}<sup class="ak-zeile-zahl">{offen}</sup>{/if}</button>
           {/if}
