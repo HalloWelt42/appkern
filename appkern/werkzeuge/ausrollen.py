@@ -410,10 +410,13 @@ def auslaufen(z: Ziel, wurzel: Path) -> None:
         raise Abbruch("--auslaufen braucht [auslaufen] in deploy/ausrollen.toml (anhalten, ruhig, fortsetzen)")
     _schritt("Anhalten und auslaufen lassen")
     datei = wurzel / VORHER
+    # Angehalten wird immer: liegt der Zustand von vorher noch aus einem abgebrochenen Lauf da, kann die App inzwischen
+    # wieder laufen (etwa von Hand fortgesetzt), und ohne Anhalten käme die Ruhe nie (HELF-542). Der ältere Zustand
+    # bleibt dann die Wahrheit von vorher, das Anhalten selbst ändert nichts an einer schon angehaltenen App.
+    erg = _im_container(z, a.anhalten)
+    if erg.returncode != 0:
+        raise Abbruch(f"Anhalten ging nicht: {(erg.stdout + erg.stderr).strip()}")
     if not datei.exists():
-        erg = _im_container(z, a.anhalten)
-        if erg.returncode != 0:
-            raise Abbruch(f"Anhalten ging nicht: {(erg.stdout + erg.stderr).strip()}")
         datei.write_text(erg.stdout.strip().splitlines()[-1] if erg.stdout.strip() else "{}")
     print(f"Zustand vorher: {datei.read_text().strip()}")
     ende = time.monotonic() + a.hoechstens_s

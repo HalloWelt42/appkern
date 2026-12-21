@@ -730,3 +730,26 @@ def test_umgebung_aus_dem_verbund_lesen(tmp_path):
     datei = tmp_path / "umgebung"
     datei.write_text("# Werte für die .env auf dem Gerät\nKINOSAAL_WANDELDIENST=https://kinosaal-wandeln.mac128.lan\n\nKAPUTT ZEILE\nA_B=x=y\n")
     assert umgebung_lesen(datei) == {"KINOSAAL_WANDELDIENST": "https://kinosaal-wandeln.mac128.lan", "A_B": "x=y"}
+
+
+def test_auslaufen_haelt_auch_mit_altem_zustand_an_und_behaelt_ihn(tmp_path, monkeypatch):
+    """Liegt der Zustand von vorher noch aus einem abgebrochenen Lauf da, wird trotzdem angehalten (die App kann
+    inzwischen wieder laufen), und der ältere Zustand bleibt die Wahrheit von vorher (HELF-542)."""
+    import subprocess
+
+    from appkern.werkzeuge import ausrollen as a
+
+    befehle: list[str] = []
+
+    def im_container(z, befehl, eingabe=None):
+        befehle.append(befehl)
+        aus = '{"angehalten": true, "grund": "Ausrollen"}' if befehl == "anhalten" else ""
+        return subprocess.CompletedProcess([], 0, aus, "")
+
+    monkeypatch.setattr(a, "_im_container", im_container)
+    (tmp_path / "deploy").mkdir()
+    (tmp_path / a.VORHER).write_text('{"angehalten": false, "grund": ""}')
+    z = _ziel(auslaufen={"anhalten": "anhalten", "ruhig": "ruhig", "fortsetzen": "fortsetzen"})
+    a.auslaufen(z, tmp_path)
+    assert befehle[0] == "anhalten" and "ruhig" in befehle
+    assert (tmp_path / a.VORHER).read_text() == '{"angehalten": false, "grund": ""}'
