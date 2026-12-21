@@ -17,11 +17,14 @@
   import Protokoll from "../Protokoll.svelte";
   import MobilAuftraege from "./MobilAuftraege.svelte";
   import MobilMehr from "./MobilMehr.svelte";
+  import { einklappenVerfolgen, kopfZeigen, kopfZustand } from "../../lib/einklappen.svelte";
 
   // `reiterNamen` false: die Reiter unten nur mit Symbolen, der Name bleibt für Vorleser und als Tooltip (HELF-313)
-  let { bereiche, oeffnen, einstellungen = [], auftraegeReiter = true, reiterNamen = true }: {
+  // `einklappen`: Seiten (Schlüssel der Bereiche), auf denen Kopf und Reiter beim Rollen nach unten weichen und beim
+  // Hochrollen wiederkommen, etwa im Lesefluss (HELF-537); der sichere Rand oben bleibt frei
+  let { bereiche, oeffnen, einstellungen = [], auftraegeReiter = true, reiterNamen = true, einklappen = [] }: {
     bereiche: Bereich[]; oeffnen?: (a: Anfrage) => Promise<string> | string; einstellungen?: EinstellungsReiter[];
-    auftraegeReiter?: boolean; reiterNamen?: boolean } = $props();
+    auftraegeReiter?: boolean; reiterNamen?: boolean; einklappen?: string[] } = $props();
 
   onMount(() => {
     const a = verfolgen();
@@ -35,6 +38,12 @@
   const reiter = $derived(bereiche.some((b) => b.reiter) ? bereiche.filter((b) => b.reiter) : bereiche.slice(0, 2));
   const weitere = $derived(bereiche.filter((b) => !reiter.includes(b)));
   const seite = $derived(navigation.seite || reiter[0]?.schluessel || "auftraege");
+  let inhalt = $state<HTMLElement>();
+  const mitEinklappen = $derived(einklappen.includes(seite));
+  const weg = $derived(mitEinklappen && kopfZustand.eingeklappt);
+  $effect(() => (mitEinklappen ? einklappenVerfolgen(() => inhalt) : undefined));
+  // ein Seitenwechsel zeigt Kopf und Reiter wieder
+  $effect(() => { void seite; void navigation.teile.join("/"); kopfZeigen(); });
   const bereich = $derived(bereiche.find((b) => b.schluessel === seite));
   const unterMehr = $derived(seite === "protokoll" || seite === "einstellungen" || (seite === "auftraege" && !auftraegeReiter)
                              || weitere.some((b) => b.schluessel === seite));
@@ -62,8 +71,8 @@
   });
 </script>
 
-<div class="mobil" data-rahmen="app">
-  <div class="t-kopf" data-rahmen="kopf" use:fest={"oben"} class:mit-aktionen={!!navigation.aktionen}>
+<div class="mobil" data-rahmen="app" data-eingeklappt={weg || undefined}>
+  <div class="t-kopf" data-rahmen="kopf" use:fest={"oben"} class:mit-aktionen={!!navigation.aktionen} inert={weg || undefined}>
     {#if bereich && navigation.teile.length}
       <button class="rund" aria-label="Zurück" onclick={() => gehe(seite)}><i class="fa-solid fa-chevron-left"></i></button>
     {:else if unterMehr}<button class="rund" aria-label="Zurück" onclick={() => gehe("mehr")}><i class="fa-solid fa-chevron-left"></i></button>{/if}
@@ -85,7 +94,7 @@
     {#if offen && seite !== "auftraege"}<button class="pille aktiv" style="border:0" onclick={() => gehe("auftraege")}><i class="fa-solid fa-gears"></i>{offen}</button>{/if}
   </div>
   <!-- eine neue Fassung zeigt die Fassungsmarke im Kopf, dazu kurz ein Toast; kein Band mehr (KINO-234) -->
-  <div class="t-inhalt" data-rahmen="inhalt">
+  <div class="t-inhalt" data-rahmen="inhalt" bind:this={inhalt}>
     {#if bereich}
       <bereich.seite />
     {:else if seite === "anfrage" && oeffnen}
@@ -102,7 +111,7 @@
   </div>
   <!-- am Telefon stehen die Toasts über den Reitern unten, oben lägen sie auf den Knöpfen der Seite -->
   <Toasts unten />
-  <nav class="t-reiter" class:nur-symbole={!reiterNamen} data-rahmen="fuss" use:fest={"unten"}>
+  <nav class="t-reiter" class:nur-symbole={!reiterNamen} data-rahmen="fuss" use:fest={"unten"} inert={weg || undefined}>
     {#each reiter as b (b.schluessel)}
       <button class:aktiv={seite === b.schluessel} aria-label={b.kurz ?? b.titel} title={b.kurz ?? b.titel} onclick={() => gehe(b.schluessel)}><i class="fa-solid {b.symbol}"></i><span class="t-reiter-name">{b.kurz ?? b.titel}</span></button>
     {/each}

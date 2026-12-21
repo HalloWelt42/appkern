@@ -48,6 +48,12 @@
 }
 [data-rahmen="inhalt"] { flex: 1; min-height: 0; min-width: 0; }
 [data-rahmen="fuss"] { flex: none; box-sizing: border-box; height: var(--rahmen-fuss); margin: 0; padding-top: 0; padding-bottom: 0; }
+/* Eingeklappt beim Rollen (HELF-537, Option der Schale): Kopf bis auf den sicheren Rand und Fußleiste weichen, der Inhalt
+   bekommt den Platz; beim Hochrollen kommen sie zurück */
+[data-rahmen="kopf"], [data-rahmen="fuss"] { transition: height .2s ease; }
+[data-rahmen="app"][data-eingeklappt] > [data-rahmen="kopf"] { height: env(safe-area-inset-top); overflow: hidden; }
+[data-rahmen="app"][data-eingeklappt] > [data-rahmen="fuss"] { height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { [data-rahmen="kopf"], [data-rahmen="fuss"] { transition: none; } }
 
 /* Tippen ohne Zoom (HELF-69): auf Geräten mit Finger jedes Eingabefeld 17 px (Hausregel; unter 16 px vergrößert iOS beim
    Tippen die Seite und sie bleibt so), auch Auswahl, Textfläche, bearbeitbare Flächen und der Code-Editor, unabhängig von
