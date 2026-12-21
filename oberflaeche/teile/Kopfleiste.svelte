@@ -107,10 +107,10 @@
           {@const z = b.zahl?.() ?? 0}
           {#if gi === 0}
             <button class="ak-zeile-wort" type="button" class:aktiv={seite === b.schluessel} aria-current={seite === b.schluessel ? "page" : undefined}
-                    title={b.hinweis ? `${b.titel}: ${b.hinweis}` : b.titel} onclick={() => gehe(b.schluessel)}>{b.titel}{#if z}<sup class="ak-zeile-zahl">{z}</sup>{/if}</button>
+                    title={b.hinweis ? `${b.titel}: ${b.hinweis}` : b.titel} onclick={() => umschalten(b.schluessel)}>{b.titel}{#if z}<sup class="ak-zeile-zahl">{z}</sup>{/if}</button>
           {:else}
             <button class="rund ak-zeile-symbol" type="button" class:aktiv={seite === b.schluessel} aria-current={seite === b.schluessel ? "page" : undefined}
-                    title={b.hinweis ? `${b.titel}: ${b.hinweis}` : b.titel} aria-label={b.titel} onclick={() => gehe(b.schluessel)}>
+                    title={b.hinweis ? `${b.titel}: ${b.hinweis}` : b.titel} aria-label={b.titel} onclick={() => umschalten(b.schluessel)}>
               <i class="fa-solid {b.symbol}"></i>{#if z}<sup class="ak-zeile-zahl">{z}</sup>{/if}</button>
           {/if}
         {/each}
@@ -118,7 +118,7 @@
           <!-- in der Zeile stehen die Aufträge immer bei Protokoll und Einstellungen; `auftraegeReiter` gilt dann nur am Telefon -->
           {#if zeile}
             <button class="rund ak-zeile-symbol" type="button" class:aktiv={seite === "auftraege"} title="{auftraegeTitel}: was die App im Hintergrund erledigt{offen ? `, ${offen} offen` : ''}"
-                    aria-label={auftraegeTitel} onclick={() => gehe("auftraege")}><i class="fa-solid fa-list-check"></i>{#if offen}<sup class="ak-zeile-zahl">{offen}</sup>{/if}</button>
+                    aria-label={auftraegeTitel} onclick={() => umschalten("auftraege")}><i class="fa-solid fa-list-check"></i>{#if offen}<sup class="ak-zeile-zahl">{offen}</sup>{/if}</button>
           {/if}
           <button class="rund ak-zeile-symbol" type="button" class:aktiv={seite === "protokoll"} title="Protokoll: was in der App geschah" aria-label="Protokoll" onclick={() => umschalten("protokoll")}>
             <i class="fa-solid fa-scroll"></i></button>
@@ -133,7 +133,7 @@
     {#each bereiche as b, i (b.schluessel)}
       {@const l = lichtVon(b)}
       <button class="ak-pille" type="button" aria-current={seite === b.schluessel ? "page" : undefined}
-              title={b.hinweis ? `${b.titel}: ${b.hinweis}` : b.titel} onclick={() => gehe(b.schluessel)}>
+              title={b.hinweis ? `${b.titel}: ${b.hinweis}` : b.titel} onclick={() => umschalten(b.schluessel)}>
         {#if navigation === "pillen"}<span class="ak-tastenlicht" data-farbe={l?.farbe ?? ""} class:an={!!l} class:blinkt={l?.blinkt} aria-hidden="true"></span>{/if}
         <i class="fa-solid {b.symbol}"></i><span class="ak-pille-text">{b.titel}</span>
         <span class="ak-unsichtbar">(Taste {i + 1})</span>
@@ -141,7 +141,7 @@
     {/each}
     {#if auftraegeReiter}
       <button class="ak-pille" type="button" aria-current={seite === "auftraege" ? "page" : undefined}
-              title="{auftraegeTitel}: was die App im Hintergrund erledigt{offen ? `, ${offen} offen` : ''}" onclick={() => gehe("auftraege")}>
+              title="{auftraegeTitel}: was die App im Hintergrund erledigt{offen ? `, ${offen} offen` : ''}" onclick={() => umschalten("auftraege")}>
         {#if navigation === "pillen"}<span class="ak-tastenlicht" data-farbe={auftragsLicht?.farbe ?? ""} class:an={!!auftragsLicht} aria-hidden="true"></span>{/if}
         <i class="fa-solid fa-gears"></i><span class="ak-pille-text">{auftraegeTitel}</span>{#if navigation === "schlicht" && offen}<span class="ak-pille-zahl">{offen}</span>{/if}
       </button>

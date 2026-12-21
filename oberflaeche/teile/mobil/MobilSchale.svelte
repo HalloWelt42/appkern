@@ -8,7 +8,7 @@
   import { pruefen, verbindung } from "../../lib/erreichbar.svelte";
   import { auftraege, verfolgen } from "../../lib/auftraege.svelte";
   import Toasts from "../Toasts.svelte";
-  import { gehe, navigation } from "../../lib/navigation.svelte";
+  import { gehe, navigation, umschalten } from "../../lib/navigation.svelte";
   import type { Anfrage, Bereich, EinstellungsReiter } from "../../lib/typen";
   import { stoerung as stoerungVon, verbindungen, verbindungenVerfolgen } from "../../lib/verbindungen.svelte";
   import Vermisst from "../Vermisst.svelte";
@@ -113,9 +113,9 @@
   <Toasts unten />
   <nav class="t-reiter" class:nur-symbole={!reiterNamen} data-rahmen="fuss" use:fest={"unten"} inert={weg || undefined}>
     {#each reiter as b (b.schluessel)}
-      <button class:aktiv={seite === b.schluessel} aria-label={b.kurz ?? b.titel} title={b.kurz ?? b.titel} onclick={() => gehe(b.schluessel)}><i class="fa-solid {b.symbol}"></i><span class="t-reiter-name">{b.kurz ?? b.titel}</span></button>
+      <button class:aktiv={seite === b.schluessel} aria-label={b.kurz ?? b.titel} title={b.kurz ?? b.titel} onclick={() => umschalten(b.schluessel)}><i class="fa-solid {b.symbol}"></i><span class="t-reiter-name">{b.kurz ?? b.titel}</span></button>
     {/each}
-    {#if auftraegeReiter}<button class:aktiv={seite === "auftraege"} aria-label="Aufträge" title="Aufträge" onclick={() => gehe("auftraege")}><i class="fa-solid fa-list-check"></i><span class="t-reiter-name">Aufträge</span></button>{/if}
+    {#if auftraegeReiter}<button class:aktiv={seite === "auftraege"} aria-label="Aufträge" title="Aufträge" onclick={() => umschalten("auftraege")}><i class="fa-solid fa-list-check"></i><span class="t-reiter-name">Aufträge</span></button>{/if}
     <button class:aktiv={seite === "mehr" || unterMehr} aria-expanded={seite === "mehr"} aria-label={seite === "mehr" ? "Menü schließen" : "Mehr"} title={seite === "mehr" ? "Menü schließen" : "Mehr"}
             onclick={mehrTippen}><i class="fa-solid {seite === 'mehr' ? 'fa-xmark' : 'fa-ellipsis'}"></i><span class="t-reiter-name">Mehr</span></button>
   </nav>

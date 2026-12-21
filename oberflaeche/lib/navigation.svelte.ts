@@ -77,7 +77,8 @@ export function gehe(ziel: string, ersetzen = false): void {
   if (!ersetzen) vielleichtNeuLaden("seitenwechsel");
 }
 
-/** Die Taste einer Seite (Einstellungen, Protokoll): zur Seite gehen, oder ist man schon dort, zurück, woher man kam. */
+/** Die Taste einer Seite (Bereiche im Kopf und in den Reitern, Aufträge, Einstellungen, Protokoll): zur Seite gehen, oder
+ *  ist man schon dort, zurück, woher man kam (HELF-537: der zweite Klick wechselt zurück, etwa zum Artikel). */
 export function umschalten(ziel: string): void {
   if (navigation.seite === ziel) gehe(vorher[ziel] ?? "");
   else gehe(ziel);
