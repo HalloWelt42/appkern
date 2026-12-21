@@ -84,3 +84,4 @@ export { pruefen as verbindungenPruefen, verbindungen, verbindungenVerfolgen } f
 export { ANTWORTET_NICHT, KEINE_VERBINDUNG } from "./lib/erreichbar.svelte";
 export { takt, type Takt } from "./lib/takt";
 export { CODE_LAENGE, codeAusLinkNehmen, codeNormal, geraeteArt, namensvorschlag } from "./lib/kopplung";
+export { kopfZustand } from "./lib/einklappen.svelte";

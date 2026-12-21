@@ -109,3 +109,34 @@
   .ak-pille i { display: inline; }
   .ak-pille:not([aria-current="page"]) .ak-pille-text { display: none; }
 }
+
+/* Navigation "zeile" (HELF-537, Entwurf Lesesaal): oben Schriftzug, Mitte (etwa die Suche) und Bedienung, darunter die
+   Bereiche: die erste Gruppe als Wörter links, die übrigen als Symbole mit Zahl rechts. Der Kopf steht in der Flucht des
+   Inhalts (--kopf-inhalt-breite, ohne Angabe die volle Breite). Eingeklappt schiebt er sich um seine Höhe nach oben. */
+.ak-kopfschale[data-navigation="zeile"] { --ak-ueberstand: 0px; }
+.ak-kopfleiste[data-navigation="zeile"] { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "marke mitte rechts" "nav nav nav";
+  column-gap: var(--a5); row-gap: var(--a1);
+  padding: calc(var(--a2) + env(safe-area-inset-top)) max(var(--a5), (100% - var(--kopf-inhalt-breite, 100%)) / 2) var(--a1);
+  transition: margin-top var(--ruhig, .2s) ease; }
+.ak-kopfleiste[data-navigation="zeile"] .ak-kopf-marke, .ak-kopfleiste[data-navigation="zeile"] .ak-kopf-rechts { padding-bottom: 0; }
+.ak-kopfleiste[data-eingeklappt] { margin-top: calc(-1 * var(--ak-kopf-h, 0px)); }
+.ak-kopf-mitte { grid-area: mitte; justify-self: center; display: flex; inline-size: min(100%, var(--kopf-mitte-breite, 40rem)); min-width: 0; }
+.ak-kopf-zeile { grid-area: nav; display: flex; align-items: center; justify-content: space-between; gap: var(--a2) var(--a5); flex-wrap: wrap; min-width: 0; }
+.ak-zeile-haupt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--a1); min-width: 0; }
+.ak-zeile-rechts { display: flex; align-items: center; gap: var(--a4); margin-left: auto; }
+.ak-zeile-neben { display: flex; align-items: center; gap: 0; }
+.ak-zeile-wort { position: relative; display: inline-flex; align-items: center; min-block-size: var(--knopf-hoehe); padding: 0 var(--a2); border: 0; border-radius: var(--r2);
+  background: transparent; cursor: pointer; font: inherit; font-size: var(--gross); color: var(--text-2); white-space: nowrap; }
+.ak-zeile-wort:first-child { margin-left: calc(-1 * var(--a2)); }
+.ak-zeile-wort:hover { color: var(--text); background: var(--karte-2); }
+.ak-zeile-wort.aktiv { color: var(--wahl-text, var(--text)); background: var(--wahl, var(--flaeche-2)); font-weight: 600; }
+.ak-zeile-symbol { position: relative; inline-size: calc(var(--knopf-hoehe) - 4px); block-size: calc(var(--knopf-hoehe) - 4px); background: transparent; }
+.ak-zeile-symbol:hover { background: var(--karte-2); }
+.ak-zeile-symbol.aktiv { background: var(--wahl, var(--flaeche-2)); color: var(--wahl-text, var(--text)); }
+.ak-zeile-zahl { font-family: var(--schrift-zahl); font-size: var(--marke); font-weight: 600; line-height: 1; color: var(--akzent); margin-left: 2px; align-self: flex-start; margin-top: 4px; }
+.ak-zeile-symbol .ak-zeile-zahl { position: absolute; top: 1px; right: -1px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .ak-kopfleiste[data-navigation="zeile"] { transition: none; } }
+@media (max-width: 900px) {
+  .ak-kopfleiste[data-navigation="zeile"] { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "marke rechts" "mitte mitte" "nav nav"; }
+  .ak-kopf-mitte { justify-self: stretch; inline-size: 100%; }
+}

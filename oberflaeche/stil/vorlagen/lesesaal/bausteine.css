@@ -1,0 +1,53 @@
+/* Bausteine der Vorlage Lesesaal: was über die Marken (lesesaal/marken.css) hinaus anders aussieht. Nur Marken, nur mit
+   data-vorlage="lesesaal" am Wurzelelement; die Breite regelt der Einstieg.
+
+   Regeln: keine Linien zwischen Flächen, keine Schatten auf ruhenden Flächen, keine Ringe. Gewählt heißt Wahlfläche mit
+   kräftiger Schrift; Fokus der Tastatur heißt Fokusfläche. Überschriften in Fraunces, Zahlen mit gleich breiten Ziffern. */
+
+/* ═══ Grund ═══ */
+:root[data-vorlage="lesesaal"] :is(h1, h2, h3) { font-family: var(--schrift-titel); font-weight: 600; letter-spacing: -0.005em; }
+:root[data-vorlage="lesesaal"] body { font-variant-numeric: tabular-nums; }
+:root[data-vorlage="lesesaal"] :focus-visible { outline: none; }
+:root[data-vorlage="lesesaal"] :is(button, a[href], summary, select, [role="button"], [role="tab"], [role="option"], [role="menuitem"]):focus-visible {
+  background-color: var(--fokus-flaeche);
+}
+:root[data-vorlage="lesesaal"] ::selection { background: var(--akzent-weich); }
+
+/* ═══ Schale: Kopf, Fuß und Seitenleiste ohne Linie auf dem Papier ═══ */
+:root[data-vorlage="lesesaal"] :is(.kopf, .fuss, .seite, .ak-kopfleiste) { border-color: transparent; box-shadow: none; background-image: none; }
+:root[data-vorlage="lesesaal"] .marke { font-family: var(--schrift-titel); }
+:root[data-vorlage="lesesaal"] .ak-schriftzug[data-praegung="schlicht"] { font-family: var(--schrift-titel); font-weight: 600; }
+:root[data-vorlage="lesesaal"] .navi.aktiv { background: var(--wahl); color: var(--wahl-text); font-weight: 600; }
+
+/* ═══ Knöpfe: Fläche ohne Rand; gewählt als Wahlfläche ═══ */
+:root[data-vorlage="lesesaal"] .knopf { border-color: transparent; box-shadow: none; }
+:root[data-vorlage="lesesaal"] .knopf.aktiv { background: var(--wahl); color: var(--wahl-text); border-color: transparent; }
+:root[data-vorlage="lesesaal"] .knopf.ohne:hover { background: var(--karte-2); }
+
+/* ═══ Reiter, Segmente, Stufen, Chips: gewählt als Wahlfläche, ohne Rand und Schatten ═══ */
+:root[data-vorlage="lesesaal"] .reiter :is(button, a) { border-color: transparent; }
+:root[data-vorlage="lesesaal"] .reiter :is(button, a).aktiv { background: var(--wahl); color: var(--wahl-text); border-color: transparent; font-weight: 600; }
+:root[data-vorlage="lesesaal"] :is(.segment button, .segment span).aktiv { background: var(--wahl); color: var(--wahl-text); box-shadow: none; font-weight: 600; }
+:root[data-vorlage="lesesaal"] .reiterleiste button.aktiv { background: var(--wahl); color: var(--wahl-text); box-shadow: none; }
+:root[data-vorlage="lesesaal"] .stufen { border-color: transparent; background: var(--karte-2); }
+:root[data-vorlage="lesesaal"] .stufen button + button { box-shadow: none; }
+:root[data-vorlage="lesesaal"] .stufen button.an { background: var(--wahl); color: var(--wahl-text); }
+:root[data-vorlage="lesesaal"] .chip { border-color: transparent; }
+:root[data-vorlage="lesesaal"] .chip.aktiv { background: var(--wahl); color: var(--wahl-text); border-color: transparent; }
+
+/* ═══ Eingaben: getönte Fläche, Fokus als Fokusfläche statt Rand ═══ */
+:root[data-vorlage="lesesaal"] :is(.eingabe, .suche) { border-color: transparent; background: var(--flaeche-2); }
+:root[data-vorlage="lesesaal"] :is(.eingabe:focus, .eingabe:focus-within, .suche:focus-within) { border-color: transparent; background: var(--fokus-flaeche); box-shadow: none; }
+:root[data-vorlage="lesesaal"] .eingabe.geaendert { border-color: transparent; box-shadow: none; background: var(--akzent-weich); }
+
+/* ═══ Flächen: Karten, Tabellen, Hinweise ohne Linie und Schatten ═══ */
+:root[data-vorlage="lesesaal"] :is(.karte, .tabelle, .auftrag, .protokoll-liste) { box-shadow: none; border-color: transparent; }
+:root[data-vorlage="lesesaal"] :is(.karte, .zeile).gewaehlt { outline: none; background: var(--wahl); }
+:root[data-vorlage="lesesaal"] .tabelle :is(th, td) { border-color: var(--rand); }
+
+/* ═══ Leere Zustände: oben links in der Flucht des Inhalts ═══ */
+:root[data-vorlage="lesesaal"] .leer { place-items: initial; justify-items: stretch; align-content: start; text-align: left; padding: var(--a5) 0; gap: var(--a2); }
+
+/* ═══ Treffer der Hilfe, Kästchen der Anmeldung: Fläche statt Ring ═══ */
+:root[data-vorlage="lesesaal"] .hilfe-text mark.hilfe-treffer.aktiv { outline: none; }
+:root[data-vorlage="lesesaal"] .anmeldung .kaestchen .k.aktiv { border-color: transparent; box-shadow: none; background: var(--wahl); }

@@ -25,6 +25,7 @@ export const VORLAGEN: readonly Vorlage[] = [
   { id: "plakat", name: "Plakat", text: "Mutig: kräftige Konturen, harte Schatten, Gelb als Signal, schwere Titel", symbol: "fa-bullhorn" },
   { id: "hifi", name: "HiFi", text: "Material und Licht wie Studiotechnik: gebürstetes Metall, Leuchten, Anzeigen hinter Glas", symbol: "fa-sliders" },
   { id: "flaechen", name: "Flächen", text: "Warme Tonflächen ohne Linien, dunkle Seitenleiste, Bernstein; gewählt nur über die Fläche", symbol: "fa-layer-group" },
+  { id: "lesesaal", name: "Lesesaal", text: "Papier, Tinte und ein tiefes Blau; Titel und Lesetext mit Serifen, kaum Linien", symbol: "fa-book-open-reader" },
 ];
 
 export const vorlage = $state<{ wahl: string }>({ wahl: GRUNDDESIGN });

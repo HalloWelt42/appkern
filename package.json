@@ -63,6 +63,7 @@
     "./hilfe.css": "./oberflaeche/stil/hilfe.css",
     "./vorlagen.css": "./oberflaeche/stil/vorlagen.css",
     "./vorlagen-alle-breiten.css": "./oberflaeche/stil/vorlagen-alle-breiten.css",
+    "./vorlage/*.css": "./oberflaeche/stil/vorlagen/*.css",
     "./instrumente.css": "./oberflaeche/stil/instrumente.css",
     "./gestaltung": {
       "svelte": "./oberflaeche/teile/Gestaltung.svelte",

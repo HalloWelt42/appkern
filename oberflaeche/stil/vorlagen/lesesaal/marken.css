@@ -1,0 +1,112 @@
+/* Marken der Vorlage Lesesaal: ihre eine Wahrheit für Farben, Schriften, Ecken und Schatten, wie stil/marken.css für
+   das Grunddesign. Gewählt für Nachschlag (HELF-537, Nutzer 21.12.2026: Entwurf 02 "Lesesaal"), steht aber jeder App
+   offen.
+
+   Gilt nur mit data-vorlage="lesesaal" am Wurzelelement (html); die Breite regelt der Einstieg. Hell und dunkel wie
+   gewohnt über data-theme, auch für einen Teil der Seite. Schriftgrößen und Maße kommen weiter aus den Schriftstufen.
+
+   Gestaltung (Nutzer 21.12.2026: "cleaner, ruhiger", "reduziert vor allem Linien und Kästen, Fokus auf korrekte
+   Anordnungen und Größenverhältnisse"): Papier als Grund, Kopf und Fuß auf demselben Papier, Flächen heben sich nur
+   durch ihren Ton ab. Gewählt und Fokus zeigen sich über Fläche und Schrift, nie über Ring oder Rand. Ein tiefes Blau
+   als einziger Akzent. Kontraste: Text über 13 : 1, Nebentext über 8 : 1, Etiketten über 4,5 : 1 auf dem Papier. */
+
+/* Beide Themen: Schriften, Ecken, neue Marken der Vorlage */
+:root[data-vorlage="lesesaal"] {
+  --schrift-zahl: "Barlow", system-ui, sans-serif;             /* Zahlen in der Grundschrift, mit gleich breiten Ziffern */
+  --schrift-titel: "Fraunces Variable", Georgia, serif;          /* Überschriften, Name der App */
+  --schrift-lesen: "Fraunces Variable", Georgia, serif;          /* Lesetext langer Artikel */
+  --schrift-code: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace; /* Code; JetBrains Mono, wenn die App sie lädt */
+  --r1: 2px;                            /* Marken, Zähler */
+  --r2: 3px;                            /* Knöpfe, Eingaben, Reiter */
+  --r3: 4px;                            /* Tafeln, Blätter, Menüs */
+  --schatten: none;                     /* ruhende Flächen ohne Schatten */
+  --seitenleiste-rand: transparent;
+}
+
+/* Hell: Papier, Tinte, Blau */
+:root[data-vorlage="lesesaal"]:not([data-theme="dunkel"]), :root[data-vorlage="lesesaal"] [data-theme="hell"] {
+  color-scheme: light;
+  --hg: #f6f3ec;                        /* Papier: Arbeitsfläche */
+  --leiste: #f6f3ec;                    /* Kopf und Fuß auf demselben Papier */
+  --flaeche: #fbf9f4;                   /* Tafeln und Blätter, die über dem Papier liegen */
+  --flaeche-2: #ebe6db;                 /* Knöpfe, Felder, Segmente */
+  --mulde: #ddd6c8;                     /* Balken, Code */
+  --bereich: #efebe2;                   /* leicht vertiefte Bereiche */
+  --karte: #fbf9f4;
+  --karte-2: #ebe6db;                   /* überfahren */
+  --karte-3: #ddd6c8;                   /* gedrückt */
+  --wahl: #e6e0d3;                      /* Gewähltes: Reiter, Eintrag, Zeile */
+  --wahl-text: #23201b;
+  --fokus-flaeche: #e2e5ec;             /* Fokus der Tastatur als Fläche im Ton des Akzents */
+  --text: #23201b;                      /* 15 : 1 auf dem Papier */
+  --text-2: #4b463d;                    /* 8,9 : 1 */
+  --text-3: #6f675b;                    /* 5,2 : 1 */
+  --rand: rgba(35, 32, 27, 0.08);       /* nur wo eine Linie unvermeidlich ist (Tabellen) */
+  --rand-stark: rgba(35, 32, 27, 0.16);
+  --diagrammlinie: rgba(35, 32, 27, 0.08);
+  --fokus-rand: transparent;
+  --akzent: #2f4f8a;                    /* Blau als Schrift, Verweise und Symbole, 7,6 : 1 */
+  --akzent-weich: rgba(47, 79, 138, 0.12);
+  --akzent-flaeche: #2f4f8a;            /* Hauptknöpfe und Schalter */
+  --auf-akzent: #ffffff;                /* 8,3 : 1 */
+  --gut: #2b7a46;
+  --gut-weich: rgba(47, 138, 78, 0.14);
+  --gut-flaeche: #2f8a4e;
+  --warn: #8a5a12;
+  --warn-weich: rgba(183, 121, 31, 0.16);
+  --warn-flaeche: #b7791f;
+  --gefahr: #a1231c;
+  --gefahr-weich: rgba(179, 38, 30, 0.12);
+  --gefahr-flaeche: #b3261e;
+  --info: #2f4f8a;
+  --info-flaeche: #2f4f8a;
+  --markierung: #f1dc9c;                /* Fundstellen im Text */
+  --toenung: 16%;
+  --schattenfarbe: #23201b;
+  --schleier: rgba(35, 32, 27, 0.4);
+  --schatten-schwebend: 0 12px 32px rgba(35, 32, 27, 0.16), 0 2px 6px rgba(35, 32, 27, 0.08); /* Menüs, Blätter, Meldungen */
+}
+
+/* Dunkel: warmes Schwarz, helle Tinte, das Blau aufgehellt */
+:root[data-vorlage="lesesaal"][data-theme="dunkel"], :root[data-vorlage="lesesaal"] [data-theme="dunkel"] {
+  color-scheme: dark;
+  --hg: #1a1917;
+  --leiste: #1a1917;
+  --flaeche: #22211e;
+  --flaeche-2: #2c2a26;
+  --mulde: #36332d;
+  --bereich: #201f1c;
+  --karte: #22211e;
+  --karte-2: #2c2a26;
+  --karte-3: #36332d;
+  --wahl: #2e2c27;
+  --wahl-text: #ece6da;
+  --fokus-flaeche: #252b38;
+  --text: #ece6da;                      /* 14 : 1 */
+  --text-2: #c6beaf;                    /* 9,6 : 1 */
+  --text-3: #9a9180;                    /* 5,6 : 1 */
+  --rand: rgba(255, 250, 240, 0.07);
+  --rand-stark: rgba(255, 250, 240, 0.14);
+  --diagrammlinie: rgba(255, 250, 240, 0.06);
+  --fokus-rand: transparent;
+  --akzent: #a8bde6;                    /* 9,4 : 1 */
+  --akzent-weich: rgba(168, 189, 230, 0.14);
+  --akzent-flaeche: #a8bde6;
+  --auf-akzent: #121212;
+  --gut: #5cc47f;
+  --gut-weich: rgba(92, 196, 127, 0.14);
+  --gut-flaeche: #5cc47f;
+  --warn: #e3b465;
+  --warn-weich: rgba(224, 168, 74, 0.15);
+  --warn-flaeche: #e0a84a;
+  --gefahr: #f29b92;
+  --gefahr-weich: rgba(240, 138, 128, 0.14);
+  --gefahr-flaeche: #c2463c;
+  --info: #a8bde6;
+  --info-flaeche: #3f5f9c;
+  --markierung: #5a4a1c;
+  --toenung: 22%;
+  --schattenfarbe: #000000;
+  --schleier: rgba(0, 0, 0, 0.6);
+  --schatten-schwebend: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+}

@@ -5,7 +5,10 @@
   // rechts Verbindungen, was die App dort zeigt (`rechts`), Darstellung (Thema und Schrift), Protokoll, Einstellungen und
   // Abmelden. Unter 700 Pixeln stehen in der Navigation nur Symbole, die gewählte mit Namen. `navigation` "schlicht"
   // (KINO-29): die Bereiche als eine Reihe im Kopf, ohne Schiene und Tastenlicht, die Wahl über Fläche und Schrift;
-  // laufende Aufträge zeigt die Zahl an Aufträge.
+  // laufende Aufträge zeigt die Zahl an Aufträge. `navigation` "zeile" (HELF-537, Entwurf Lesesaal): oben Schriftzug,
+  // `mitte` (etwa eine Suche) und Bedienung; darunter eine Zeile mit den Bereichen der ersten Gruppe als Wörter links und
+  // denen der übrigen Gruppen als Symbole mit Zahl rechts, dazu Aufträge, Protokoll und Einstellungen. `eingeklappt`
+  // schiebt den ganzen Kopf nach oben aus dem Bild (Option `einklappen` der Schale).
   import type { Snippet } from "svelte";
   import Darstellung from "./Darstellung.svelte";
   import { auftraege } from "../lib/auftraege.svelte";
@@ -18,9 +21,22 @@
   import Fassungsmarke from "./Fassungsmarke.svelte";
 
   // `auftraegeReiter` false (KINO-125): keine eigene Taste für die Aufträge im Kopf; die App führt anders dorthin
-  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", zeichen = [], marke = "", auftraegeTitel = "Aufträge", rechts, navigation = "pillen", auftraegeReiter = true }: {
+  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", zeichen = [], marke = "", auftraegeTitel = "Aufträge", rechts, mitte, navigation = "pillen", auftraegeReiter = true, eingeklappt = false }: {
     bereiche: Bereich[]; seite: string; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string;
-    auftraegeTitel?: string; rechts?: Snippet; navigation?: "pillen" | "schlicht"; auftraegeReiter?: boolean } = $props();
+    auftraegeTitel?: string; rechts?: Snippet; mitte?: Snippet; navigation?: "pillen" | "schlicht" | "zeile"; auftraegeReiter?: boolean; eingeklappt?: boolean } = $props();
+  const zeile = $derived(navigation === "zeile");
+  // in der Zeile: die erste Gruppe als Wörter, jede weitere als eigener Block mit Symbolen
+  const gruppen = $derived.by(() => {
+    const liste: { name: string; bereiche: Bereich[] }[] = [];
+    for (const b of bereiche) {
+      const name = b.gruppe ?? "";
+      const g = liste.find((x) => x.name === name);
+      if (g) g.bereiche.push(b); else liste.push({ name, bereiche: [b] });
+    }
+    return liste;
+  });
+  // Höhe des Kopfs für das Einklappen (er schiebt sich um sie nach oben)
+  let hoehe = $state(0);
 
   const app = $derived(sitzung.app!);
   // Tasten ohne Wirkung zeigt der Kopf nicht als Tasten (HELF-518): der Schriftzug führt zum ersten Bereich und ist dort
@@ -43,6 +59,8 @@
   let eng = $state(false);
   function messen(): void {
     if (!kopf) return;
+    hoehe = kopf.offsetHeight;
+    if (zeile) { eng = false; return; }
     const s = getComputedStyle(kopf);
     const platz = kopf.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     const spalte = parseFloat(s.columnGap) || 0;
@@ -69,7 +87,8 @@
 </script>
 
 
-<header class="ak-kopfleiste" data-navigation={navigation} data-eng={eng || undefined} bind:this={kopf} use:fest={"oben"}>
+<header class="ak-kopfleiste" data-navigation={navigation} data-eng={eng || undefined} data-eingeklappt={eingeklappt || undefined}
+        style:--ak-kopf-h="{hoehe}px" inert={eingeklappt || undefined} bind:this={kopf} use:fest={"oben"}>
   <div class="ak-kopf-marke" class:mit-bild={!!marke}>
     {#if marke}<img class="ak-kopf-bild" src={marke} alt="" aria-hidden="true" />{/if}
     {#snippet zug()}{#if zeichen.length && !marke}<span class="ak-schriftzug-zeichen" aria-hidden="true">{#each zeichen.slice(0, 4) as farbe}<i style:background={farbe}></i>{/each}</span>{/if}{schriftzug ?? app.name.toUpperCase()}{/snippet}
@@ -80,7 +99,36 @@
     <Fassungsmarke />
   </div>
 
-  {#if mitNavigation}<nav class="ak-pillen" aria-label="Bereiche"><div class="ak-pillen-schiene">
+  {#if zeile && mitte}<div class="ak-kopf-mitte">{@render mitte()}</div>{/if}
+  {#if zeile}<nav class="ak-kopf-zeile" aria-label="Bereiche">
+    {#snippet gruppe(g: { name: string; bereiche: Bereich[] }, gi: number)}
+      <div class={gi === 0 ? "ak-zeile-haupt" : "ak-zeile-neben"}>
+        {#each g.bereiche as b (b.schluessel)}
+          {@const z = b.zahl?.() ?? 0}
+          {#if gi === 0}
+            <button class="ak-zeile-wort" type="button" class:aktiv={seite === b.schluessel} aria-current={seite === b.schluessel ? "page" : undefined}
+                    title={b.hinweis ? `${b.titel}: ${b.hinweis}` : b.titel} onclick={() => gehe(b.schluessel)}>{b.titel}{#if z}<sup class="ak-zeile-zahl">{z}</sup>{/if}</button>
+          {:else}
+            <button class="rund ak-zeile-symbol" type="button" class:aktiv={seite === b.schluessel} aria-current={seite === b.schluessel ? "page" : undefined}
+                    title={b.hinweis ? `${b.titel}: ${b.hinweis}` : b.titel} aria-label={b.titel} onclick={() => gehe(b.schluessel)}>
+              <i class="fa-solid {b.symbol}"></i>{#if z}<sup class="ak-zeile-zahl">{z}</sup>{/if}</button>
+          {/if}
+        {/each}
+        {#if gi === gruppen.length - 1}
+          {#if auftraegeReiter}
+            <button class="rund ak-zeile-symbol" type="button" class:aktiv={seite === "auftraege"} title="{auftraegeTitel}: was die App im Hintergrund erledigt{offen ? `, ${offen} offen` : ''}"
+                    aria-label={auftraegeTitel} onclick={() => gehe("auftraege")}><i class="fa-solid fa-list-check"></i>{#if offen}<sup class="ak-zeile-zahl">{offen}</sup>{/if}</button>
+          {/if}
+          <button class="rund ak-zeile-symbol" type="button" class:aktiv={seite === "protokoll"} title="Protokoll: was in der App geschah" aria-label="Protokoll" onclick={() => umschalten("protokoll")}>
+            <i class="fa-solid fa-scroll"></i></button>
+          <button class="rund ak-zeile-symbol" type="button" class:aktiv={seite === "einstellungen"} title="Einstellungen: Verbindungen, Zugang, Sicherung, Verhalten" aria-label="Einstellungen" onclick={() => umschalten("einstellungen")}>
+            <i class="fa-solid fa-sliders"></i></button>
+        {/if}
+      </div>
+    {/snippet}
+    {#if gruppen[0]}{@render gruppe(gruppen[0], 0)}{/if}
+    <div class="ak-zeile-rechts">{#each gruppen.slice(1) as g, i (g.name)}{@render gruppe(g, i + 1)}{/each}</div>
+  </nav>{:else if mitNavigation}<nav class="ak-pillen" aria-label="Bereiche"><div class="ak-pillen-schiene">
     {#each bereiche as b, i (b.schluessel)}
       {@const l = lichtVon(b)}
       <button class="ak-pille" type="button" aria-current={seite === b.schluessel ? "page" : undefined}
@@ -113,10 +161,10 @@
     {/if}
     {@render rechts?.()}
     <Darstellung />
-    <button class="rund" type="button" class:aktiv={seite === "protokoll"} title="Protokoll: was in der App geschah" aria-label="Protokoll" onclick={() => umschalten("protokoll")}>
+    {#if !zeile}<button class="rund" type="button" class:aktiv={seite === "protokoll"} title="Protokoll: was in der App geschah" aria-label="Protokoll" onclick={() => umschalten("protokoll")}>
       <i class="fa-solid fa-clock-rotate-left"></i></button>
     <button class="rund" type="button" class:aktiv={seite === "einstellungen"} title="Einstellungen: Verbindungen, Zugang, Sicherung, Verhalten" aria-label="Einstellungen" onclick={() => umschalten("einstellungen")}>
-      <i class="fa-solid fa-sliders"></i></button>
+      <i class="fa-solid fa-sliders"></i></button>{/if}
     {#if !ohneAnmeldung()}
       <button class="rund" type="button" title="{konto.name}: {konto.geraet ? 'Gerät trennen' : 'Abmelden'}" aria-label={konto.geraet ? "Gerät trennen" : "Abmelden"} onclick={abmelden}>
         <i class="fa-solid {konto.geraet ? 'fa-link-slash' : 'fa-right-from-bracket'}"></i></button>
