@@ -356,7 +356,8 @@ const MESSEN = `(() => {
     const k = [...g.children].filter(sichtbar);
     const knoepfe = k.filter((x) => (x.tagName === "BUTTON" || x.getAttribute("role") === "button" || x.matches("a.knopf")) && !(x.innerText || "").trim());
     if (knoepfe.length < 2) continue;
-    const oben = new Set(knoepfe.map((x) => Math.round(x.getBoundingClientRect().top / 4)));
+    // Zeile nach der Mitte: verschieden hohe Knöpfe (rund und Pille) stehen mittig in einer Zeile und brechen nicht um
+    const oben = new Set(knoepfe.map((x) => { const r = x.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 4); }));
     // ein Raster, das auf eine Spalte zusammenfällt (auto-fill in schrumpfender Breite), stapelt alle Knöpfe zu einer Säule
     if (anordnung.includes("grid")) { if (knoepfe.length >= 4 && oben.size === knoepfe.length)
       spalten.push(weg(g) + ": " + knoepfe.length + " Symbolknöpfe stehen als eine Säule untereinander; feste Spaltenzahl im Raster"); continue; }

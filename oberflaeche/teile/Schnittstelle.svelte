@@ -306,7 +306,10 @@
   .si-herkunft { font-size: var(--marke); margin-top: 2px; }
   .si-wert { width: 100%; min-width: 8em; font: inherit; padding: 4px 6px; border: 1px solid var(--rand); border-radius: var(--r1); background: var(--hg); color: var(--text); }
   .si-felder { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px var(--a3); margin: 0; font-size: var(--klein); }
+  /* Name in eigener Zeile, Pflicht und Typ darunter: so beginnen sie in jeder Zeile an derselben Stelle (HELF-537) */
   .si-felder dt { display: flex; align-items: baseline; flex-wrap: wrap; }
+  .si-felder dt > code { flex-basis: 100%; }
+  .si-felder dt > .si-pflicht { margin-left: 0; }
   .si-felder dd { margin: 0; color: var(--text-2); }
   .si-antwort { display: flex; gap: var(--a2); align-items: baseline; font-size: var(--klein); }
   .si-code { font-family: var(--schrift-zahl, monospace); font-weight: 700; color: var(--warn); }
