@@ -236,7 +236,6 @@ class Vorleser {
     if (lauf !== this.#lauf) return;
     let ueberspringenBis = 0;
     if (ablage) {
-      void this.#aufnahmeZaehlen(ablage.text);
       const gemerkt = await tonablage.plan(ablage.lauf);
       const ab = Number(auftrag.ab ?? 0);
       let nr = ab;
@@ -248,6 +247,7 @@ class Vorleser {
       }
       if (lauf !== this.#lauf) return;
       if (gemerkt) this.plan = { ...gemerkt, ab };
+      void this.#aufnahmeZaehlen(ablage.text);             // erst mit dem Plan kennt die Leiste den vertonten Anteil
       if (nr > ab) {
         spielt = true;                                     // Aufgehobenes spielt ohne Vorlauf
         weiter();
@@ -311,6 +311,7 @@ class Vorleser {
       }
     } finally {
       if (ablage && this.#holtLauf === ablage.lauf) this.#holtLauf = null;
+      if (ablage) void this.#aufnahmeZaehlen(ablage.text);   // die gedrosselte Zählung verpasst sonst die letzten Sätze
     }
   }
 
