@@ -504,7 +504,10 @@ def _leitstelle_zugang(z: Ziel, erneuern: bool, client: httpx.Client | None) -> 
             fehlen = erklaert - set(a["faehigkeiten"])
             archiv_neu = z.zugaenge.bildarchiv and not a.get("bildarchiv")
             if fehlen or archiv_neu:
-                daten = {k: a[k] for k in ("name", "prioritaet", "zonen", "extern_erlaubt", "gleichzeitig", "ketten", "docker_projekte")}
+                # nur, was das Lagebild der Anwendung nennt: Felder, die eine neuere Leitstelle nicht mehr führt (etwa die
+                # früheren Ausweichketten), fehlen dort und gehen nicht mit (HELF-542)
+                daten = {k: a[k] for k in ("name", "prioritaet", "zonen", "extern_erlaubt", "gleichzeitig", "ketten", "docker_projekte")
+                         if k in a}
                 json_von(c.put(f"/api/anwendungen/{a['kennung']}", json={**daten, "faehigkeiten": sorted(set(a["faehigkeiten"]) | erklaert),
                                                                         **({"bildarchiv": True} if archiv_neu else {})}))
             pfad = f"/api/anwendungen/{a['kennung']}/schluessel" + ("/neu" if erneuern else "")

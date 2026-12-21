@@ -570,6 +570,13 @@ def test_zugang_zur_leitstelle_anlegen_uebernehmen_erneuern(monkeypatch, capsys)
     assert ("POST", "/api/anwendungen/a7/schluessel", None) in gesehen
     assert geschrieben[-1]["NACHSCHLAG_FEST_LEITSTELLE_SCHLUESSEL"] == "ls_vorhanden"
 
+    # Eine Leitstelle ohne Ausweichketten im Lagebild: der Abgleich nimmt nur die Felder, die sie nennt (HELF-542)
+    ohne_ketten = [{k: v for k, v in vorhanden[0].items() if k != "ketten"}]
+    gesehen = []
+    a.zugaenge_besorgen(z, client=_leitstelle(ohne_ketten, gesehen))
+    put = next(k for m, p, k in gesehen if m == "PUT")
+    assert put["faehigkeiten"] == ["einbettung", "text", "uebersetzen"] and "ketten" not in put
+
     # Steht der Schlüssel schon in der .env, bleibt er; erneuert wird nur auf Wunsch
     in_env["wert"] = "1"
     vorher = len(geschrieben)
