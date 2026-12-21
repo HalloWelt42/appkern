@@ -57,10 +57,24 @@
   // ändert und der Kopf nie hin und her kippt; neu gemessen, wenn sich Fenster, Schrift oder ein Teil ändern.
   let kopf = $state<HTMLElement>();
   let eng = $state(false);
+  // Navigation "zeile" (HELF-537): die Mitte (etwa die Suche) hat Vorrang vor dem Text einer Störung. Bleiben ihr weniger
+  // als MITTE_MINDEST_EM, zeigt die Meldung nur Symbol und Licht, den Text nennt der Hinweis beim Darüberfahren. Gerechnet
+  // wird mit der Breite, die die Mitte mit Text hätte, damit das Ausblenden selbst nichts umschaltet.
+  const MITTE_MINDEST_EM = 30;
+  let knapp = $state(false);
+  let textBreite = 0;
+  function knappMessen(): void {
+    const mitte = kopf?.querySelector<HTMLElement>(".ak-kopf-mitte");
+    const text = kopf?.querySelector<HTMLElement>(".ak-kopf-meldung .ak-kopf-knopftext");
+    if (!mitte || !text) { knapp = false; return; }
+    if (!knapp) textBreite = text.getBoundingClientRect().width;
+    const mitText = mitte.getBoundingClientRect().width - (knapp ? textBreite : 0);
+    knapp = mitText < MITTE_MINDEST_EM * parseFloat(getComputedStyle(mitte).fontSize);
+  }
   function messen(): void {
     if (!kopf) return;
     hoehe = kopf.offsetHeight;
-    if (zeile) { eng = false; return; }
+    if (zeile) { eng = false; knappMessen(); return; }
     const s = getComputedStyle(kopf);
     const platz = kopf.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     const spalte = parseFloat(s.columnGap) || 0;
@@ -79,7 +93,7 @@
   $effect(() => {
     if (!kopf) return;
     const beob = new ResizeObserver(messen);
-    for (const el of [kopf, ...kopf.querySelectorAll(".ak-kopf-marke, .ak-kopf-rechts, .ak-kopf-rechts > *, .ak-pillen-schiene > *")]) beob.observe(el);
+    for (const el of [kopf, ...kopf.querySelectorAll(".ak-kopf-marke, .ak-kopf-mitte, .ak-kopf-rechts, .ak-kopf-rechts > *, .ak-pillen-schiene > *")]) beob.observe(el);
     messen();
     return () => beob.disconnect();
   });
@@ -87,7 +101,7 @@
 </script>
 
 
-<header class="ak-kopfleiste" data-navigation={navigation} data-eng={eng || undefined} data-eingeklappt={eingeklappt || undefined}
+<header class="ak-kopfleiste" data-navigation={navigation} data-eng={eng || undefined} data-knapp={knapp || undefined} data-eingeklappt={eingeklappt || undefined}
         style:--ak-kopf-h="{hoehe}px" inert={eingeklappt || undefined} bind:this={kopf} use:fest={"oben"}>
   <div class="ak-kopf-marke" class:mit-bild={!!marke}>
     {#if marke}<img class="ak-kopf-bild" src={marke} alt="" aria-hidden="true" />{/if}

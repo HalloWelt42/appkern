@@ -120,6 +120,8 @@
   transition: margin-top var(--ruhig, .2s) ease; }
 .ak-kopfleiste[data-navigation="zeile"] .ak-kopf-marke, .ak-kopfleiste[data-navigation="zeile"] .ak-kopf-rechts { padding-bottom: 0; }
 .ak-kopfleiste[data-eingeklappt] { margin-top: calc(-1 * var(--ak-kopf-h, 0px)); }
+/* knapp (Kopfleiste misst): die Störung nur als Symbol mit Licht, der Text steht im Hinweis */
+.ak-kopfleiste[data-knapp] .ak-kopf-meldung .ak-kopf-knopftext { display: none; }
 .ak-kopf-mitte { grid-area: mitte; justify-self: center; display: flex; inline-size: min(100%, var(--kopf-mitte-breite, 40rem)); min-width: 0; }
 .ak-kopf-zeile { grid-area: nav; display: flex; align-items: center; justify-content: space-between; gap: var(--a2) var(--a5); flex-wrap: wrap; min-width: 0; }
 .ak-zeile-haupt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--a1); min-width: 0; }
