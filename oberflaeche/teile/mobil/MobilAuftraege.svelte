@@ -1,15 +1,30 @@
 <script lang="ts">
   // Aufträge am Telefon: Filter oben, Karten untereinander, ohne Leiste.
   import { onDestroy } from "svelte";
-  import { seitenSignal } from "../../lib/api.svelte";
+  import { seitenFehler, seitenSignal } from "../../lib/api.svelte";
   import { auftraege, laden, mehrLaden, nachAufraeumen, type Filter } from "../../lib/auftraege.svelte";
   import { beiRueckkehr } from "../../lib/erreichbar.svelte";
   import AuftragZeile from "../AuftragZeile.svelte";
   import Aufraeumen from "../Aufraeumen.svelte";
+  import Nachladen from "../Nachladen.svelte";
 
   // ob die App antwortet, zeigt die Schale; sobald sie wieder antwortet, lädt die Liste neu
   const signal = seitenSignal();
   const neu = () => laden(signal).catch(() => {});
+  // beim Rollen den nächsten Abschnitt holen (HELF-541: kein Knopf zum Weiterblättern)
+  let nachlaedt = $state(false);
+  let nachladefehler = $state("");
+  async function nachladen(): Promise<void> {
+    nachlaedt = true;
+    try {
+      await mehrLaden(signal);
+      nachladefehler = "";
+    } catch (f) {
+      nachladefehler = seitenFehler(f);
+    } finally {
+      nachlaedt = false;
+    }
+  }
   neu();
   onDestroy(beiRueckkehr(() => void neu()));
   function filtern(f: Filter) {
@@ -41,6 +56,7 @@
 {:else}
   <div class="leer">Keine Aufträge</div>
 {/each}
-{#if auftraege.liste.length < auftraege.gesamt}
-  <button class="knopf" style="width:100%; justify-content:center" onclick={() => mehrLaden(signal).catch(() => {})}>Weitere laden</button>
+{#if auftraege.liste.length}
+  <Nachladen geladen={auftraege.liste.length} gesamt={auftraege.gesamt} laedt={nachlaedt} fehler={nachladefehler}
+             onmehr={nachladen} einheit="Aufträge" />
 {/if}

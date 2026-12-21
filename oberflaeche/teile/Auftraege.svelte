@@ -9,10 +9,25 @@
   import AuftragZeile from "./AuftragZeile.svelte";
   import Aufraeumen from "./Aufraeumen.svelte";
   import Leiste from "./Leiste.svelte";
+  import Nachladen from "./Nachladen.svelte";
 
   // `titel`: wie die App ihre Aufträge nennt (etwa Vorgänge im Kinosaal); sonst Aufträge
   let { mitLeiste = true, titel: seitenTitel = "Aufträge" }: { mitLeiste?: boolean; titel?: string } = $props();
   let fehler = $state("");
+  // beim Rollen den nächsten Abschnitt holen (HELF-541: kein Knopf zum Weiterblättern)
+  let nachlaedt = $state(false);
+  let nachladefehler = $state("");
+  async function nachladen(): Promise<void> {
+    nachlaedt = true;
+    try {
+      await mehrLaden(signal);
+      nachladefehler = "";
+    } catch (f) {
+      nachladefehler = seitenFehler(f);
+    } finally {
+      nachlaedt = false;
+    }
+  }
   let aufraeumen = $state(false);
   let entfernt = $state("");
   let suchTakt: ReturnType<typeof setTimeout> | null = null;
@@ -80,8 +95,9 @@
     {:else}
       <div class="leer">Keine {seitenTitel} {auftraege.filter === "alle" ? "" : `(${FILTER.find(([f]) => f === auftraege.filter)?.[1]})`}</div>
     {/each}
-    {#if auftraege.liste.length < auftraege.gesamt}
-      <div style="text-align:center"><button class="knopf" onclick={() => mehrLaden(signal).catch((f) => (fehler = seitenFehler(f)))}>Weitere laden ({auftraege.gesamt - auftraege.liste.length})</button></div>
+    {#if auftraege.liste.length}
+      <Nachladen geladen={auftraege.liste.length} gesamt={auftraege.gesamt} laedt={nachlaedt} fehler={nachladefehler}
+                 onmehr={nachladen} einheit={seitenTitel} />
     {/if}
   </div>
 </section>
