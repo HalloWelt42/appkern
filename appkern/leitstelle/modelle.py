@@ -331,6 +331,7 @@ class DienstEintrag(_Modell):
 class Einbettungen(_Modell):
     vektoren: list[list[float]]
     modell: str | None = None
+    knoten: str | None = None        # Kopf X-Leitstelle-Knoten: Rechner, der gerechnet hat (Kennung; Name über `modelle()`)
     lage: str | None = None          # Kopf X-Leitstelle-Lage; Stapelarbeit hält sich danach (ANBINDUNG Abschnitt 4)
     verbrauch: Verbrauch | None = None
 

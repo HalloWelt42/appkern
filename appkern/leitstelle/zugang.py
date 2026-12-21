@@ -314,7 +314,8 @@ class Leitstelle:
         daten = antwort.json()
         reihe = sorted(daten.get("data") or [], key=lambda d: d.get("index", 0))
         return Einbettungen(vektoren=[d["embedding"] for d in reihe], modell=daten.get("model"),
-                            lage=antwort.headers.get("x-leitstelle-lage"), verbrauch=_verbrauch(daten.get("usage")))
+                            knoten=antwort.headers.get("x-leitstelle-knoten"), lage=antwort.headers.get("x-leitstelle-lage"),
+                            verbrauch=_verbrauch(daten.get("usage")))
 
     async def bilder_erzeugen(self, beschreibung: str, *, groesse: str | None = "1024x1024", anzahl: int = 1,
                               startwert: int | None = None, modell: str | None = None, titel: str = "",

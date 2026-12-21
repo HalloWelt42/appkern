@@ -159,7 +159,8 @@ async def test_modelle_und_einbettungen():
                 {"id": "klangwerk-ton", "object": "model", "x-leitstelle": {"name": "Tonbearbeitung", "aufgabe": ""}},
                 {"id": "klangwerk-klonen", "object": "model", "x-leitstelle": {"name": "Qwen3-TTS 1.7B Base", "aufgabe": "Sprachausgabe"}}]})
         assert json.loads(request.content) == {"input": ["a", "b"]}
-        return httpx.Response(200, json={"model": "nomic", "data": [{"index": 1, "embedding": [0.2]}, {"index": 0, "embedding": [0.1]}]})
+        return httpx.Response(200, json={"model": "nomic", "data": [{"index": 1, "embedding": [0.2]}, {"index": 0, "embedding": [0.1]}]},
+                              headers={"X-Leitstelle-Knoten": "studio"})
 
     async with leitstelle(handler) as ls:
         modelle = await ls.modelle()
@@ -169,6 +170,7 @@ async def test_modelle_und_einbettungen():
     # Modellname mit Aufgabe (HELF-84); ältere Leitstellen ohne Aufgabe, Dienste ohne Modell nur mit der Aufgabe als Name
     assert [m.anzeige for m in modelle] == ["Qwen 80B", "klangwerk-hoeren", "Tonbearbeitung", "Qwen3-TTS 1.7B Base · Sprachausgabe"]
     assert einbettung.vektoren == [[0.1], [0.2]] and einbettung.modell == "nomic"
+    assert einbettung.knoten == "studio"           # der Rechner, der gerechnet hat (HELF-542)
 
 
 async def test_dienst_hochladen_json_und_herunterladen(tmp_path: Path):
