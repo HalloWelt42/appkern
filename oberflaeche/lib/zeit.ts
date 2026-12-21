@@ -21,11 +21,18 @@ export function lesen(text: string): number | null {
   return teile.reduce((summe, t) => summe * 60 + Number(t), 0);
 }
 
+const EINHEITEN = ["KB", "MB", "GB", "TB", "PB"];
+
+/** Bytes lesbar mit höchstens drei Ziffern vor dem Komma: 0,98 GB, 31,10 TB, 447,0 GB; ab 1000 die nächste Einheit */
 export function groesse(bytes: number | null): string {
   if (bytes == null) return "";
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  if (bytes < 1024 ** 3) return `${Math.round(bytes / 1024 ** 2)} MB`;
-  return `${(bytes / 1024 ** 3).toFixed(1).replace(".", ",")} GB`;
+  let wert = Math.max(bytes, 0) / 1024;
+  let stufe = 0;
+  while (stufe < EINHEITEN.length - 1 && Number(wert.toFixed(wert < 100 ? 2 : 1)) >= 1000) {
+    wert /= 1024;
+    stufe++;
+  }
+  return `${wert.toLocaleString("de-DE", { minimumFractionDigits: wert < 100 ? 2 : 1, maximumFractionDigits: wert < 100 ? 2 : 1 })} ${EINHEITEN[stufe]}`;
 }
 
 export const SPRACHEN: Record<string, string> = {

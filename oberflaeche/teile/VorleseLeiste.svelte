@@ -1,23 +1,84 @@
 <script lang="ts">
   // Leiste beim Vorlesen (HELF-537, wie in Klartext), schwebend unten in der Mitte: Satz zurück, Anhalten oder Weiter,
-  // nächster Satz, "Satz n von m", Stimme, Tempo (tippen schaltet weiter) und Beenden. Am Telefon zwei feste Zeilen,
-  // ohne die Satzzählung. Die Schale zeigt sie für jede App, solange etwas vorgelesen wird (auch angehalten).
+  // nächster Satz, "Satz n von m", Stimme, Tempo (tippen schaltet weiter), Vorab vertonen, Aufnahme behalten und
+  // Beenden. Am Telefon zwei feste Zeilen, ohne die Satzzählung.
+  // Aufnahme behalten ist eine Taste mit zwei Belegungen: Tippen schaltet an oder aus, 1 Sekunde Halten löscht die
+  // Aufnahme dieses Textes im Gerät (beim Halten füllt sie sich, darüber steht, was gelöscht wird; früher Loslassen
+  // bricht ab). Vorab vertonen füllt sich mit dem Anteil, der schon aufgehoben ist, zeigt beim Laufen die Prozent und
+  // ist gesperrt, wenn alles da ist; Tippen beim Laufen hält an, Fertiges bleibt. Die Schale zeigt sie für jede App, solange etwas vorgelesen wird (auch angehalten).
   // Springen und Tempo nur, wenn der Weg der App es kann (Zeile `plan`); die Stimme nur, wenn die App das Feld der
   // Vorlesestimme nennt. Die Stimmenliste zeigt die eigenen zuerst, dann die eingebauten, ab einigen mit Suchfeld; die
   // Wahl ist die Einstellung und gilt auch fürs nächste Mal. Apps mit eigener Leiste unten heben sie mit
   // --vorleseleiste-unten an.
   import { tick } from "svelte";
   import { gehe } from "../lib/navigation.svelte";
+  import { toast } from "../lib/toast.svelte";
+  import { tonablageMoeglich } from "../lib/tonablage";
+  import { groesse } from "../lib/zeit";
   import { stimmeName, stimmenHolen, stimmeWaehlen, stimmwahl, TEMPI, vorlesbar, vorleser, type Stimmoption } from "../lib/vorlesen.svelte";
 
   /** Ab so vielen Stimmen steht ein Suchfeld über der Liste */
   const SUCHE_AB = 8;
+  /** So lange halten, bis die Aufnahme gelöscht wird */
+  const HALTEN_MS = 1000;
+  const ablageDa = tonablageMoeglich();
 
   const plan = $derived(vorleser.plan);
   const nr = $derived(vorleser.nummer);
   const springbar = $derived(!!plan?.springbar);
   const mitStimme = $derived(!!vorlesbar.stimmeFeld);
   const tempoText = $derived(`${vorleser.tempo.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} x`);
+
+  const prozent = $derived(Math.floor(vorleser.vorab.anteil * 100));
+  const vorabFertig = $derived(!vorleser.vorab.laeuft && vorleser.vorab.anteil >= 1);
+  const vorabHinweis = $derived(vorleser.vorab.laeuft ? `${prozent} % vertont. Tippen hält das Vorab-Vertonen an, Fertiges bleibt.`
+    : vorabFertig ? "Der ganze Text ist vertont und spielt am Stück."
+    : `Ganzen Text vorab vertonen und behalten, danach hörst du ihn am Stück. ${prozent} % sind schon vertont.`);
+  const umfang = $derived(vorleser.aufnahme.saetze
+    ? `${vorleser.aufnahme.saetze.toLocaleString("de-DE")} ${vorleser.aufnahme.saetze === 1 ? "Satz" : "Sätze"}, ${groesse(vorleser.aufnahme.bytes)}` : "");
+  const aufnahmeTitel = $derived(`${vorleser.behalten ? "Die Aufnahme wird behalten" : "Die Aufnahme wird nicht behalten"}. Tippen schaltet um, 1 Sekunde halten löscht die Aufnahme dieses Textes.`);
+
+  let haelt = $state(false);
+  let haltUhr: ReturnType<typeof setTimeout> | undefined;
+  /** Beginn des Drucks; ein langer Druck schaltet nie um, auch ohne Aufnahme zum Löschen */
+  let druckBeginn = 0;
+
+  function haltenBeginnen(): void {
+    druckBeginn = performance.now();
+    if (!vorleser.aufnahme.saetze) return;
+    haelt = true;
+    haltUhr = setTimeout(async () => {
+      haelt = false;
+      try {
+        await vorleser.aufnahmeLoeschen();
+        toast("Aufnahme dieses Textes gelöscht.");
+      } catch (f) {
+        toast(f instanceof Error ? f.message : String(f), "warn");
+      }
+    }, HALTEN_MS);
+  }
+
+  function haltenEnde(): void {
+    clearTimeout(haltUhr);
+    haelt = false;
+  }
+
+  function aufnahmeTippen(): void {
+    if (performance.now() - druckBeginn >= HALTEN_MS) return;
+    vorleser.behaltenSetzen(!vorleser.behalten);
+    toast(vorleser.behalten ? "Die Aufnahme bleibt im Gerät. Halten löscht sie." : "Die Aufnahme wird nicht mehr behalten.");
+  }
+
+  /** Tastatur: Leertaste oder Enter halten wie die Maus; kurz gedrückt schaltet */
+  function aufnahmeTaste(e: KeyboardEvent): void {
+    if (e.key !== " " && e.key !== "Enter") return;
+    e.preventDefault();
+    if (e.type === "keydown" && !e.repeat) haltenBeginnen();
+    if (e.type === "keyup") {
+      haltenEnde();
+      aufnahmeTippen();
+    }
+  }
 
   let listeOffen = $state(false);
   let suche = $state("");
@@ -89,6 +150,10 @@
   $effect(() => {
     if (!vorleser.kennung) listeOffen = false;
   });
+  // den Umfang der Aufnahme kennt die Leiste, sobald ein Text liest
+  $effect(() => {
+    if (vorleser.kennung && ablageDa) void vorleser.aufnahmeNeuZaehlen();
+  });
 </script>
 
 {#if vorleser.kennung}
@@ -136,8 +201,28 @@
       </div>
     {/if}
     <button type="button" class="wahlknopf tempo" title="Tempo" aria-label="Tempo {tempoText}" disabled={!(plan?.tempo && springbar)} onclick={tempoWeiter}>{tempoText}</button>
+    {#if ablageDa}
+      <button type="button" class="rund vorabknopf" class:laeuft={vorleser.vorab.laeuft} class:fertig={vorabFertig} title={vorabHinweis}
+              aria-label="Ganzen Text vorab vertonen. {vorabHinweis}" aria-pressed={vorleser.vorab.laeuft} disabled={vorabFertig || !springbar}
+              style:--anteil={vorleser.vorab.anteil} onclick={() => vorleser.vorabUmschalten()}>
+        <span class="anteil" aria-hidden="true"></span>
+        {#if vorleser.vorab.laeuft}<span class="prozent" aria-hidden="true">{prozent} %</span>
+        {:else}<i class="fa-solid {vorabFertig ? 'fa-check' : 'fa-download'}"></i>{/if}
+      </button>
+      <div class="aufnahme">
+        <button type="button" class="rund halteknopf" class:an={vorleser.behalten} class:haelt title={aufnahmeTitel} aria-label="Aufnahme behalten"
+                aria-pressed={vorleser.behalten} aria-describedby="ak-vorlesen-aufnahme" style:--halten-ms="{HALTEN_MS}ms"
+                onpointerdown={(e) => e.button === 0 && haltenBeginnen()} onpointerup={haltenEnde} onpointerleave={haltenEnde} onpointercancel={haltenEnde}
+                oncontextmenu={(e) => e.preventDefault()} onkeydown={aufnahmeTaste} onkeyup={aufnahmeTaste} onclick={(e) => e.detail > 0 && aufnahmeTippen()}>
+          <span class="fuellung" aria-hidden="true"></span><i class="fa-solid fa-floppy-disk"></i></button>
+        <span id="ak-vorlesen-aufnahme" class="unsichtbar">{aufnahmeTitel} {umfang || "Noch keine Aufnahme dieses Textes."}</span>
+        {#if haelt}
+          <div class="haltehinweis" role="status">Weiter halten löscht die Aufnahme dieses Textes im Gerät ({umfang}). Der Text bleibt.</div>
+        {/if}
+      </div>
+    {/if}
     <span class="trenn" aria-hidden="true"></span>
-    <button type="button" class="rund schluss" title="Vorlesen beenden" aria-label="Vorlesen beenden" onclick={() => vorleser.anhalten()}>
+    <button type="button" class="rund schluss" title="Vorlesen beenden" aria-label="Vorlesen beenden" onclick={() => vorleser.beenden()}>
       <i class="fa-solid fa-xmark"></i></button>
   </div>
 {/if}
@@ -183,6 +268,22 @@
   .eintrag.an { background: var(--flaeche-2); font-weight: 600; }
   .haken { width: .9rem; flex: none; }
   .linie { height: 1px; background: var(--rand); }
+  .aufnahme { position: relative; }
+  .halteknopf { position: relative; overflow: hidden; color: var(--text-3); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .halteknopf.an { background: var(--flaeche-2); color: var(--akzent); }
+  .halteknopf i, .vorabknopf i, .vorabknopf .prozent { position: relative; }
+  /* beim Halten füllt sich die Taste von unten; ist sie voll, ist die Aufnahme gelöscht */
+  .fuellung { position: absolute; inset: auto 0 0 0; height: 0; background: var(--gefahr); opacity: .35; }
+  .halteknopf.haelt .fuellung { height: 100%; transition: height var(--halten-ms) linear; }
+  /* Vorab: die Taste füllt sich von unten mit dem Anteil, der schon vertont ist */
+  .vorabknopf { position: relative; overflow: hidden; color: var(--text-3); }
+  .anteil { position: absolute; inset: auto 0 0 0; height: calc(var(--anteil, 0) * 100%); background: var(--akzent); opacity: .22; transition: height .3s ease-out; }
+  .vorabknopf.laeuft { color: var(--text); }
+  .prozent { font-size: .72em; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .vorabknopf.fertig:disabled { opacity: 1; color: var(--akzent); }
+  .haltehinweis { position: absolute; bottom: calc(100% + var(--a3)); right: -2.5rem; width: 16.25rem; max-width: calc(100vw - 1.25rem); padding: var(--a2);
+                  font-size: var(--klein); white-space: normal; background: var(--flaeche); border-radius: var(--r2); box-shadow: var(--schatten-schwebend); }
+  .unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .weitere { font-size: var(--klein); font-weight: 600; color: var(--text-3); }
   .weitere:hover { color: var(--text); }
   @media (max-width: 37.5rem) {
@@ -191,13 +292,13 @@
       left: var(--a2); right: var(--a2); transform: none; max-width: none;
       display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--a1); align-items: center; justify-items: center;
       grid-template-areas: "zurueck zurueck zurueck spiel spiel spiel vor vor vor schluss schluss schluss"
-                           "tempo tempo tempo tempo tempo tempo tempo tempo tempo tempo tempo tempo";
+                           "tempo tempo tempo tempo tempo tempo vorab vorab vorab aufnahme aufnahme aufnahme";
     }
     .ak-vorleseleiste.mit-stimme { grid-template-areas: "zurueck zurueck zurueck spiel spiel spiel vor vor vor schluss schluss schluss"
-                                                        "stimme stimme stimme stimme stimme stimme stimme tempo tempo tempo tempo tempo"; }
+                                                        "stimme stimme stimme stimme stimme tempo tempo tempo vorab vorab aufnahme aufnahme"; }
     .zurueck { grid-area: zurueck; } .spiel { grid-area: spiel; } .vor { grid-area: vor; } .schluss { grid-area: schluss; }
     .stimmwahl { grid-area: stimme; justify-self: stretch; } .stimmwahl .wahlknopf { width: 100%; justify-content: center; }
-    .tempo { grid-area: tempo; }
+    .tempo { grid-area: tempo; } .vorabknopf { grid-area: vorab; } .aufnahme { grid-area: aufnahme; }
     .stand, .trenn { display: none; }
     .stimmliste { left: 0; transform: none; }
   }

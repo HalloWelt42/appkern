@@ -13,7 +13,14 @@
 // laufenden Satz, indem er den Strom ab dort neu holt. Ohne diese Angaben zeigt die Leiste nur, was geht.
 // Die Stimme wählt die Leiste aus dem Angebot der Einstellung, die `GET /vorlesen` als `stimme_feld` nennt (die
 // eigenen zuerst, dann die eingebauten); die Wahl ist die Einstellung selbst und gilt damit auch fürs nächste Mal.
+// Aufnahme behalten und Vorab vertonen (wie in Klartext, tonablage.ts): Ist Behalten an (je Gerät), bleibt jeder
+// gesprochene Satz im Gerät; derselbe Text in derselben Stimme und demselben Tempo spielt dann sofort aus der Ablage,
+// und nur ab dem ersten fehlenden Satz wird neu gesprochen. Vorab vertonen holt den ganzen Text im Hintergrund, ohne zu
+// spielen; holt der Vorleser denselben Text gerade selbst, wartet es auf ihn, statt ihn doppelt sprechen zu lassen.
+// Andere Stimme, anderes Tempo oder das Ende der Leiste halten es an; Fertiges bleibt.
 import { hole, json, token } from "./api.svelte";
+import { tonablage, tonablageMoeglich, tonSchluessel, type TonStand } from "./tonablage";
+import { toast } from "./toast.svelte";
 import { Vorlauf } from "./vorlauf";
 import { einzelton } from "./wiedergabe.svelte";
 
@@ -42,6 +49,46 @@ export interface VorlesePlan {
 /** Tempi der Leiste; gemerkt je Gerät */
 export const TEMPI = [0.8, 1, 1.2, 1.5] as const;
 const TEMPO_SCHLUESSEL = "appkern.vorlesen.tempo";
+const BEHALTEN_SCHLUESSEL = "appkern.vorlesen.behalten";
+
+/** Eine Zeile des Stroms */
+interface Zeile { art: string; nr?: number; text?: string; ton?: string; meldung?: string; zeichen?: number; gesprochen?: string;
+  von_zeichen?: number; bis_zeichen?: number; saetze?: number; ab?: number; springbar?: boolean; tempo?: boolean }
+
+/** Der Strom endete mit Grund, bevor etwas kam (Antwort mit Fehler) */
+class StromFehler extends Error {}
+
+/** Liest den Strom von `pfad` Zeile für Zeile; wirft `StromFehler` mit dem Grund, wenn die App ablehnt. */
+async function* strom(pfad: string, auftrag: Record<string, unknown>, signal: AbortSignal): AsyncGenerator<Zeile> {
+  const antwort = await fetch(`/api/v1${pfad}`, {
+    method: "POST", body: JSON.stringify(auftrag), signal,
+    headers: { "Content-Type": "application/json", "X-Kellerwolke-Sitzung": token() },
+  });
+  if (!antwort.ok || !antwort.body) throw new StromFehler(await grundAus(antwort));
+  const leser = antwort.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    const { value, done } = await leser.read();
+    if (done) return;
+    rest += value;
+    for (let i = rest.indexOf("\n"); i >= 0; i = rest.indexOf("\n")) {
+      const zeile = rest.slice(0, i).trim();
+      rest = rest.slice(i + 1);
+      if (zeile) yield JSON.parse(zeile) as Zeile;
+    }
+  }
+}
+
+const satzAus = (z: Zeile): VorleseSatz => ({ nr: z.nr ?? 0, text: z.text ?? "", gesprochen: z.gesprochen, von: z.von_zeichen, bis: z.bis_zeichen });
+const planAus = (z: Zeile): VorlesePlan => ({ saetze: z.saetze ?? 0, ab: z.ab ?? 0, springbar: !!z.springbar, tempo: !!z.tempo });
+
+function behaltenGemerkt(): boolean {
+  try {
+    return localStorage.getItem(BEHALTEN_SCHLUESSEL) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function tempoGemerkt(): number {
   try {
@@ -92,6 +139,15 @@ class Vorleser {
   plan = $state<VorlesePlan | null>(null);
   /** Tempo (1 normal), gemerkt je Gerät; gilt nur, wenn der Weg es kann (`plan.tempo`) */
   tempo = $state(tempoGemerkt());
+  /** Aufnahme behalten (je Gerät): gesprochene Sätze bleiben im Gerät */
+  behalten = $state(behaltenGemerkt());
+  /** Umfang der Aufnahme des laufenden Texts im Gerät (alle Stimmen und Tempi) */
+  aufnahme = $state<TonStand>({ saetze: 0, bytes: 0 });
+  /** Vorab vertonen: läuft es, und welcher Anteil des Texts ist in Stimme und Tempo schon aufgehoben */
+  vorab = $state({ laeuft: false, anteil: 0 });
+  #vorabSteuerung: AbortController | null = null;
+  /** der Lauf, den der Vorleser gerade selbst holt (Vorab wartet dann auf ihn) */
+  #holtLauf: string | null = null;
   /** der letzte Auftrag, für Springen und Tempo */
   #auftrag: { kennung: string; pfad: string; daten: Record<string, unknown> } | null = null;
   #ctx: AudioContext | null = null;
@@ -125,7 +181,7 @@ class Vorleser {
     const alterPlan = this.kennung === kennung ? this.plan : null;
     this.anhalten();
     if (alterPlan) this.plan = { ...alterPlan, ab: Number((daten as { ab?: number }).ab ?? 0) };
-    const auftrag = { ...(daten as Record<string, unknown>), tempo: this.tempo };
+    let auftrag: Record<string, unknown> = { ...(daten as Record<string, unknown>), tempo: this.tempo };
     this.#auftrag = { kennung, pfad, daten: auftrag };
     einzelton.anhalten();
     this.#wachen();
@@ -175,64 +231,214 @@ class Vorleser {
       vorlauf.beenden();
       this.#beenden(lauf);
     };
-    try {
-      const antwort = await fetch(`/api/v1${pfad}`, {
-        method: "POST", body: JSON.stringify(auftrag), signal: steuerung.signal,
-        headers: { "Content-Type": "application/json", "X-Kellerwolke-Sitzung": token() },
-      });
-      if (!antwort.ok || !antwort.body) {
-        if (lauf === this.#lauf) this.fehler = await grundAus(antwort);
-        this.#beenden(lauf);
-        return;
+    // Aufgehobenes zuerst: ab `ab` die Sätze, die schon im Gerät liegen, sofort; geholt wird erst ab dem ersten fehlenden
+    const ablage = this.behalten && tonablageMoeglich() ? await tonSchluessel(this.#tonAuftrag(pfad, auftrag)) : null;
+    if (lauf !== this.#lauf) return;
+    let ueberspringenBis = 0;
+    if (ablage) {
+      void this.#aufnahmeZaehlen(ablage.text);
+      const gemerkt = await tonablage.plan(ablage.lauf);
+      const ab = Number(auftrag.ab ?? 0);
+      let nr = ab;
+      while (!gemerkt || nr < gemerkt.saetze) {
+        const s = await tonablage.holen(ablage.lauf, nr);
+        if (!s || lauf !== this.#lauf) break;
+        bereit.push({ puffer: await ctx.decodeAudioData(s.ton.slice(0)), satz: s.satz });
+        nr++;
       }
-      const leser = antwort.body.pipeThrough(new TextDecoderStream()).getReader();
-      let rest = "";
-      for (;;) {
-        const { value, done } = await leser.read();
-        if (done || lauf !== this.#lauf) break;
-        rest += value;
-        for (let i = rest.indexOf("\n"); i >= 0; i = rest.indexOf("\n")) {
-          const zeile = rest.slice(0, i).trim();
-          rest = rest.slice(i + 1);
-          if (!zeile) continue;
-          const z = JSON.parse(zeile) as { art: string; nr?: number; text?: string; ton?: string; meldung?: string; zeichen?: number; gesprochen?: string; von_zeichen?: number; bis_zeichen?: number;
-            saetze?: number; ab?: number; springbar?: boolean; tempo?: boolean };
-          if (z.art === "satz" && z.ton) {
-            const puffer = await ctx.decodeAudioData(tonAus(z.ton));
-            if (lauf !== this.#lauf) return;
-            vorlauf.angekommen(puffer.duration, (z.text ?? "").length);
-            // abgerissen: alles Eingeplante ist verklungen, bevor dieser Satz kam; dann erst wieder mit Vorlauf
-            if (spielt && offen === 0 && ctx.currentTime > zeitpunkt) {
-              vorlauf.abgerissen();
-              spielt = false;
-              this.wartet = true;
-            }
-            bereit.push({ puffer, satz: { nr: z.nr ?? 0, text: z.text ?? "", gesprochen: z.gesprochen, von: z.von_zeichen, bis: z.bis_zeichen } });
-            weiter();
-          } else if (z.art === "plan") {
-            if (typeof z.zeichen === "number") vorlauf.plan(z.zeichen);   // der Vorlauf rechnet den Rest in Ton um (WIKI-104)
-            if (typeof z.saetze === "number")
-              this.plan = { saetze: z.saetze, ab: z.ab ?? 0, springbar: !!z.springbar, tempo: !!z.tempo };
-          } else if (z.art === "fehler") {
-            this.fehler = z.meldung || "Vorlesen brach ab";
-            fertig = true;
-          } else if (z.art === "ende") {
-            fertig = true;
+      if (lauf !== this.#lauf) return;
+      if (gemerkt) this.plan = { ...gemerkt, ab };
+      if (nr > ab) {
+        spielt = true;                                     // Aufgehobenes spielt ohne Vorlauf
+        weiter();
+        if (gemerkt && nr >= gemerkt.saetze) {
+          fertig = true;
+          vorbei();
+          return;
+        }
+        if (gemerkt?.springbar) auftrag = { ...auftrag, ab: nr };
+        else ueberspringenBis = nr;                        // ohne Springen kommt der Anfang noch einmal: nicht doppelt
+      }
+    }
+    if (ablage) this.#holtLauf = ablage.lauf;
+    try {
+      for await (const z of strom(pfad, auftrag, steuerung.signal)) {
+        if (lauf !== this.#lauf) break;
+        if (z.art === "satz" && z.ton) {
+          if ((z.nr ?? 0) < ueberspringenBis) continue;
+          const roh = tonAus(z.ton);
+          const satz = satzAus(z);
+          if (ablage) void tonablage.ablegen(ablage, satz, roh.slice(0)).then(() => this.#aufnahmeZaehlen(ablage.text, true));
+          const puffer = await ctx.decodeAudioData(roh);
+          if (lauf !== this.#lauf) return;
+          vorlauf.angekommen(puffer.duration, (z.text ?? "").length);
+          // abgerissen: alles Eingeplante ist verklungen, bevor dieser Satz kam; dann erst wieder mit Vorlauf
+          if (spielt && offen === 0 && ctx.currentTime > zeitpunkt) {
+            vorlauf.abgerissen();
+            spielt = false;
+            this.wartet = true;
           }
+          bereit.push({ puffer, satz });
+          weiter();
+        } else if (z.art === "plan") {
+          if (typeof z.zeichen === "number") vorlauf.plan(z.zeichen);   // der Vorlauf rechnet den Rest in Ton um (WIKI-104)
+          if (typeof z.saetze === "number") {
+            this.plan = planAus(z);
+            if (ablage) void tonablage.planMerken(ablage, this.plan);
+          }
+        } else if (z.art === "fehler") {
+          this.fehler = z.meldung || "Vorlesen brach ab";
+          fertig = true;
+        } else if (z.art === "ende") {
+          fertig = true;
         }
       }
       // ohne Zeile `ende` oder `fehler` ist der Strom unterwegs abgerissen (HELF-107: ein Vorschaltdienst kappte ihn
       // still nach 60 Sekunden); das Gesprochene klingt aus, gemeldet wird es trotzdem
-      if (!fertig && lauf === this.#lauf) this.fehler = "Vorlesen brach ab: die Verbindung endete vor dem Schluss";
+      if (!fertig && lauf === this.#lauf && !steuerung.signal.aborted) this.fehler = "Vorlesen brach ab: die Verbindung endete vor dem Schluss";
       fertig = true;
       weiter();
       vorbei();
-    } catch {
+    } catch (f) {
       if (lauf === this.#lauf && !steuerung.signal.aborted) {
-        this.fehler = "Vorlesen brach ab: keine Verbindung zur App";
-        this.#beenden(lauf);
+        this.fehler = f instanceof StromFehler ? f.message : "Vorlesen brach ab: keine Verbindung zur App";
+        if (f instanceof StromFehler && !bereit.length && offen === 0) this.#beenden(lauf);
+        else {
+          fertig = true;
+          weiter();
+          vorbei();
+        }
       }
+    } finally {
+      if (ablage && this.#holtLauf === ablage.lauf) this.#holtLauf = null;
     }
+  }
+
+  /** Was einen Lauf in der Ablage ausmacht: Weg, Text, Sprache, Stimme und Tempo */
+  #tonAuftrag(pfad: string, auftrag: Record<string, unknown>) {
+    return { pfad, text: String(auftrag.text ?? ""), sprache: String(auftrag.sprache ?? ""), stimme: stimmwahl.gewaehlt, tempo: this.tempo };
+  }
+
+  /** Zählt die Aufnahme des Texts im Gerät neu (alle Stimmen und Tempi) und den Anteil für Vorab; gedrosselt. */
+  #gezaehlt = 0;
+  async #aufnahmeZaehlen(text: string, gedrosselt = false): Promise<void> {
+    if (gedrosselt && performance.now() - this.#gezaehlt < 1500) return;
+    this.#gezaehlt = performance.now();
+    this.aufnahme = await tonablage.stand(text);
+    const a = this.#auftrag;
+    if (a && this.plan?.saetze) {
+      const s = await tonSchluessel(this.#tonAuftrag(a.pfad, a.daten));
+      this.vorab.anteil = Math.min(1, (await tonablage.nummern(s.lauf)).size / this.plan.saetze);
+    }
+  }
+
+  /** Schaltet Aufnahme behalten (je Gerät gemerkt) */
+  behaltenSetzen(an: boolean): void {
+    this.behalten = an;
+    try {
+      localStorage.setItem(BEHALTEN_SCHLUESSEL, an ? "1" : "0");
+    } catch {
+      // ohne Speicher gilt es nur jetzt
+    }
+    if (!an) this.#vorabAnhalten();
+    else void this.aufnahmeNeuZaehlen();
+  }
+
+  /** Zählt die Aufnahme des laufenden Texts neu (die Leiste fragt beim Öffnen) */
+  async aufnahmeNeuZaehlen(): Promise<void> {
+    const a = this.#auftrag;
+    if (!a || !tonablageMoeglich()) return;
+    const s = await tonSchluessel(this.#tonAuftrag(a.pfad, a.daten));
+    await this.#aufnahmeZaehlen(s.text);
+  }
+
+  /** Löscht die Aufnahme des laufenden Texts im Gerät (alle Stimmen und Tempi); der Text bleibt. */
+  async aufnahmeLoeschen(): Promise<void> {
+    const a = this.#auftrag;
+    if (!a) return;
+    this.#vorabAnhalten();
+    const s = await tonSchluessel(this.#tonAuftrag(a.pfad, a.daten));
+    await tonablage.entfernen(s.text);
+    this.aufnahme = { saetze: 0, bytes: 0 };
+    this.vorab.anteil = 0;
+  }
+
+  /** Vorab vertonen an oder aus: holt den ganzen Text in Stimme und Tempo und hebt ihn auf, ohne zu spielen. */
+  vorabUmschalten(): void {
+    if (this.vorab.laeuft) {
+      this.#vorabAnhalten();
+      toast("Vorab-Vertonen angehalten. Was schon vertont ist, bleibt.");
+      return;
+    }
+    const a = this.#auftrag;
+    if (!a || !this.plan?.springbar || !tonablageMoeglich()) return;
+    if (!this.behalten) {
+      this.behaltenSetzen(true);
+      toast("Aufnahme behalten ist jetzt an, damit der vertonte Text im Gerät bleibt.");
+    }
+    void this.#vorab(a.pfad, { ...a.daten, tempo: this.tempo });
+  }
+
+  async #vorab(pfad: string, daten: Record<string, unknown>): Promise<void> {
+    const steuerung = new AbortController();
+    this.#vorabSteuerung = steuerung;
+    this.vorab.laeuft = true;
+    const ablage = await tonSchluessel(this.#tonAuftrag(pfad, daten));
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    try {
+      while (!steuerung.signal.aborted) {
+        const plan = (await tonablage.plan(ablage.lauf)) ?? this.plan;
+        if (!plan?.saetze) return;
+        const da = await tonablage.nummern(ablage.lauf);
+        this.vorab.anteil = Math.min(1, da.size / plan.saetze);
+        let fehlt = 0;
+        while (fehlt < plan.saetze && da.has(fehlt)) fehlt++;
+        if (fehlt >= plan.saetze) {
+          toast("Der ganze Text ist vertont und bleibt im Gerät. Er spielt jetzt am Stück.");
+          return;
+        }
+        if (this.#holtLauf === ablage.lauf) {               // der Vorleser holt ihn gerade selbst und legt ab
+          await pause(1000);
+          continue;
+        }
+        const teil = new AbortController();
+        const ende = () => teil.abort();
+        steuerung.signal.addEventListener("abort", ende);
+        try {
+          for await (const z of strom(pfad, { ...daten, ab: fehlt }, teil.signal)) {
+            if (z.art === "plan" && typeof z.saetze === "number") await tonablage.planMerken(ablage, planAus(z));
+            if (z.art === "fehler") throw new StromFehler(z.meldung || "Vorlesen brach ab");
+            if (z.art !== "satz" || !z.ton) continue;
+            await tonablage.ablegen(ablage, satzAus(z), tonAus(z.ton));
+            da.add(z.nr ?? 0);
+            this.vorab.anteil = Math.min(1, da.size / plan.saetze);
+            if (da.has((z.nr ?? 0) + 1)) break;            // der nächste liegt schon da: weiter beim nächsten fehlenden
+          }
+        } finally {
+          steuerung.signal.removeEventListener("abort", ende);
+          teil.abort();
+        }
+      }
+    } catch (f) {
+      if (!steuerung.signal.aborted) toast(f instanceof StromFehler ? f.message : "Vorab-Vertonen brach ab: keine Verbindung zur App", "warn");
+    } finally {
+      if (this.#vorabSteuerung === steuerung) this.#vorabSteuerung = null;
+      this.vorab.laeuft = false;
+      const a = this.#auftrag;
+      if (a) void this.#aufnahmeZaehlen(ablage.text);
+    }
+  }
+
+  #vorabAnhalten(): void {
+    this.#vorabSteuerung?.abort();
+    this.#vorabSteuerung = null;
+    this.vorab.laeuft = false;
+  }
+
+  /** Beendet das Vorlesen ganz (Leiste zu): hält an und auch Vorab vertonen. */
+  beenden(): void {
+    this.#vorabAnhalten();
+    this.anhalten();
   }
 
   /** Hält den Ton an der Stelle an (die Uhr des Tons steht, nichts geht verloren). */
@@ -262,8 +468,9 @@ class Vorleser {
     void this.starten(a.kennung, a.pfad, { ...a.daten, ab: ziel });
   }
 
-  /** Liest gerade etwas, ab dem laufenden Satz neu (andere Stimme); ohne Springen von vorn. */
-  neuAbHier(): void {
+  /** Andere Stimme: Vorab hält an; liest gerade etwas, ab dem laufenden Satz neu (ohne Springen von vorn). */
+  stimmeGewechselt(): void {
+    this.#vorabAnhalten();
     const a = this.#auftrag;
     if (!a || !this.kennung) return;
     if (this.plan?.springbar) this.springen(this.nummer);
@@ -272,6 +479,7 @@ class Vorleser {
 
   /** Wechselt das Tempo; liest gerade etwas, ab dem laufenden Satz neu (wenn der Weg Tempo und Springen kann). */
   tempoSetzen(t: number): void {
+    this.#vorabAnhalten();
     this.tempo = t;
     try {
       localStorage.setItem(TEMPO_SCHLUESSEL, String(t));
@@ -409,5 +617,5 @@ export async function stimmeWaehlen(wert: string): Promise<void> {
     vorleser.fehler = `Stimme nicht gewechselt: ${f instanceof Error ? f.message : String(f)}`;
     return;
   }
-  vorleser.neuAbHier();
+  vorleser.stimmeGewechselt();
 }
