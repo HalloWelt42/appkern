@@ -16,6 +16,7 @@
   import KopfRechner from "./KopfRechner.svelte";
   import Rechner from "./Rechner.svelte";
   import MobilSchale from "./mobil/MobilSchale.svelte";
+  import VorleseLeiste from "./VorleseLeiste.svelte";
 
   // `fassung`: mit welcher Fassung die Oberfläche gebaut wurde (aus version.json der App); weicht die des Servers ab,
   // lädt die Seite von selbst neu. `ruhig`: ob die App gerade neu laden darf (etwa nicht während einer Aufnahme).
@@ -100,3 +101,4 @@
 {:else}
   <Rechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {kopfMitte} navigation={navZusatz} {fuss} />
 {/if}
+{#if sitzung.angemeldet}<VorleseLeiste />{/if}

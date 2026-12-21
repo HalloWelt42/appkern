@@ -7,6 +7,10 @@
 // Tippen auf dieselbe Kennung hält an. Immer nur eines spielt: beginnt das Vorlesen, hält der Einzelton an, und beginnt
 // ein Ton- oder Videoelement der Seite, endet das Vorlesen. Ob die App eine Vertonung eingetragen hat, sagt
 // `vorlesbar.da` (einmal geholt mit `vorlesbarPruefen`).
+// Steuerung wie in Klartext (HELF-537, Leiste teile/VorleseLeiste.svelte): Pause und Weiter halten die Uhr des Tons an.
+// Kann der Weg der App ab einem Satz beginnen und im Tempo sprechen, sagt er es in der Zeile `plan` (`springbar`,
+// `tempo`, dazu `saetze` gesamt und `ab`); dann springt der Vorleser Satz für Satz und wechselt das Tempo ab dem
+// laufenden Satz, indem er den Strom ab dort neu holt. Ohne diese Angaben zeigt die Leiste nur, was geht.
 import { hole, token } from "./api.svelte";
 import { Vorlauf } from "./vorlauf";
 import { einzelton } from "./wiedergabe.svelte";
@@ -19,6 +23,31 @@ export interface VorleseSatz {
   /** seine Stelle im vorgelesenen Text, wenn die Vertonung sie nennt (bei langen Texten je Teil gezählt) */
   von?: number;
   bis?: number;
+}
+
+/** Was der Weg der App über den ganzen Text sagt (Zeile `plan`) */
+export interface VorlesePlan {
+  /** Sätze im ganzen Text (nicht erst ab `ab`) */
+  saetze: number;
+  /** erster Satz dieses Laufs */
+  ab: number;
+  /** der Weg kann ab einem Satz beginnen (`ab` im Auftrag) */
+  springbar: boolean;
+  /** der Weg spricht im Tempo (`tempo` im Auftrag) */
+  tempo: boolean;
+}
+
+/** Tempi der Leiste; gemerkt je Gerät */
+export const TEMPI = [0.8, 1, 1.2, 1.5] as const;
+const TEMPO_SCHLUESSEL = "appkern.vorlesen.tempo";
+
+function tempoGemerkt(): number {
+  try {
+    const t = Number(localStorage.getItem(TEMPO_SCHLUESSEL));
+    return (TEMPI as readonly number[]).includes(t) ? t : 1;
+  } catch {
+    return 1;
+  }
 }
 
 /** Ein eingeplanter Satz auf der Uhr des Tons */
@@ -55,6 +84,14 @@ class Vorleser {
   satz = $state<VorleseSatz | null>(null);
   /** Warum das letzte Vorlesen nicht ging oder abbrach; leer, wenn alles gut ging */
   fehler = $state("");
+  /** angehalten mit `pause`, weiter mit `weiter` */
+  pausiert = $state(false);
+  /** was der Weg über den ganzen Text sagt; null, solange er nichts sagte */
+  plan = $state<VorlesePlan | null>(null);
+  /** Tempo (1 normal), gemerkt je Gerät; gilt nur, wenn der Weg es kann (`plan.tempo`) */
+  tempo = $state(tempoGemerkt());
+  /** der letzte Auftrag, für Springen und Tempo */
+  #auftrag: { kennung: string; pfad: string; daten: Record<string, unknown> } | null = null;
   #ctx: AudioContext | null = null;
   #steuerung: AbortController | null = null;
   #quellen: AudioBufferSourceNode[] = [];
@@ -82,7 +119,12 @@ class Vorleser {
   }
 
   async starten(kennung: string, pfad: string, daten: unknown): Promise<void> {
+    // springt derselbe Text weiter, bleibt der Plan stehen (die Leiste flackert nicht), bis der neue kommt
+    const alterPlan = this.kennung === kennung ? this.plan : null;
     this.anhalten();
+    if (alterPlan) this.plan = { ...alterPlan, ab: Number((daten as { ab?: number }).ab ?? 0) };
+    const auftrag = { ...(daten as Record<string, unknown>), tempo: this.tempo };
+    this.#auftrag = { kennung, pfad, daten: auftrag };
     einzelton.anhalten();
     this.#wachen();
     const ctx = this.entsperren();                          // noch im Tippen, sonst bleibt es am iPhone stumm
@@ -133,7 +175,7 @@ class Vorleser {
     };
     try {
       const antwort = await fetch(`/api/v1${pfad}`, {
-        method: "POST", body: JSON.stringify(daten), signal: steuerung.signal,
+        method: "POST", body: JSON.stringify(auftrag), signal: steuerung.signal,
         headers: { "Content-Type": "application/json", "X-Kellerwolke-Sitzung": token() },
       });
       if (!antwort.ok || !antwort.body) {
@@ -151,7 +193,8 @@ class Vorleser {
           const zeile = rest.slice(0, i).trim();
           rest = rest.slice(i + 1);
           if (!zeile) continue;
-          const z = JSON.parse(zeile) as { art: string; nr?: number; text?: string; ton?: string; meldung?: string; zeichen?: number; gesprochen?: string; von_zeichen?: number; bis_zeichen?: number };
+          const z = JSON.parse(zeile) as { art: string; nr?: number; text?: string; ton?: string; meldung?: string; zeichen?: number; gesprochen?: string; von_zeichen?: number; bis_zeichen?: number;
+            saetze?: number; ab?: number; springbar?: boolean; tempo?: boolean };
           if (z.art === "satz" && z.ton) {
             const puffer = await ctx.decodeAudioData(tonAus(z.ton));
             if (lauf !== this.#lauf) return;
@@ -164,8 +207,10 @@ class Vorleser {
             }
             bereit.push({ puffer, satz: { nr: z.nr ?? 0, text: z.text ?? "", gesprochen: z.gesprochen, von: z.von_zeichen, bis: z.bis_zeichen } });
             weiter();
-          } else if (z.art === "plan" && typeof z.zeichen === "number") {
-            vorlauf.plan(z.zeichen);         // Länge des ganzen Texts: der Vorlauf rechnet den Rest in Ton um (WIKI-104)
+          } else if (z.art === "plan") {
+            if (typeof z.zeichen === "number") vorlauf.plan(z.zeichen);   // der Vorlauf rechnet den Rest in Ton um (WIKI-104)
+            if (typeof z.saetze === "number")
+              this.plan = { saetze: z.saetze, ab: z.ab ?? 0, springbar: !!z.springbar, tempo: !!z.tempo };
           } else if (z.art === "fehler") {
             this.fehler = z.meldung || "Vorlesen brach ab";
             fertig = true;
@@ -188,8 +233,47 @@ class Vorleser {
     }
   }
 
+  /** Hält den Ton an der Stelle an (die Uhr des Tons steht, nichts geht verloren). */
+  pause(): void {
+    if (!this.kennung || this.pausiert || !this.#ctx) return;
+    this.pausiert = true;
+    void this.#ctx.suspend().catch(() => undefined);
+  }
+
+  /** Spielt nach `pause` weiter; im Tippen aufrufen (am iPhone). */
+  weiter(): void {
+    if (!this.pausiert) return;
+    this.pausiert = false;
+    void this.#ctx?.resume().catch(() => undefined);
+  }
+
+  /** Der Satz, der gerade klingt, im ganzen Text gezählt (ab 0); vor dem ersten Satz der Anfang des Laufs */
+  get nummer(): number {
+    return this.satz?.nr ?? this.plan?.ab ?? 0;
+  }
+
+  /** Liest ab Satz `nr` des ganzen Texts weiter, wenn der Weg es kann (`plan.springbar`); im Tippen aufrufen. */
+  springen(nr: number): void {
+    const a = this.#auftrag;
+    if (!a || !this.plan?.springbar) return;
+    const ziel = Math.max(0, Math.min(nr, this.plan.saetze - 1));
+    void this.starten(a.kennung, a.pfad, { ...a.daten, ab: ziel });
+  }
+
+  /** Wechselt das Tempo; liest gerade etwas, ab dem laufenden Satz neu (wenn der Weg Tempo und Springen kann). */
+  tempoSetzen(t: number): void {
+    this.tempo = t;
+    try {
+      localStorage.setItem(TEMPO_SCHLUESSEL, String(t));
+    } catch {
+      // ohne Speicher gilt es nur jetzt
+    }
+    if (this.kennung && this.plan?.tempo && this.plan.springbar) this.springen(this.nummer);
+  }
+
   /** Hält an: was noch klingt, verstummt; was noch kommt, wird nicht mehr gelesen. */
   anhalten(): void {
+    if (this.pausiert) void this.#ctx?.resume().catch(() => undefined);   // der nächste Lauf beginnt mit laufender Uhr
     this.#lauf++;
     this.#steuerung?.abort();
     this.#steuerung = null;
@@ -202,7 +286,7 @@ class Vorleser {
     }
     this.#quellen = [];
     this.#vergessen();
-    Object.assign(this, { kennung: null, wartet: false, satz: null });
+    Object.assign(this, { kennung: null, wartet: false, satz: null, pausiert: false, plan: null });
   }
 
   /** Was man jetzt hört, auf der Uhr des Tons: sie steht, wenn der Ton steht (gesperrter Schirm, Anruf, stummer Start),
@@ -244,7 +328,7 @@ class Vorleser {
     this.#steuerung = null;
     this.#quellen = [];
     this.#vergessen();
-    Object.assign(this, { kennung: null, wartet: false, satz: null });
+    Object.assign(this, { kennung: null, wartet: false, satz: null, pausiert: false, plan: null });
   }
 
   /** Beginnt ein Ton- oder Videoelement der Seite (auch der Einzelton), endet das Vorlesen. */
