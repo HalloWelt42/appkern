@@ -12,6 +12,14 @@
   const zahl = (n: number) => n.toLocaleString("de-DE");
   const mehr = $derived(weiter ?? (gesamt === null || geladen < gesamt));
   let ende = $state<HTMLDivElement>();
+  // wie viele geladen waren, als zuletzt von selbst nachgeladen wurde: brachte das nichts (die Quelle verspricht mehr, als
+  // sie liefert), lädt es nicht wieder und wieder von selbst (sonst fragte ein Ende in Sicht endlos dasselbe ab)
+  let ausgeloest = -1;
+  $effect(() => {
+    void gesamt;
+    void weiter;
+    ausgeloest = -1;
+  });
 
   // in Sicht: nachladen, solange es mehr gibt, nicht gerade geladen wird und kein Fehler steht. Nach jedem Laden neu
   // beobachten: ein Beobachter meldet nur Wechsel, ein Ende, das nach dem Laden noch in Sicht ist, sonst nie wieder
@@ -20,7 +28,9 @@
     void laedt;
     if (!ende) return;
     const beobachter = new IntersectionObserver((e) => {
-      if (e.some((x) => x.isIntersecting) && mehr && !laedt && !fehler) onmehr();
+      if (!e.some((x) => x.isIntersecting) || !mehr || laedt || fehler || geladen === ausgeloest) return;
+      ausgeloest = geladen;
+      onmehr();
     }, { rootMargin: "600px 0px" });
     beobachter.observe(ende);
     return () => beobachter.disconnect();
