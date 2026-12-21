@@ -7,7 +7,7 @@
   import AnfrageOeffnen from "../AnfrageOeffnen.svelte";
   import { pruefen, verbindung } from "../../lib/erreichbar.svelte";
   import { auftraege, verfolgen } from "../../lib/auftraege.svelte";
-  import { fassung } from "../../lib/fassung.svelte";
+  import Toasts from "../Toasts.svelte";
   import { gehe, navigation } from "../../lib/navigation.svelte";
   import type { Anfrage, Bereich, EinstellungsReiter } from "../../lib/typen";
   import { stoerung as stoerungVon, verbindungen, verbindungenVerfolgen } from "../../lib/verbindungen.svelte";
@@ -84,11 +84,7 @@
     {/if}
     {#if offen && seite !== "auftraege"}<button class="pille aktiv" style="border:0" onclick={() => gehe("auftraege")}><i class="fa-solid fa-gears"></i>{offen}</button>{/if}
   </div>
-  {#if fassung.neu}
-    <div class="t-band"><i class="fa-solid fa-rotate" style="margin-top:3px"></i>
-      <span style="flex:1">Neue Fassung {fassung.neu}; lädt beim nächsten Wechsel von selbst.</span>
-      <button class="rund" aria-label="Jetzt neu laden" onclick={() => location.reload()}><i class="fa-solid fa-rotate"></i></button></div>
-  {/if}
+  <!-- eine neue Fassung zeigt die Fassungsmarke im Kopf, dazu kurz ein Toast; kein Band mehr (KINO-234) -->
   <div class="t-inhalt" data-rahmen="inhalt">
     {#if bereich}
       <bereich.seite />
@@ -104,6 +100,8 @@
       <MobilAuftraege />
     {/if}
   </div>
+  <!-- am Telefon stehen die Toasts über den Reitern unten, oben lägen sie auf den Knöpfen der Seite -->
+  <Toasts unten />
   <nav class="t-reiter" class:nur-symbole={!reiterNamen} data-rahmen="fuss" use:fest={"unten"}>
     {#each reiter as b (b.schluessel)}
       <button class:aktiv={seite === b.schluessel} aria-label={b.kurz ?? b.titel} title={b.kurz ?? b.titel} onclick={() => gehe(b.schluessel)}><i class="fa-solid {b.symbol}"></i><span class="t-reiter-name">{b.kurz ?? b.titel}</span></button>

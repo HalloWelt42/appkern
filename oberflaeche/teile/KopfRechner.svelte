@@ -5,12 +5,12 @@
   import { onMount, type Snippet } from "svelte";
   import AnfrageOeffnen from "./AnfrageOeffnen.svelte";
   import { verfolgen } from "../lib/auftraege.svelte";
-  import { fassung, ruhig } from "../lib/fassung.svelte";
   import { navigation } from "../lib/navigation.svelte";
   import type { Anfrage, Bereich, EinstellungsReiter } from "../lib/typen";
   import { verbindungenVerfolgen } from "../lib/verbindungen.svelte";
   import Auftraege from "./Auftraege.svelte";
   import Einstellungen from "./Einstellungen.svelte";
+  import Toasts from "./Toasts.svelte";
   import Kopfleiste from "./Kopfleiste.svelte";
   import Protokoll from "./Protokoll.svelte";
 
@@ -35,14 +35,9 @@
 <div class="fenster-voll ak-kopfschale" data-navigation={kopfNavigation}>
   <Kopfleiste {bereiche} {seite} {schriftzug} {unterzeile} {praegung} {zeichen} {marke} {auftraegeTitel} navigation={kopfNavigation} rechts={kopf} {auftraegeReiter} />
   <!-- keine Verbindung zur App zeigt nur der Kopf mit Neuversuch; ein Band darunter sagte dasselbe (KINO-229) -->
-  {#if fassung.neu}
-    <div class="band">
-      <i class="fa-solid fa-rotate"></i>
-      <span><b>Neue Fassung {fassung.neu} ist da.</b>
-        {ruhig() ? "Beim nächsten Seitenwechsel lädt die App sie von selbst." : "Sie lädt von selbst, sobald die laufende Arbeit hier fertig ist."}</span>
-      <button class="knopf" onclick={() => location.reload()}><i class="fa-solid fa-rotate"></i> Jetzt neu laden</button>
-    </div>
-  {:else}<div></div>{/if}
+  <!-- eine neue Fassung zeigt die Fassungsmarke im Kopf, dazu kurz ein Toast; kein Band mehr (KINO-234). Die zweite
+       Zeile des Rasters ist der Anker der Toasts, ohne eigene Höhe -->
+  <Toasts />
   <main class="ak-kopfschale-mitte">
     {#if bereich}
       <section class="seite"><bereich.seite /></section>
