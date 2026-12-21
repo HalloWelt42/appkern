@@ -11,7 +11,9 @@
 // Kann der Weg der App ab einem Satz beginnen und im Tempo sprechen, sagt er es in der Zeile `plan` (`springbar`,
 // `tempo`, dazu `saetze` gesamt und `ab`); dann springt der Vorleser Satz für Satz und wechselt das Tempo ab dem
 // laufenden Satz, indem er den Strom ab dort neu holt. Ohne diese Angaben zeigt die Leiste nur, was geht.
-import { hole, token } from "./api.svelte";
+// Die Stimme wählt die Leiste aus dem Angebot der Einstellung, die `GET /vorlesen` als `stimme_feld` nennt (die
+// eigenen zuerst, dann die eingebauten); die Wahl ist die Einstellung selbst und gilt damit auch fürs nächste Mal.
+import { hole, json, token } from "./api.svelte";
 import { Vorlauf } from "./vorlauf";
 import { einzelton } from "./wiedergabe.svelte";
 
@@ -260,6 +262,14 @@ class Vorleser {
     void this.starten(a.kennung, a.pfad, { ...a.daten, ab: ziel });
   }
 
+  /** Liest gerade etwas, ab dem laufenden Satz neu (andere Stimme); ohne Springen von vorn. */
+  neuAbHier(): void {
+    const a = this.#auftrag;
+    if (!a || !this.kennung) return;
+    if (this.plan?.springbar) this.springen(this.nummer);
+    else void this.starten(a.kennung, a.pfad, a.daten);
+  }
+
   /** Wechselt das Tempo; liest gerade etwas, ab dem laufenden Satz neu (wenn der Weg Tempo und Springen kann). */
   tempoSetzen(t: number): void {
     this.tempo = t;
@@ -343,16 +353,61 @@ class Vorleser {
 
 export const vorleser = new Vorleser();
 
-/** Ist in dieser App eine Vertonung zum Vorlesen eingetragen? `null`: noch nicht gefragt */
-export const vorlesbar = $state<{ da: boolean | null }>({ da: null });
+/** Ist in dieser App eine Vertonung zum Vorlesen eingetragen? `null`: noch nicht gefragt. `stimmeFeld`: die
+ *  Einstellung der Vorlesestimme, wenn die App sie nennt (dann wählt die Leiste die Stimme) */
+export const vorlesbar = $state<{ da: boolean | null; stimmeFeld: string }>({ da: null, stimmeFeld: "" });
 let gefragt: Promise<void> | null = null;
 
 /** Fragt einmal je Seite den Weg `GET /vorlesen` der App (aus `appkern.vorlesen`); ohne Weg gilt: nicht da. */
 export function vorlesbarPruefen(neu = false): Promise<void> {
   if (!gefragt || neu) {
-    gefragt = hole<{ da: boolean }>("/vorlesen")
-      .then((a) => { vorlesbar.da = a.da; })
+    gefragt = hole<{ da: boolean; stimme_feld?: string }>("/vorlesen")
+      .then((a) => { vorlesbar.da = a.da; vorlesbar.stimmeFeld = a.stimme_feld ?? ""; })
       .catch(() => { vorlesbar.da = false; });
   }
   return gefragt;
+}
+
+/** Eine Stimme zur Wahl, aus dem Angebot der Einstellung */
+export interface Stimmoption { wert: string; titel: string; hinweis?: string; gruppe?: string }
+
+/** Die Stimmwahl der Leiste: `optionen` null, solange nicht geholt; `gewaehlt` der Wert der Einstellung */
+export const stimmwahl = $state<{ optionen: Stimmoption[] | null; gewaehlt: string; fehler: string }>({ optionen: null, gewaehlt: "", fehler: "" });
+
+/** Holt die Stimmen (jedes Mal neu: die Vertonung kann Stimmen dazubekommen) und die gewählte. */
+export async function stimmenHolen(): Promise<void> {
+  const feld = vorlesbar.stimmeFeld;
+  if (!feld) return;
+  try {
+    const [angebot, felder] = await Promise.all([
+      hole<{ optionen: Stimmoption[]; stand?: string }>(`/einstellungen/angebot/${encodeURIComponent(feld)}`),
+      hole<{ name: string; wert: unknown }[]>("/einstellungen"),
+    ]);
+    Object.assign(stimmwahl, { optionen: angebot.optionen, gewaehlt: String(felder.find((f) => f.name === feld)?.wert ?? ""), fehler: "" });
+  } catch (f) {
+    Object.assign(stimmwahl, { optionen: stimmwahl.optionen ?? [], fehler: f instanceof Error ? f.message : String(f) });
+  }
+}
+
+/** Der Name einer Stimme (ihr Titel im Angebot), sonst der Wert */
+export function stimmeName(wert: string): string {
+  return stimmwahl.optionen?.find((o) => o.wert === wert)?.titel ?? (wert || "Stimme");
+}
+
+/** Wählt die Stimme (setzt die Einstellung); liest gerade etwas, ab dem laufenden Satz mit der neuen Stimme. Im
+ *  Tippen aufrufen (am iPhone). */
+export async function stimmeWaehlen(wert: string): Promise<void> {
+  const feld = vorlesbar.stimmeFeld;
+  if (!feld || wert === stimmwahl.gewaehlt) return;
+  const vorher = stimmwahl.gewaehlt;
+  stimmwahl.gewaehlt = wert;
+  vorleser.entsperren();
+  try {
+    await hole("/einstellungen", { method: "PATCH", ...json({ werte: { [feld]: wert } }) });
+  } catch (f) {
+    stimmwahl.gewaehlt = vorher;
+    vorleser.fehler = `Stimme nicht gewechselt: ${f instanceof Error ? f.message : String(f)}`;
+    return;
+  }
+  vorleser.neuAbHier();
 }

@@ -45,6 +45,10 @@ STROM = "/api/v1/sprechen/strom"
 TEIL_HOECHSTENS = 7_500
 #: was die Vertonung zur Wahl stellt, klonbare Stimmen zuerst (Bereich dort, Hinweis an der Stimme)
 BEREICHE = (("privat", "private Stimme"), ("fremd", "fremde Stimme"), ("katalog", "eingebaut"))
+#: Gruppen der Stimmwahl in der Vorleseleiste (HELF-537): die eigenen zuerst, dann die eingebauten
+EIGENE, EINGEBAUT = "Deine Stimmen", "Eingebaut"
+#: das Feld der Vorlesestimme; `GET /api/v1/vorlesen` nennt es, damit die Leiste die Stimme wählen kann
+STIMME_FELD = "vorlesen_stimme"
 NICHT_FREI = "private Stimmen gibt die Vertonung dieser App nicht frei (dort Einstellungen, Private Stimmen für)"
 #: so beginnt der Wert einer Katalogstimme (wie die Vertonung ihre Kennungen schreibt)
 KATALOG = "katalog:"
@@ -145,7 +149,7 @@ class Vorlesen:
         """Auswahl für die Vorlesestimme, jedes Mal aus der Vertonung (`GET /api/v1/stimmen`, mit dem App-Schlüssel
         dieser App): die privaten Stimmen, die sie dieser App freigibt, fremde Klonstimmen und ihr Katalog; dazu leer
         für die Stimme ab Werk. Gibt sie keine privaten frei, steht das im Stand: sonst fehlten sie ohne Grund."""
-        optionen = [Option(wert="", titel="Stimme ab Werk", hinweis="wie in der Vertonung eingestellt")]
+        optionen = [Option(wert="", titel="Stimme ab Werk", hinweis="wie in der Vertonung eingestellt", gruppe=EINGEBAUT)]
         if not self.da:
             return Angebot(optionen=optionen, eigener_wert=False, stand="erst die Adresse der Vertonung eintragen")
         anzahl, stand, gesperrt = 0, "", False
@@ -160,7 +164,8 @@ class Vorlesen:
                 stand = f"Vertonung antwortet nicht: {f.meldung}"
                 break
             stimmen = antwort.json()
-            optionen += [Option(wert=str(s["id"]), titel=str(s["name"]), hinweis=hinweis) for s in stimmen]
+            gruppe = EIGENE if bereich == "privat" else EINGEBAUT
+            optionen += [Option(wert=str(s["id"]), titel=str(s["name"]), hinweis=hinweis, gruppe=gruppe) for s in stimmen]
             anzahl += len(stimmen)
         return Angebot(optionen=optionen, eigener_wert=False, stand=stand or (f"{anzahl} Stimmen; {NICHT_FREI}" if gesperrt else f"{anzahl} Stimmen"))
 
@@ -214,12 +219,13 @@ class Vorlesen:
 
     def router(self) -> APIRouter:
         """`POST /api/v1/vorlesen` mit `{"text": ...}`: der Strom für den Vorleser der Oberfläche, im Auftrag der
-        angemeldeten Person; `GET /api/v1/vorlesen`: `{"da": true}`, wenn eine Vertonung eingetragen ist."""
+        angemeldeten Person; `GET /api/v1/vorlesen`: `{"da": true}`, wenn eine Vertonung eingetragen ist, dazu das Feld der
+        Vorlesestimme (`stimme_feld`) für die Stimmwahl der Leiste."""
         r = APIRouter(prefix="/api/v1", tags=["vorlesen"], dependencies=[self.g.pflicht])
 
         @r.get("/vorlesen")
-        async def da() -> dict[str, bool]:
-            return {"da": self.da}
+        async def da() -> dict[str, bool | str]:
+            return {"da": self.da, "stimme_feld": STIMME_FELD}
 
         @r.post("/vorlesen", response_class=StreamingResponse)
         async def vorlesen(e: Vorlesetext, request: Request) -> StreamingResponse:

@@ -105,7 +105,7 @@ def strom(ziel: Vertonung) -> list[httpx.Request]:
 
 async def test_ohne_adresse_nicht_da(umgebung):
     geruest, vorlesen, _, c, h = umgebung
-    assert (await c.get("/api/v1/vorlesen", headers=h)).json() == {"da": False}
+    assert (await c.get("/api/v1/vorlesen", headers=h)).json() == {"da": False, "stimme_feld": "vorlesen_stimme"}
     r = await c.post("/api/v1/vorlesen", headers=h, json={"text": "Hallo."})
     assert r.status_code == 503 and "nicht eingerichtet" in r.json()["detail"]
     assert (await c.post("/api/v1/vorlesen", json={"text": "Hallo."})).status_code == 401
@@ -114,7 +114,7 @@ async def test_ohne_adresse_nicht_da(umgebung):
 async def test_strom_im_auftrag_der_person_in_teilen(umgebung):
     geruest, vorlesen, ziel, c, h = umgebung
     await geruest.einstellungen.aendern({"vertonung_adresse": "http://vt.test/"})
-    assert vorlesen.adresse() == "http://vt.test" and (await c.get("/api/v1/vorlesen", headers=h)).json() == {"da": True}
+    assert vorlesen.adresse() == "http://vt.test" and (await c.get("/api/v1/vorlesen", headers=h)).json() == {"da": True, "stimme_feld": "vorlesen_stimme"}
     r = await c.post("/api/v1/vorlesen", headers=h, json={"text": "Eins. Zwei."})
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/x-ndjson")
     zeilen = [json.loads(z) for z in r.text.splitlines()]

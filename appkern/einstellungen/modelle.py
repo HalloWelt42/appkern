@@ -54,6 +54,9 @@ class Option(BaseModel):
     titel: str
     hinweis: str = ""
     aufgabe: str = Field(default="", exclude_if=lambda w: not w)    # nur gesendet, wenn es eine gibt
+    gruppe: str = Field(default="", exclude_if=lambda w: not w)
+    """Überschrift, unter der die Option in einer Liste steht (etwa "Deine Stimmen" und "Eingebaut" in der Stimmwahl
+    der Vorleseleiste, HELF-537); nur gesendet, wenn es eine gibt."""
 
 
 class Angebot(BaseModel):
