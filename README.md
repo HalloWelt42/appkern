@@ -690,8 +690,9 @@ im Einstieg, je Anfrage `{ zeitgrenzeMs }`, 0 heißt ohne). Gleiche GET-Anfragen
 einmal hinaus. Eine Seite holt im Skript mit `seitenSignal()` ein Signal, das beim Verlassen abbricht, und gibt es mit
 (`hole(pfad, { signal })`); so wartet keine verlassene Seite auf ihre Antworten. Ob die App selbst antwortet, führt die
 Schale an einer Stelle: bleibt die Antwort aus (kein Netz, der Vorschaltdienst meldet 502 bis 504, oder nach einer
-überschrittenen Zeitgrenze kommt auch die Probe nicht durch), steht im Kopf "Keine Verbindung zur App" oder "Die App
-antwortet nicht" statt der Verbindungen und darunter ein Band mit "Erneut versuchen". Eine Probe fragt dann mit
+überschrittenen Zeitgrenze kommt auch die Probe nicht durch), sagt der Kopf "Keine Verbindung zur App" oder "Die App
+antwortet nicht" statt der Verbindungen; ein Druck darauf versucht es erneut. In der Form "kopf" ist das, wie jede
+gestörte Verbindung, nur ein Symbol mit Tastenlicht, der Wortlaut steht im Hinweis der Taste. Eine Probe fragt dann mit
 wachsender Pause nach (2 s, jeweils doppelt so lange, höchstens 60 s); die regelmäßigen Abfragen der Schale
 (Verbindungen alle 30 s, Fassung jede Minute, nie zwei gleichzeitig) ruhen so lange, und die Zahlen der Aufträge holt
 eine Anfrage höchstens einmal je Sekunde. Sobald die App wieder antwortet, holen Kopf, Aufträge, Protokoll und

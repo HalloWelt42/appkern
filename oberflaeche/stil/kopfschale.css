@@ -81,7 +81,7 @@
 .ak-kopfleiste[data-navigation="schlicht"] .ak-pille[aria-current="page"] { color: var(--akzent); background-color: var(--flaeche-2); background-image: none; box-shadow: none; }
 .ak-pille-zahl { font-family: var(--schrift-zahl); color: var(--akzent); }
 
-/* Störung im Kopf: ein Knopf wie "Darstellung", das Tastenlicht oben mittig innen */
+/* Störung im Kopf: ein Symbol wie die Tasten daneben, das Tastenlicht oben mittig innen (KINO-239) */
 .ak-kopf-meldung { position: relative; padding-top: 6px; }
 
 /* Darstellung (HELF-439): Schrift kleiner und größer, dann ein Knopf, der das Thema reihum weiterschaltet; keine Tafel */
@@ -101,7 +101,7 @@
   .ak-kopf-marke, .ak-kopf-rechts { padding-bottom: 0; }
 }
 @media (max-width: 700px) {
-  .ak-kopf-unterzeile, .ak-kopf-knopftext { display: none; }
+  .ak-kopf-unterzeile { display: none; }
   .ak-kopf-bild { height: calc((var(--appname) + 7px) * 1.6); }
   .ak-pillen { justify-self: stretch; }
   .ak-pillen-schiene { justify-content: space-between; }
@@ -120,8 +120,6 @@
   transition: margin-top var(--ruhig, .2s) ease; }
 .ak-kopfleiste[data-navigation="zeile"] .ak-kopf-marke, .ak-kopfleiste[data-navigation="zeile"] .ak-kopf-rechts { padding-bottom: 0; }
 .ak-kopfleiste[data-eingeklappt] { margin-top: calc(-1 * var(--ak-kopf-h, 0px)); }
-/* knapp (Kopfleiste misst): die Störung nur als Symbol mit Licht, der Text steht im Hinweis */
-.ak-kopfleiste[data-knapp] .ak-kopf-meldung .ak-kopf-knopftext { display: none; }
 .ak-kopf-mitte { grid-area: mitte; justify-self: center; display: flex; inline-size: min(100%, var(--kopf-mitte-breite, 40rem)); min-width: 0; }
 .ak-kopf-zeile { grid-area: nav; display: flex; align-items: center; justify-content: space-between; gap: var(--a2) var(--a5); flex-wrap: wrap; min-width: 0; }
 .ak-zeile-haupt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--a1); min-width: 0; }
