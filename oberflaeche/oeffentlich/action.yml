@@ -1,0 +1,41 @@
+# Ausstattung öffentlicher Seiten (HELF-571) im Ablauf für GitHub Pages, nach dem Bau und vor dem Hochladen:
+#   - uses: HalloWelt42/appkern/oberflaeche/oeffentlich@oeffentlich-1
+#     with: { ordner: dist, dienst: true }
+# Der Ablauf läuft täglich (schedule), damit die Zahl der Sterne stimmt.
+name: Öffentliche Seite ausstatten
+description: Fußzeile mit GitHub, Sternen und Kaffeekasse, Teilen, Installation und Betrieb ohne Netz
+inputs:
+  ordner:
+    description: Ordner der fertig gebauten Seite
+    required: true
+  name:
+    description: Name beim Teilen (Vorgabe ist der Name des Repos)
+    default: ""
+  dienst:
+    description: Installation als App und Betrieb ohne Netz (true oder false)
+    default: "false"
+  ohne:
+    description: Unterordner, die unberührt bleiben, mit Komma getrennt
+    default: ""
+runs:
+  using: composite
+  steps:
+    # ohne Antwort fehlt auf der Seite nur die Zahl
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ORDNER: ${{ inputs.ordner }}
+      run: |
+        mkdir -p "$ORDNER/daten"
+        gh api "repos/$GITHUB_REPOSITORY" --jq '{sterne: .stargazers_count}' > "$ORDNER/daten/sterne.json" || rm -f "$ORDNER/daten/sterne.json"
+    - shell: bash
+      env:
+        AKTION: ${{ github.action_path }}
+        ORDNER: ${{ inputs.ordner }}
+        NAME: ${{ inputs.name }}
+        DIENST: ${{ inputs.dienst }}
+        OHNE: ${{ inputs.ohne }}
+      run: |
+        angaben=(--projekt "${GITHUB_REPOSITORY#*/}" --name "$NAME" --ohne "$OHNE")
+        if [ "$DIENST" = true ]; then angaben+=(--dienst); fi
+        node "$AKTION/bauen.mjs" "$ORDNER" "${angaben[@]}"

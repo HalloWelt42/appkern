@@ -749,6 +749,30 @@ Stelle (`folge(el)`) und rollt erst, wenn sie aus dem oberen Drittel läuft, eig
 `freierBereich(feld)` und `stelleFrei(el)` geben die Messung her.
 Dazu die Listenstile (`.zeile`, `.stand-pille`, `.optionen`, `.knopfzeile`).
 
+## Öffentliche Seiten
+
+Jede öffentliche Seite auf GitHub Pages bekommt dieselbe Ausstattung (`oberflaeche/oeffentlich`): eine leise Fußzeile mit
+GitHub, Sternen und Kaffeekasse, eine Teilen-Taste und, wo es passt, die Installation als App mit Betrieb ohne Netz. Die
+Bausteine brauchen kein Rahmenwerk und liegen nur hier; der Ablauf der Seite legt sie nach dem Bau dazu:
+
+```yaml
+- uses: HalloWelt42/appkern/oberflaeche/oeffentlich@oeffentlich-1
+  with:
+    ordner: dist          # die fertig gebaute Seite
+    dienst: true          # Installation und Betrieb ohne Netz, braucht ein Manifest
+    name: Strukturblick   # beim Teilen, Vorgabe ist der Name des Repos
+    ohne: entwuerfe       # Unterordner, die unberührt bleiben
+```
+
+In die Oberfläche kommen nur `<seiten-fuss></seiten-fuss>` und `<seiten-teilen></seiten-teilen>`; Schrift und Farbe
+nehmen sie von ihrer Umgebung. Liegt eine `vorschau.jpg` im Ordner, zeigt sie die Vorschau beim Teilen. Ein täglicher Lauf
+(`schedule`) hält die Zahl der Sterne frisch, die Seite selbst fragt nirgends an. Am Rechner ausprobieren:
+`node oberflaeche/oeffentlich/bauen.mjs dist --projekt Strukturblick --dienst`.
+
+Alle Seiten laden die Marke `oeffentlich-1`. Verträgliche Änderungen ziehen sie weiter
+(`git tag -f oeffentlich-1 && git push -f origin oeffentlich-1`), der nächste Lauf jeder Seite holt sie. Was Seiten
+umbauen müssten, bekommt eine neue Marke.
+
 ## Neue App aus der Vorlage
 
 ```bash
