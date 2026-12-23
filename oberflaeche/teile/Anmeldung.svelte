@@ -1,11 +1,13 @@
 <script lang="ts">
   // Anmeldung mit dem Kellerwolke-Konto: Passwort oder Code vom Rechner (Kellerwolke, Einstellungen, Geräte).
   import { CODE_LAENGE, codeAusLinkNehmen, codeNormal, geraeteArt, namensvorschlag } from "../lib/kopplung";
+  import { kellerwolkeMitNamen } from "../lib/kellerwolke";
   import { anmelden, koppeln, sitzung } from "../lib/sitzung.svelte";
   import AppSymbol from "./AppSymbol.svelte";
 
   const ausLink = codeAusLinkNehmen();
   const app = $derived(sitzung.app!);
+  const unter = $derived(kellerwolkeMitNamen());
   let modus = $state<"passwort" | "code">(ausLink ? "code" : "passwort");
   let kennung = $state("");
   let passwort = $state("");
@@ -36,7 +38,7 @@
       <div class="rolle"><i class="fa-solid fa-wave-square"></i>{app.rolle}</div>
       <div class="hinweis-kw">
         <i class="fa-solid fa-cloud"></i>
-        <span>Anmelden mit deinem Konto der Kellerwolke unter <b>{app.kellerwolke}</b>.{#if app.besitzer}{" "}Diese App gehört
+        <span>Anmelden mit deinem Konto der Kellerwolke{#if unter}{" "}unter <b>{unter}</b>{/if}.{#if app.besitzer}{" "}Diese App gehört
           dem Konto <b>{app.besitzer}</b>.{/if}</span>
       </div>
       <label>Name oder Kürzel<span class="eingabe"><input name="kennung" bind:value={kennung} autocomplete="username" /></span></label>
@@ -58,7 +60,7 @@
         <h1>Gerät koppeln</h1>
       </div>
       <p class="fassung" style="margin:0; font-size:var(--klein); color:var(--text-2)">
-        Tipp den Code aus der Kellerwolke unter <b>{app.kellerwolke}</b> ein (dort Einstellungen, Geräte); ein Code aus
+        Tipp den Code aus der Kellerwolke{#if unter}{" "}unter <b>{unter}</b>{/if} ein (dort Einstellungen, Geräte); ein Code aus
         einer anderen Kellerwolke gilt hier nicht. Danach bleibt dieses Gerät bei {app.name} angemeldet, bis du es
         trennst; ein Passwort wird hier nicht gespeichert.
       </p>

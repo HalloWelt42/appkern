@@ -48,6 +48,14 @@ export function inKellerwolke(pfad: string): string {
   return kw ? `${kw}/dateien/${pfad.split("/").filter(Boolean).map(encodeURIComponent).join("/")}` : "";
 }
 
+// Die Adresse zum Vorlesen, etwa auf der Anmeldeseite: nur mit einem Namen. Spricht die App die Kellerwolke direkt unter
+// ihrer Netzadresse an (lange Uploads am Vorbau vorbei), sagt die Zahl niemandem etwas, dann leer (KINO-134).
+export function kellerwolkeMitNamen(): string {
+  const kw = sitzung.app?.kellerwolke ?? "";
+  const rechner = kw.replace(/^[a-z]+:\/\//i, "").split("/")[0];
+  return rechner.startsWith("[") || /^[\d.]+(:\d+)?$/.test(rechner) ? "" : kw;
+}
+
 // Zurück, woher die Datei kam: aus der Dateiwahl der App oder aus der Kellerwolke im selben Fenster über den Verlauf;
 // in einem eigenen Fenster in die Kellerwolke zu der Datei; ohne Adresse an den Ort `sonst` der App.
 export function zurueckZurKellerwolke(pfad: string, sonst: string): void {
