@@ -13,6 +13,8 @@ import { parseArgs } from "node:util";
 const QUELLE = dirname(fileURLToPath(import.meta.url));
 const DOMAIN = "https://hallowelt42.github.io";
 const SKRIPT = "oeffentlich/seite.js";
+/** Ordner der Seite unter der Domain. Das Repo mit dem Namen der Domain liefert GitHub Pages an der Wurzel aus. @param {string} projekt */
+const wurzelVon = (projekt) => (projekt.toLowerCase() === new URL(DOMAIN).host ? "/" : `/${projekt}/`);
 const VORSCHAU = "vorschau.jpg";
 
 // Vorrat für den Betrieb ohne Netz: was eine Seite zum Laufen braucht. Schriften in alten Formaten holt kein Browser, der
@@ -52,14 +54,15 @@ export function ausstatten({ ordner, projekt, name = projekt, dienst = false, oh
   copyFileSync(join(QUELLE, "seite.js"), join(ordner, SKRIPT));
 
   const angaben = new URLSearchParams({ projekt, name, ...(dienst ? { dienst: "" } : {}) });
-  const laden = `<script type="module" src="/${projekt}/${SKRIPT}?${alsAttribut(String(angaben))}"></script>`;
-  const bild = existsSync(join(ordner, VORSCHAU)) ? `${DOMAIN}/${projekt}/${VORSCHAU}` : null;
+  const wurzel = wurzelVon(projekt);
+  const laden = `<script type="module" src="${wurzel}${SKRIPT}?${alsAttribut(String(angaben))}"></script>`;
+  const bild = existsSync(join(ordner, VORSCHAU)) ? `${DOMAIN}${wurzel}${VORSCHAU}` : null;
   const seiten = dateien(ordner, ohne).filter((d) => d.endsWith(".html"));
   for (const seite of seiten) {
     const datei = join(ordner, seite);
     const html = readFileSync(datei, "utf-8");
     if (html.includes(`${SKRIPT}?`)) continue;
-    const adresse = `${DOMAIN}/${projekt}/${seite === "404.html" ? "" : seite.replace(/(^|\/)index\.html$/, "$1")}`;
+    const adresse = `${DOMAIN}${wurzel}${seite === "404.html" ? "" : seite.replace(/(^|\/)index\.html$/, "$1")}`;
     const zeilen = [...vorschauAngaben(html, adresse, bild), laden];
     if (!html.includes("</head>")) throw new Error(`${seite}: kein </head>, die Ausstattung lässt sich nicht einsetzen`);
     writeFileSync(datei, html.replace("</head>", () => `${zeilen.map((z) => `  ${z}\n  `).join("")}</head>`));

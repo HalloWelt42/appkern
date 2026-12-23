@@ -4,6 +4,7 @@
  *
  * Dateien mit Prüfsumme im Namen (FEST) ändern sich nie und kommen zuerst aus dem Vorrat. Alles andere kommt aus dem
  * Netz, solange es da ist, sonst aus dem Vorrat. Was nicht in der Liste steht und nicht zur Seite gehört, bleibt unberührt.
+ * Eine Seite an der Wurzel der Domain ist auch für die Projektseiten daneben angemeldet; deren Adressen lässt er durch.
  */
 const PROJEKT = __PROJEKT__;
 const DATEIEN = __DATEIEN__;
@@ -13,6 +14,10 @@ const VORRAT = `seite-${PROJEKT}`;
 const WURZEL = new URL("./", self.location).pathname;
 const START = "index.html";
 const GLEICHZEITIG = 6;
+
+/** Dateien und Ordner der obersten Ebene, die zur Seite gehören */
+const EIGENE = new Set(Object.keys(DATEIEN).map((pfad) => pfad.split("/")[0]));
+const fremd = (pfad) => WURZEL === "/" && pfad !== "" && !EIGENE.has(pfad.split("/")[0]);
 
 /** Ablageort im Vorrat: Die Prüfsumme gehört dazu, unveränderte Dateien bleiben über Fassungen hinweg liegen. */
 const ort = (pfad) => `${WURZEL}${pfad}?v=${DATEIEN[pfad]}`;
@@ -45,6 +50,7 @@ self.addEventListener("fetch", (e) => {
   const { pathname, origin } = new URL(e.request.url);
   if (e.request.method !== "GET" || origin !== self.location.origin || !pathname.startsWith(WURZEL)) return;
   const pfad = decodeURIComponent(pathname.slice(WURZEL.length));
+  if (fremd(pfad)) return;
   if (e.request.mode === "navigate") e.respondWith(ausDemNetz(e.request, seiteZu(pfad)));
   else if (!(pfad in DATEIEN)) return;
   else if (FEST.includes(pfad)) e.respondWith(ausDemVorrat(e.request, pfad));

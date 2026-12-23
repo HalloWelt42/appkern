@@ -767,7 +767,8 @@ Bausteine brauchen kein Rahmenwerk und liegen nur hier; der Ablauf der Seite leg
 In die Oberfläche kommen nur `<seiten-fuss></seiten-fuss>` und `<seiten-teilen></seiten-teilen>`; Schrift und Farbe
 nehmen sie von ihrer Umgebung. Liegt eine `vorschau.jpg` im Ordner, zeigt sie die Vorschau beim Teilen. Ein täglicher Lauf
 (`schedule`) hält die Zahl der Sterne frisch, die Seite selbst fragt nirgends an. Am Rechner ausprobieren:
-`node oberflaeche/oeffentlich/bauen.mjs dist --projekt Strukturblick --dienst`.
+`node oberflaeche/oeffentlich/bauen.mjs dist --projekt Strukturblick --dienst`. Heißt das Repo wie die Domain, liegt die Seite
+an der Wurzel; ihr Hintergrunddienst lässt die Adressen der anderen Projektseiten durch.
 
 Alle Seiten laden die Marke `oeffentlich-1`. Verträgliche Änderungen ziehen sie weiter
 (`git tag -f oeffentlich-1 && git push -f origin oeffentlich-1`), der nächste Lauf jeder Seite holt sie. Was Seiten

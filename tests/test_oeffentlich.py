@@ -65,3 +65,33 @@ def test_dienst_kennt_den_vorrat(tmp_path):
     (tmp_path / "daten/sterne.json").write_text('{"sterne": 5}', encoding="utf-8")
     _bauen(tmp_path, "--dienst")
     assert (tmp_path / "dienst.js").read_text(encoding="utf-8") == dienst
+
+
+def test_seite_an_der_wurzel_der_domain(tmp_path):
+    _seite(tmp_path, {"index.html": KOPF.format(mehr=""), "hilfe/index.html": KOPF.format(mehr=""), "vorschau.jpg": "x"})
+    _bauen(tmp_path, "--projekt", "HalloWelt42.github.io", "--dienst")
+    hilfe = (tmp_path / "hilfe/index.html").read_text(encoding="utf-8")
+    assert 'src="/oeffentlich/seite.js?' in hilfe
+    assert 'property="og:url" content="https://hallowelt42.github.io/hilfe/"' in hilfe
+    assert 'property="og:image" content="https://hallowelt42.github.io/vorschau.jpg"' in hilfe
+    # Der Dienst beantwortet nur eigene Adressen, die Projektseiten daneben gehen an ihm vorbei
+    probe = """
+      const beantwortet = {}; let hoerer;
+      globalThis.self = { location: new URL(process.argv[2]), addEventListener: (art, f) => { if (art === "fetch") hoerer = f; } };
+      globalThis.fetch = async () => new Response(""); globalThis.caches = { open: async () => ({ match: async () => undefined }) };
+      await import(process.argv[1]);
+      for (const pfad of process.argv.slice(3)) {
+        beantwortet[pfad] = false;
+        hoerer({ request: { url: new URL(pfad, self.location).href, method: "GET", mode: "navigate", headers: new Headers() }, respondWith: () => (beantwortet[pfad] = true) });
+      }
+      console.log(JSON.stringify(beantwortet));"""
+
+    def beantwortet(dienst, *pfade):
+        aus = subprocess.run(["node", "--input-type=module", "-e", probe, str(tmp_path / "dienst.js"), dienst, *pfade], capture_output=True, text=True, check=True)
+        return json.loads(aus.stdout)
+
+    assert beantwortet("https://hallowelt42.github.io/dienst.js", "/", "/hilfe/", "/Countdown/", "/Countdown/index.html") == {
+        "/": True, "/hilfe/": True, "/Countdown/": False, "/Countdown/index.html": False}
+    # In einem Projektordner zeigt die App weiter auch Adressen, die nur sie kennt
+    assert beantwortet("https://hallowelt42.github.io/Probe/dienst.js", "/Probe/nur-in-der-app", "/Countdown/") == {
+        "/Probe/nur-in-der-app": True, "/Countdown/": False}
