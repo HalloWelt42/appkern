@@ -73,8 +73,10 @@ async function ausDemVorrat(anfrage, pfad) {
 
 async function vorhanden(anfrage, pfad) {
   const antwort = await (await caches.open(VORRAT)).match(ort(pfad));
-  const bereich = antwort && /^bytes=(\d+)-(\d*)$/.exec(anfrage.headers.get("range") ?? "");
-  return bereich ? ausschnitt(antwort, bereich) : antwort;
+  if (!antwort) return undefined;
+  const bereich = /^bytes=(\d+)-(\d*)$/.exec(anfrage.headers.get("range") ?? "");
+  // neu verpackt: Sonst gälte die Adresse aus dem Vorrat, und Module verlören die Angaben an ihrer eigenen Adresse
+  return bereich ? ausschnitt(antwort, bereich) : new Response(antwort.body, { headers: antwort.headers });
 }
 
 /** Ton fordert Safari in Stücken an und spielt ihn nur, wenn die Antwort auch ein Stück ist. */
