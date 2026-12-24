@@ -210,6 +210,19 @@ async def test_herunterladen_hinterlaesst_bei_fehler_nichts(tmp_path: Path):
     assert list(tmp_path.iterdir()) == []
 
 
+async def test_uebersetzer_geht_unveraendert_durch():
+    gesehen = {}
+
+    def handler(request: httpx.Request):
+        gesehen.update(pfad=request.url.path, abfrage=str(request.url.query, "ascii"), koerper=request.content, kopf=dict(request.headers))
+        return httpx.Response(200, json={"treffer": []})
+
+    antwort = await leitstelle(handler).uebersetzer("POST", "uebersetzungen/anfordern", content=b'{"a":1}', typ="application/json", params={"x": "1"})
+    assert antwort.json() == {"treffer": []}
+    assert (gesehen["pfad"], gesehen["abfrage"], gesehen["koerper"]) == ("/v1/uebersetzer/uebersetzungen/anfordern", "x=1", b'{"a":1}')
+    assert gesehen["kopf"]["content-type"] == "application/json" and gesehen["kopf"]["authorization"] == "Bearer ls_geheim"
+
+
 def test_keine_lese_zeitgrenze_fuer_arbeit():
     ls = Leitstelle("http://ls.test", "k", "App")
     assert ls._client.timeout.read is None and ls._client.timeout.connect == 10.0

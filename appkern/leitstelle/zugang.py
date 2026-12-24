@@ -404,6 +404,18 @@ class Leitstelle:
         except httpx.TransportError as f:
             raise NichtErreichbar(f"Leitstelle nicht erreichbar: {type(f).__name__}") from f
 
+    # --- Übersetzer (UEB-2) --------------------------------------------------------------------------------------------
+
+    async def uebersetzer(self, methode: str, weg: str, *, titel: str = "", prioritaet: Prioritaet | None = None, typ: str = "",
+                          **art: Any) -> httpx.Response:
+        """Der gemeinsame Übersetzer mit seinem Bestand (`/v1/uebersetzer/<weg>`, Recht uebersetzen): er entscheidet selbst,
+        was aus dem Bestand kommt und was die KI übersetzt. Anfrage (json, content mit `typ`, params) und Antwort gehen
+        unverändert durch; Wege und Modelle stehen in seiner docs/LEITSTELLE.md."""
+        kopf = self.koepfe(titel, prioritaet)
+        if typ:
+            kopf["Content-Type"] = typ
+        return await self._senden(methode, f"/v1/uebersetzer/{weg.lstrip('/')}", kopf=kopf, **art)
+
     # --- Dienste mit eigener Schnittstelle -----------------------------------------------------------------------
 
     def dienst(self, name: str) -> Dienst:
