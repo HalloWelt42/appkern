@@ -759,7 +759,7 @@ Dazu die Listenstile (`.zeile`, `.stand-pille`, `.optionen`, `.knopfzeile`).
 ## Öffentliche Seiten
 
 Jede öffentliche Seite auf GitHub Pages bekommt dieselbe Ausstattung (`oberflaeche/oeffentlich`): eine leise Fußzeile mit
-GitHub, Sternen und Kaffeekasse, eine Teilen-Taste und, wo es passt, die Installation als App mit Betrieb ohne Netz. Die
+GitHub, Sammelseite, Sternen und Kaffeekasse, eine Teilen-Taste und, wo es passt, die Installation als App mit Betrieb ohne Netz. Die
 Bausteine brauchen kein Rahmenwerk und liegen nur hier; der Ablauf der Seite legt sie nach dem Bau dazu:
 
 ```yaml

@@ -2,7 +2,7 @@
 // dieselbe Datei in Svelte, Astro und reinem HTML läuft. bauen.mjs legt sie in die gebaute Seite und lädt sie dort;
 // Projekt, Name und Hintergrunddienst stehen als Angaben an ihrer Adresse.
 //
-//   <seiten-fuss></seiten-fuss>       GitHub, Sterne, Kaffeekasse und, wo es geht, Installieren
+//   <seiten-fuss></seiten-fuss>       GitHub, Sammelseite, Sterne, Kaffeekasse und, wo es geht, Installieren
 //   <seiten-teilen></seiten-teilen>   Symboltaste: teilt die Startseite, sonst liegt der Link in der Zwischenablage
 //
 // Beide nehmen Schrift und Farbe der Umgebung an. Einstellbar: --seite-taste (Kantenlänge der Tasten) und
@@ -16,15 +16,17 @@ const NAME = HIER.searchParams.get("name") ?? PROJEKT;
 const MIT_DIENST = HIER.searchParams.has("dienst");
 
 const PROFIL = "https://github.com/HalloWelt42";
+/** Alle Projekte an einem Ort */
+const SAMMELSEITE = "https://hallowelt42.github.io/";
 const SPENDE = "https://ko-fi.com/HalloWelt42";
 
 const TEXTE = {
   de: {
-    sterne: "Sterne auf GitHub", teilen: `${NAME} teilen`, kopiert: "Link kopiert", installieren: "Installieren",
+    sammelseite: SAMMELSEITE, alle: "Alle Projekte von HalloWelt42", sterne: "Sterne auf GitHub", teilen: `${NAME} teilen`, kopiert: "Link kopiert", installieren: "Installieren",
     vonHand: 'Tippe im Browser auf Teilen und dann auf "Zum Home-Bildschirm".',
   },
   en: {
-    sterne: "Stars on GitHub", teilen: `Share ${NAME}`, kopiert: "Link copied", installieren: "Install",
+    sammelseite: `${SAMMELSEITE}en/`, alle: "All projects by HalloWelt42", sterne: "Stars on GitHub", teilen: `Share ${NAME}`, kopiert: "Link copied", installieren: "Install",
     vonHand: 'Tap Share in your browser, then "Add to Home Screen".',
   },
 };
@@ -64,6 +66,8 @@ const FUSS_STIL = `
   ${TASTEN}
   a, button { opacity: .62; pointer-events: auto; }
   a:hover, button:hover, a:focus-visible, button:focus-visible { opacity: 1; }
+  /* Zeichen und Name gehören zusammen und stehen dicht beieinander */
+  .name { margin-left: -.375rem; padding-left: 0; }
   /* Dampf oben, Tasse unten: ein Hauch höher, damit der Tassenkörper mit den Nachbarn fluchtet */
   .tasse { height: 1.36em; margin-top: -.29em; }
   p { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); width: min(17rem, 90vw); box-sizing: border-box; margin: 0;
@@ -118,6 +122,12 @@ async function sterne() {
   }
 }
 
+/** Das Zeichen führt zum Profil, der Name zur Sammelseite. Auf ihr selbst gehört beides zum Profil. */
+const absender = () => SEITE.href === SAMMELSEITE
+  ? `<a href="${PROFIL}" target="_blank" rel="noopener">${zeichen("github")}HalloWelt42</a>`
+  : `<a href="${PROFIL}" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">${zeichen("github")}</a>
+      <a class="name" href="${text("sammelseite")}" target="_blank" rel="noopener" title="${text("alle")}">HalloWelt42</a>`;
+
 class SeitenFuss extends HTMLElement {
   #ende = new AbortController();
 
@@ -125,7 +135,7 @@ class SeitenFuss extends HTMLElement {
     this.#ende = new AbortController();
     const wurzel = this.shadowRoot ?? this.attachShadow({ mode: "open" });
     wurzel.innerHTML = `<style>${FUSS_STIL}</style><nav>
-      <a href="${PROFIL}" target="_blank" rel="noopener">${zeichen("github")}HalloWelt42</a>
+      ${absender()}
       <a href="${PROFIL}/${PROJEKT}" target="_blank" rel="noopener" title="${text("sterne")}" aria-label="${text("sterne")}">${zeichen("stern")}<span></span></a>
       <a href="${SPENDE}" target="_blank" rel="noopener" title="Ko-fi" aria-label="Ko-fi">${TASSE}</a>
       <button type="button" hidden>${zeichen("laden")}${text("installieren")}</button></nav>
