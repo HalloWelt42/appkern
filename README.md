@@ -685,7 +685,8 @@ Die Adresse im Browser ist ein echter Pfad: der erste Teil wählt den Bereich (`
 Seite aus `navigation.teile` (`/transkripte/<kennung>`); Zurück und Vor im Browser funktionieren, das Backend liefert
 für jeden Pfad außerhalb von `/api` die Oberfläche aus, nur nie für eine fehlende Datei: ein Weg mit Dateiendung (etwa
 `/manifest.webmanifest`) bekommt 404, Zahlen wie `/transkripte/<kennung>/12.5` bleiben Seiten. Eine Seite, die einen Teil zeigt, setzt `navigation.titel`;
-am Telefon steht er im Kopf, mit einem Knopf zurück zum Bereich, und daneben auf Wunsch `navigation.kennzeichen`
+am Telefon steht er im Kopf, mit einem Knopf zurück zum Bereich (mit `zurueck` am Bereich zur vorigen Ansicht im Verlauf,
+sonst zu diesem Pfad; dasselbe tut `zurueck(ersatz)`), und daneben auf Wunsch `navigation.kennzeichen`
 (`{ symbol, text }`, etwa woher das Gezeigte kommt) und `navigation.aktionen` (ein Snippet mit Knöpfen der Seite in
 derselben Zeile; der Titel wird dann kleiner, nie unter 17 px, und kürzt sich). Für eigene Seiten stehen `hole`, `json`, `gehe`,
 `adresse`, `navigation`, `sitzung`, `geraet`, `auftraege`, `beiAuftrag` (Ereignisse der Aufträge mithören),

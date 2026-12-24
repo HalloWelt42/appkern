@@ -569,12 +569,14 @@ export const vorleser = new Vorleser();
 export const vorlesbar = $state<{ da: boolean | null; stimmeFeld: string }>({ da: null, stimmeFeld: "" });
 let gefragt: Promise<void> | null = null;
 
-/** Fragt einmal je Seite den Weg `GET /vorlesen` der App (aus `appkern.vorlesen`); ohne Weg gilt: nicht da. */
+/** Fragt den Weg `GET /vorlesen` der App (aus `appkern.vorlesen`); ohne Weg gilt: nicht da. Gemerkt wird nur ein Ja: war
+ *  die Vertonung gerade nicht bereit oder die App nicht erreichbar, fragt der nächste Aufruf neu (WIKI-113). */
 export function vorlesbarPruefen(neu = false): Promise<void> {
   if (!gefragt || neu) {
     gefragt = hole<{ da: boolean; stimme_feld?: string }>("/vorlesen")
       .then((a) => { vorlesbar.da = a.da; vorlesbar.stimmeFeld = a.stimme_feld ?? ""; })
-      .catch(() => { vorlesbar.da = false; });
+      .catch(() => { vorlesbar.da ??= false; })            // ein Aussetzer nimmt einen Knopf, der schon da ist, nicht weg
+      .finally(() => { if (!vorlesbar.da) gefragt = null; });
   }
   return gefragt;
 }

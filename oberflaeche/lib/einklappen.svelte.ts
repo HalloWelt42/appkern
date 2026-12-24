@@ -12,15 +12,17 @@ const HOCH = 6;          // so weit nach oben, bis er wiederkommt
 const RUHE = 260;        // nach einem Wechsel: so lange zählt kein Rollen (die Höhe des Feldes ändert sich dabei)
 const MINDEST = 240;     // Felder, die kaum über ihr Fenster hinausragen (Menüs, kurze Listen), zählen nicht
 
+let ruheBis = 0;
+
+function setzen(wert: boolean): void {
+  if (kopfZustand.eingeklappt === wert) return;
+  kopfZustand.eingeklappt = wert;
+  ruheBis = performance.now() + RUHE;
+}
+
 /** `wurzel`: liefert das Element, in dem die Felder rollen (es darf beim Seitenwechsel neu entstehen) */
 export function einklappenVerfolgen(wurzel: () => HTMLElement | undefined): () => void {
   const anker = new WeakMap<Element, number>();
-  let ruheBis = 0;
-  function setzen(wert: boolean): void {
-    if (kopfZustand.eingeklappt === wert) return;
-    kopfZustand.eingeklappt = wert;
-    ruheBis = performance.now() + RUHE;
-  }
   function rollt(e: Event): void {
     const feld = e.target;
     if (!(feld instanceof Element) || !wurzel()?.contains(feld) || feld.scrollHeight - feld.clientHeight < MINDEST) return;
@@ -41,7 +43,9 @@ export function einklappenVerfolgen(wurzel: () => HTMLElement | undefined): () =
   };
 }
 
-/** ein Seitenwechsel zeigt den Kopf wieder */
+/** Zeigt den Kopf wieder: bei einem Seitenwechsel und vor einem Sprung in der Seite (Inhaltsverzeichnis); das Rollen, das
+ *  der Sprung auslöst, klappt ihn dann nicht gleich wieder ein (WIKI-109). */
 export function kopfZeigen(): void {
   kopfZustand.eingeklappt = false;
+  ruheBis = performance.now() + RUHE;
 }

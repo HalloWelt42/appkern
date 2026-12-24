@@ -169,6 +169,8 @@ export interface Bereich {
   hinweis?: string;                             // wofür der Bereich da ist, ein kurzer Satz beim Überfahren in der Seitenleiste
   gruppe?: string;                              // Überschrift in der Seitenleiste am Rechner: wechselt sie von einem Bereich zum
                                                 // nächsten, steht sie darüber (etwa Lesen, Meins); ohne: der Name der App
+  zurueck?: string;                             // Zurück-Knopf im Kopf am Telefon geht zur vorigen Ansicht (WIKI-108); dieser Pfad
+                                                // ist das Ziel, wenn die App genau hier geöffnet wurde. Ohne: zur Übersicht des Bereichs
   licht?: () => Tastenlicht | null;             // Tastenlicht in der Pillen-Navigation (Schale form="kopf"): was dort gerade
                                                 // geschieht (etwa blau: spielt); null: aus
 }

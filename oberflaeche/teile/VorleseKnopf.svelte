@@ -6,6 +6,8 @@
   // Zeichen wechselt zu Anhalten, damit der Knopf seine Breite behält. Ist keine Vertonung eingetragen
   // (`vorlesbar.da` falsch), zeigt der Knopf sich nicht; eine App mit eigenem Weg setzt `immer`.
   import { onMount } from "svelte";
+  import { takt } from "../lib/takt";
+  import { toast } from "../lib/toast.svelte";
   import { vorlesbar, vorlesbarPruefen, vorleser } from "../lib/vorlesen.svelte";
 
   let { kennung, text, pfad = "/vorlesen", daten = {}, titel = "Vorlesen", beschriftung = "", klein = false,
@@ -18,13 +20,17 @@
   const wartet = $derived(liest && vorleser.wartet);
   const hinweis = $derived(liest ? "Vorlesen anhalten" : titel);
 
+  // Ist die Vertonung noch nicht bereit, gelegentlich wieder nachsehen: der Knopf kommt dann ohne Neuladen (WIKI-113)
+  const NACHSEHEN_MS = 60_000;
   onMount(() => {
-    if (!immer) void vorlesbarPruefen();
+    if (immer) return;
+    const nachsehen = takt(() => (vorlesbar.da ? undefined : vorlesbarPruefen()), NACHSEHEN_MS);
+    return () => nachsehen.stoppen();
   });
 
   function tippen(): void {
     const inhalt = typeof text === "function" ? text() : text;
-    if (!liest && !inhalt.trim()) return;
+    if (!liest && !inhalt.trim()) return toast("Hier gibt es keinen Text zum Vorlesen.");
     vorleser.umschalten(kennung, pfad, { ...daten, text: inhalt });
   }
 </script>

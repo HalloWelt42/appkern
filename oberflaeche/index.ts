@@ -44,7 +44,7 @@ export { Uebergabe, type GeraetInfo, type Geraeteart, type UebergabeWeg } from "
 export { sitzung } from "./lib/sitzung.svelte";
 export { fassung, ruhig } from "./lib/fassung.svelte";
 export { toast, toasts, type Toast, type ToastArt } from "./lib/toast.svelte";
-export { adresse, gehe, navigation, umschalten } from "./lib/navigation.svelte";
+export { adresse, gehe, navigation, umschalten, verlaufseintrag, zurueck } from "./lib/navigation.svelte";
 export { wann, seit, dauer } from "./lib/format";
 // Kopieren mit Ersatzweg über ein Textfeld (http im Heimnetz); gibt zurück, ob es geklappt hat
 export { kopieren, markieren as inhaltAuswaehlen } from "./lib/zwischenablage";
@@ -85,4 +85,4 @@ export { pruefen as verbindungenPruefen, verbindungen, verbindungenVerfolgen } f
 export { ANTWORTET_NICHT, KEINE_VERBINDUNG } from "./lib/erreichbar.svelte";
 export { takt, type Takt } from "./lib/takt";
 export { CODE_LAENGE, codeAusLinkNehmen, codeNormal, geraeteArt, namensvorschlag } from "./lib/kopplung";
-export { kopfZustand } from "./lib/einklappen.svelte";
+export { kopfZeigen, kopfZustand } from "./lib/einklappen.svelte";

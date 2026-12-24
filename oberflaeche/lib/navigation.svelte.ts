@@ -53,6 +53,20 @@ export function adresse(ziel: string): string {
   return "/" + zerlegen(pfad).map(encodeURIComponent).join("/") + (zusatz ? "?" + zusatz : "");
 }
 
+// Was am Eintrag des Verlaufs selbst steht: es übersteht Neuladen und stimmt nach Zurück und Vor. `schritte`: wie viele
+// die App in diesem Tab schon gegangen ist (0: hier wurde sie geöffnet, davor liegt nichts von ihr); `eintrag`: seine Kennung.
+interface Verlaufseintrag { schritte: number; eintrag: string }
+
+const amEintrag = () => (history.state ?? {}) as Partial<Verlaufseintrag>;
+const schritte = () => amEintrag().schritte ?? 0;
+const neuerEintrag = (n: number): Verlaufseintrag => ({ schritte: n, eintrag: `${Date.now().toString(36)}-${n}` });
+
+/** Kennung des Eintrags im Verlauf, an dem man gerade ist: Zurück und Vor bringen dieselbe wieder, ein neuer Weg zur
+ *  selben Seite bekommt eine neue. Daran merkt sich eine Seite, wo man war (Rollposition, Filter; WIKI-111). */
+export function verlaufseintrag(): string {
+  return amEintrag().eintrag ?? "";
+}
+
 function zurueckVor(): void {
   lesen();
   vielleichtNeuLaden("seitenwechsel");
@@ -60,6 +74,7 @@ function zurueckVor(): void {
 
 export function navigationStarten(): () => void {
   if (location.hash.startsWith("#/")) history.replaceState(null, "", adresse(decodeURIComponent(location.hash.slice(2))));
+  if (!verlaufseintrag()) history.replaceState(neuerEintrag(schritte()), "");
   lesen();
   addEventListener("popstate", zurueckVor);
   return () => removeEventListener("popstate", zurueckVor);
@@ -70,11 +85,18 @@ export function navigationStarten(): () => void {
 export function gehe(ziel: string, ersetzen = false): void {
   const neu = adresse(ziel);
   if (neu !== location.pathname + location.search) {
-    if (ersetzen) history.replaceState(null, "", neu);
-    else history.pushState(null, "", neu);
+    if (ersetzen) history.replaceState(history.state, "", neu);
+    else history.pushState(neuerEintrag(schritte() + 1), "", neu);
   }
   lesen();
   if (!ersetzen) vielleichtNeuLaden("seitenwechsel");
+}
+
+/** Zurück zur vorigen Ansicht, wie die Zurück-Taste des Browsers (WIKI-108). Wurde die App genau hier geöffnet (Verweis,
+ *  Lesezeichen), geht es zu `ersatz`; der ersetzt den Eintrag, damit das nächste Zurück nicht wieder hier landet. */
+export function zurueck(ersatz: string): void {
+  if (schritte() > 0) history.back();
+  else gehe(ersatz, true);
 }
 
 /** Die Taste einer Seite (Bereiche im Kopf und in den Reitern, Aufträge, Einstellungen, Protokoll): zur Seite gehen, oder

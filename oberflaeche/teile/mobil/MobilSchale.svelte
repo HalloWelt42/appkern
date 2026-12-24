@@ -8,7 +8,7 @@
   import { pruefen, verbindung } from "../../lib/erreichbar.svelte";
   import { auftraege, verfolgen } from "../../lib/auftraege.svelte";
   import Toasts from "../Toasts.svelte";
-  import { gehe, navigation, umschalten } from "../../lib/navigation.svelte";
+  import { gehe, navigation, umschalten, zurueck } from "../../lib/navigation.svelte";
   import type { Anfrage, Bereich, EinstellungsReiter } from "../../lib/typen";
   import { stoerung as stoerungVon, verbindungen, verbindungenVerfolgen } from "../../lib/verbindungen.svelte";
   import Vermisst from "../Vermisst.svelte";
@@ -74,7 +74,7 @@
 <div class="mobil" data-rahmen="app" data-eingeklappt={weg || undefined}>
   <div class="t-kopf" data-rahmen="kopf" use:fest={"oben"} class:mit-aktionen={!!navigation.aktionen} inert={weg || undefined}>
     {#if bereich && navigation.teile.length}
-      <button class="rund" aria-label="Zurück" onclick={() => gehe(seite)}><i class="fa-solid fa-chevron-left"></i></button>
+      <button class="rund" aria-label="Zurück" onclick={() => (bereich.zurueck ? zurueck(bereich.zurueck) : gehe(seite))}><i class="fa-solid fa-chevron-left"></i></button>
     {:else if unterMehr}<button class="rund" aria-label="Zurück" onclick={() => gehe("mehr")}><i class="fa-solid fa-chevron-left"></i></button>{/if}
     <h1>{navigation.titel || titel}</h1>
     {#if navigation.kennzeichen}<span class="pille"><i class="fa-solid {navigation.kennzeichen.symbol}"></i>{navigation.kennzeichen.text}</span>{/if}
