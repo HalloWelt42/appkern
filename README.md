@@ -134,6 +134,13 @@ Antworten Zeile für Zeile, `angebot(name, kennung, adresse)` füllt das
 Feld der Adresse in den Einstellungen aus dem Verzeichnis. Fehler kommen als `VerbundFehler` mit Meldung und Status des
 Ziels; die Adresse steht in einer Einstellung der App, nie fest im Code.
 
+**Status** (`appkern.status`): Eine App teilt mit anderen, was bei ihr ansteht (Termine, Fristen, Offenes, Hinweise), als
+kleiner Bericht nur zum Lesen, für alle Apps gleich (`GET /api/v1/status?tage=14`). Sie erbt `StatusEinstellungen` (Feld
+`status_teilen` unter Zugang: mit wem, Auswahl aus den Zugängen der Kellerwolke, leer heißt mit niemandem) und bindet
+`status_teilen(geruest, geber)` ein; `geber(von, bis)` stellt die `StatusEintrag` zusammen, jeder mit bleibender Kennung.
+Eine App ohne Gerüst nimmt `status_router(..., darf=nur_apps(...))`. Gelesen wird mit `status_lesen(geruest.verbund,
+adresse, tage=)`; Fehler kommen als `VerbundFehler` mit dem Grund der anderen App.
+
 **Vorlesen** (`appkern.vorlesen`): der eine Weg jeder App zur Sprachausgabe; gesprochen wird von der Vertonung, die
 die Stimmen und ihre Freigaben hält (das Sprechmodell bleibt im Klangwerk hinter der Leitstelle). Eine App erbt
 `VorlesenEinstellungen` (Felder `vertonung_adresse` und `vorlesen_stimme` unter Verbindungen), legt `Vorlesen(geruest)`

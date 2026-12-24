@@ -77,7 +77,7 @@ def _http(f: AnmeldungsFehler) -> HTTPException:
     return HTTPException(status_code=f.status, detail=f.meldung, headers=kopf or None)
 
 
-def _bearer(request: Request) -> str:
+def bearer_aus(request: Request) -> str:
     art, _, wert = request.headers.get("authorization", "").partition(" ")
     return wert.strip() if art.lower() == "bearer" else ""
 
@@ -97,7 +97,7 @@ def angemeldet(anmeldung: Anmeldung, *, cookie: bool | str = False, nur_menschen
         return fehler
 
     async def pruefen(request: Request) -> Konto:
-        sitzung, bearer = request.headers.get(KOPF, ""), _bearer(request)
+        sitzung, bearer = request.headers.get(KOPF, ""), bearer_aus(request)
         try:
             if sitzung and bearer.startswith(APP_PRAEFIX):
                 rufer = await anmeldung.pruefen(bearer)
