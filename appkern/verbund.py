@@ -70,7 +70,7 @@ def meldung_aus(antwort: httpx.Response) -> str:
 def fassung_oder_verbunden(daten: Any) -> str:
     """Meldung einer Verbindung zu einer App des Appkerns: ihre Fassung aus /api/v1/app, sonst "verbunden"."""
     fassung = daten.get("fassung") if isinstance(daten, dict) else None
-    return f"Fassung {fassung}" if fassung else "verbunden"
+    return f"Version {fassung}" if fassung else "verbunden"
 
 
 class Verbund:

@@ -126,7 +126,7 @@ async def test_strom_im_auftrag_der_person_in_teilen(umgebung):
     zeilen = [json.loads(z) for z in (await c.post("/api/v1/vorlesen", headers=h, json={"text": lang})).text.splitlines()]
     assert len(strom(ziel)) == 3 and [z["nr"] for z in zeilen if z["art"] == "satz"] == list(range(130))
     verbindungen = {v["name"]: v for v in (await c.get("/api/v1/verbindungen", headers=h)).json()}
-    assert verbindungen["Vertonung"]["ok"] and verbindungen["Vertonung"]["meldung"] == "Fassung 0.17.0"
+    assert verbindungen["Vertonung"]["ok"] and verbindungen["Vertonung"]["meldung"] == "Version 0.17.0"
 
 
 async def test_vorlesestimme_der_app(umgebung):
