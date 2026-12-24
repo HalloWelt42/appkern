@@ -12,7 +12,13 @@ const HOCH = 6;          // so weit nach oben, bis er wiederkommt
 const RUHE = 260;        // nach einem Wechsel: so lange zählt kein Rollen (die Höhe des Feldes ändert sich dabei)
 const MINDEST = 240;     // Felder, die kaum über ihr Fenster hinausragen (Menüs, kurze Listen), zählen nicht
 
+/** Eingaben, mit denen jemand selbst rollt: Rad, Finger, Tasten, Griff zum Rollbalken */
+const EINGABEN = ["wheel", "touchmove", "keydown", "pointerdown"] as const;
+
 let ruheBis = 0;
+let gehalten = false;    // der Kopf steht, bis jemand selbst rollt (nach Seitenwechsel und Sprung)
+
+const loslassen = (): void => { gehalten = false; };
 
 function setzen(wert: boolean): void {
   if (kopfZustand.eingeklappt === wert) return;
@@ -29,7 +35,7 @@ export function einklappenVerfolgen(wurzel: () => HTMLElement | undefined): () =
     const y = feld.scrollTop;
     const vorher = anker.get(feld) ?? 0;     // ein neues Feld zählt vom Anfang (ein einziger großer Sprung klappt ein)
     if (y < AB) { anker.set(feld, y); setzen(false); return; }
-    if (performance.now() < ruheBis) { anker.set(feld, y); return; }
+    if (gehalten || performance.now() < ruheBis) { anker.set(feld, y); return; }
     const d = y - vorher;
     if (d > RUNTER) { anker.set(feld, y); setzen(true); }
     else if (d < -HOCH) { anker.set(feld, y); setzen(false); }
@@ -37,15 +43,18 @@ export function einklappenVerfolgen(wurzel: () => HTMLElement | undefined): () =
     else if ((d > 0 && kopfZustand.eingeklappt) || (d < 0 && !kopfZustand.eingeklappt)) anker.set(feld, y);
   }
   document.addEventListener("scroll", rollt, { capture: true, passive: true });
+  for (const art of EINGABEN) document.addEventListener(art, loslassen, { capture: true, passive: true });
   return () => {
+    for (const art of EINGABEN) document.removeEventListener(art, loslassen, { capture: true });
     document.removeEventListener("scroll", rollt, { capture: true });
     kopfZustand.eingeklappt = false;
   };
 }
 
-/** Zeigt den Kopf wieder: bei einem Seitenwechsel und vor einem Sprung in der Seite (Inhaltsverzeichnis); das Rollen, das
- *  der Sprung auslöst, klappt ihn dann nicht gleich wieder ein (WIKI-109). */
+/** Zeigt den Kopf wieder: bei einem Seitenwechsel und vor einem Sprung in der Seite (Inhaltsverzeichnis). Er bleibt
+ *  stehen, bis jemand selbst rollt: Was der Sprung, die wiederhergestellte Stelle oder nachladende Bilder bewegen, klappt
+ *  ihn nicht ein, gleich wie lange es dauert (WIKI-109). */
 export function kopfZeigen(): void {
   kopfZustand.eingeklappt = false;
-  ruheBis = performance.now() + RUHE;
+  gehalten = true;
 }
