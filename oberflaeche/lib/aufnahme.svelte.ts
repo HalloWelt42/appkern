@@ -20,6 +20,8 @@ const LIVE_MIN_S = 5;
 const LIVE_MAX_S = 15;
 const STILLE_S = 0.45;
 const STILLE_PEGEL = 0.012;
+// so viel Hörbares braucht ein Stück, damit es an den Hördienst geht: aus reiner Stille erfindet er Sätze (UEB-2)
+const GESPROCHEN_MIN_S = 0.1;
 // Pegel in Dezibel wie ein Aussteuerungsmesser: -60 dB ist leer, 0 dB voll; unter -50 dB gilt als still
 const PEGEL_UNTEN_DB = -60;
 const STILL_DB = -50;
@@ -418,6 +420,8 @@ registerProcessor("abgriff", Abgriff);`;
 let puffer: Float32Array[] = [];
 let pufferLaenge = 0;
 let stilleSeit = 0;
+let hoerbarS = 0;                       // Hörbares im laufenden Stück
+let schonGesprochen = false;            // kam in dieser Aufnahme schon Deutliches an? Sonst ist das Mikrofon nur leise
 let stueckBeginn = 0;                   // Sekunden ab Beginn der Aufnahme
 let rate = 48000;
 let warteschlange: Promise<void> = Promise.resolve();
@@ -427,6 +431,8 @@ async function liveVorbereiten(t: AudioContext): Promise<void> {
   puffer = [];
   pufferLaenge = 0;
   stilleSeit = 0;
+  hoerbarS = 0;
+  schonGesprochen = false;
   stueckBeginn = 0;
   try {
     const adresse = URL.createObjectURL(new Blob([ABGRIFF], { type: "text/javascript" }));
@@ -452,6 +458,7 @@ function aufnehmenLive(werte: Float32Array): void {
   for (const w of werte) summe += w * w;
   const leise = Math.sqrt(summe / werte.length) < STILLE_PEGEL;
   stilleSeit = leise ? stilleSeit + werte.length / rate : 0;
+  if (!leise) hoerbarS += werte.length / rate;
   const laenge = pufferLaenge / rate;
   if ((laenge >= LIVE_MIN_S && stilleSeit >= STILLE_S) || laenge >= LIVE_MAX_S) liveSchneiden(false);
 }
@@ -470,7 +477,10 @@ function liveSchneiden(alles: boolean): void {
   puffer = [];
   pufferLaenge = 0;
   stilleSeit = 0;
-  if (laenge < 0.8) return;
+  const gesprochen = hoerbarS >= GESPROCHEN_MIN_S;
+  hoerbarS = 0;
+  if (laenge < 0.8 || (schonGesprochen && !gesprochen)) return;
+  schonGesprochen ||= gesprochen;
   const wav = alsWav(herunterrechnen(roh, rate));
   const meinLauf = lauf;
   warteschlange = warteschlange.then(() => hoeren(wav, beginn, laenge, meinLauf));
