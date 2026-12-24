@@ -22,7 +22,7 @@
   let { bereiche, oeffnen, einstellungen = [], kopf, fuss, schriftzug, unterzeile, praegung, zeichen, marke, auftraegeTitel, kopfNavigation = "pillen", auftraegeReiter = true, kopfMitte, einklappen = false }: {
     bereiche: Bereich[]; oeffnen?: (a: Anfrage) => Promise<string> | string; einstellungen?: EinstellungsReiter[];
     kopf?: Snippet; fuss?: Snippet; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string; auftraegeTitel?: string;
-    kopfNavigation?: "pillen" | "schlicht" | "zeile"; auftraegeReiter?: boolean; kopfMitte?: Snippet; einklappen?: boolean } = $props();
+    kopfNavigation?: "pillen" | "schlicht" | "zeile" | "flach"; auftraegeReiter?: boolean; kopfMitte?: Snippet; einklappen?: boolean } = $props();
   let mitte = $state<HTMLElement>();
   onMount(() => (einklappen ? einklappenVerfolgen(() => mitte) : undefined));
 

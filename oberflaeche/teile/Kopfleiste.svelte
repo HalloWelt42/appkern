@@ -23,7 +23,7 @@
   // `auftraegeReiter` false (KINO-125): keine eigene Taste für die Aufträge im Kopf; die App führt anders dorthin
   let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", zeichen = [], marke = "", auftraegeTitel = "Aufträge", rechts, mitte, navigation = "pillen", auftraegeReiter = true, eingeklappt = false }: {
     bereiche: Bereich[]; seite: string; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string;
-    auftraegeTitel?: string; rechts?: Snippet; mitte?: Snippet; navigation?: "pillen" | "schlicht" | "zeile"; auftraegeReiter?: boolean; eingeklappt?: boolean } = $props();
+    auftraegeTitel?: string; rechts?: Snippet; mitte?: Snippet; navigation?: "pillen" | "schlicht" | "zeile" | "flach"; auftraegeReiter?: boolean; eingeklappt?: boolean } = $props();
   const zeile = $derived(navigation === "zeile");
   // in der Zeile: die erste Gruppe als Wörter, jede weitere als eigener Block mit Symbolen
   const gruppen = $derived.by(() => {
@@ -143,7 +143,7 @@
       <button class="ak-pille" type="button" aria-current={seite === "auftraege" ? "page" : undefined}
               title="{auftraegeTitel}: was die App im Hintergrund erledigt{offen ? `, ${offen} offen` : ''}" onclick={() => umschalten("auftraege")}>
         {#if navigation === "pillen"}<span class="ak-tastenlicht" data-farbe={auftragsLicht?.farbe ?? ""} class:an={!!auftragsLicht} aria-hidden="true"></span>{/if}
-        <i class="fa-solid fa-gears"></i><span class="ak-pille-text">{auftraegeTitel}</span>{#if navigation === "schlicht" && offen}<span class="ak-pille-zahl">{offen}</span>{/if}
+        <i class="fa-solid fa-gears"></i><span class="ak-pille-text">{auftraegeTitel}</span>{#if (navigation === "schlicht" || navigation === "flach") && offen}<span class="ak-pille-zahl">{offen}</span>{/if}
       </button>
     {/if}
   </div></nav>{/if}

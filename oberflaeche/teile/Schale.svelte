@@ -34,7 +34,8 @@
   // vier Farben (Marken der App) als kleines Zeichen vor dem Schriftzug (HELF-514); `marke`: Adresse eines Bildes, das
   // statt der Farben vor dem Schriftzug steht (HELF-516).
   // `kopfNavigation`: "pillen" (Schiene mit Tastenlicht, ragt in den Inhalt) oder "schlicht" (eine Reihe im Kopf, spart
-  // Raum; KINO-29).
+  // Raum; KINO-29). "flach" (UEB-2): so niedrig wie die Tasten, die Bereiche gleich hinter dem Schriftzug, in normaler
+  // Schreibweise.
   // `kopfNavigation` "zeile" (HELF-537): Bereiche in einer zweiten Kopfzeile, `kopfMitte` oben mittig, Fußleiste des
   // Hauses unten; `einklappen`: der Kopf der Form "kopf" weicht beim Rollen nach unten und kommt beim Hochrollen wieder.
   // `telefonEinklappen`: am Telefon weichen Kopf und Reiter so auf den genannten Seiten (Schlüssel der Bereiche).
@@ -49,7 +50,7 @@
     bereiche?: Bereich[]; fassung: string; ruhig?: () => boolean; oeffnen?: (a: Anfrage) => Promise<string> | string;
     einstellungen?: EinstellungsReiter[]; ansicht?: AnzeigeVorgabe; kopf?: Snippet; kopfMitte?: Snippet; navigation?: Snippet;
     fuss?: Snippet; auftraegeReiter?: boolean; reiterNamen?: boolean; telefon?: Snippet; form?: "leiste" | "kopf"; schriftzug?: string; unterzeile?: string;
-    praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string; auftraegeTitel?: string; kopfNavigation?: "pillen" | "schlicht" | "zeile"; einklappen?: boolean; telefonEinklappen?: string[] } = $props();
+    praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string; auftraegeTitel?: string; kopfNavigation?: "pillen" | "schlicht" | "zeile" | "flach"; einklappen?: boolean; telefonEinklappen?: string[] } = $props();
 
   const HAUSSEITEN = new Set(["mehr", "einstellungen", "protokoll", "auftraege", "anfrage"]);
   const eigeneTelefonform = $derived(!!telefon && !HAUSSEITEN.has(navigation.seite));
