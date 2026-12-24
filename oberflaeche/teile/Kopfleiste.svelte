@@ -73,8 +73,10 @@
       nav = pillen.reduce((a, b) => a + b, 0) + (parseFloat(ss.columnGap) || 0) * Math.max(0, pillen.length - 1)
         + parseFloat(ss.paddingLeft) + parseFloat(ss.paddingRight);
     }
-    const seite = Math.max(breite(kopf.querySelector(".ak-kopf-marke")), breite(kopf.querySelector(".ak-kopf-rechts")));
-    eng = nav > 0 && nav + 2 * (seite + spalte) > platz + 1;
+    const marke = breite(kopf.querySelector(".ak-kopf-marke")), rechts = breite(kopf.querySelector(".ak-kopf-rechts"));
+    // "flach": die Navigation steht gleich hinter dem Schriftzug, nicht mittig; es zählt die Summe der drei Teile (UEB-2)
+    const seiten = navigation === "flach" ? marke + rechts : 2 * Math.max(marke, rechts);
+    eng = nav > 0 && nav + seiten + 2 * spalte > platz + 1;
   }
   $effect(() => {
     if (!kopf) return;

@@ -142,14 +142,19 @@
 }
 
 /* Navigation "flach" (UEB-2): der Kopf so niedrig wie seine Tasten, die Bereiche gleich hinter dem Schriftzug, in normaler
-   Schreibweise; die Wahl über Fläche und Schrift. Passt es nicht in eine Zeile (data-eng), stehen die Bereiche darunter */
+   Schreibweise; die Wahl über Fläche und Schrift. Passt es nicht in eine Zeile (data-eng), stehen die Bereiche darunter. Eine App kann über
+   Marken eine Schiene darunterlegen (--kopf-schiene, --kopf-schiene-innen) und die Wahl (--wahl, --wahl-text) und die runden
+   Tasten (--kopf-taste) einfärben; --kopf-schatten ersetzt die Trennlinie unter dem Kopf */
 .ak-kopfschale[data-navigation="flach"] { --ak-ueberstand: 0px; --kopf-bild-hoehe: 34px; }
-.ak-kopfleiste[data-navigation="flach"] { padding-bottom: var(--a2); padding-inline: var(--a4); }
+.ak-kopfleiste[data-navigation="flach"] { padding-bottom: var(--a2); padding-inline: var(--a4); box-shadow: var(--kopf-schatten, 0 1px 0 var(--rand)); }
 .ak-kopfleiste[data-navigation="flach"]:not([data-eng]) { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--a5); }
 .ak-kopfleiste[data-navigation="flach"] .ak-kopf-marke, .ak-kopfleiste[data-navigation="flach"] .ak-kopf-rechts { padding-bottom: 0; }
 .ak-kopfleiste[data-navigation="flach"] .ak-schriftzug { font-size: var(--titel); }
 .ak-kopfleiste[data-navigation="flach"] .ak-pillen { align-self: center; justify-self: start; margin-bottom: 0; max-width: 100%; min-width: 0; }
-.ak-kopfleiste[data-navigation="flach"] .ak-pillen-schiene { flex-wrap: wrap; padding: 0; gap: 2px; border-radius: 0; background: none; box-shadow: none; }
-.ak-kopfleiste[data-navigation="flach"] .ak-pille { min-block-size: var(--knopf-hoehe); padding: 0 var(--a4); border-radius: var(--r2); font-size: var(--gross); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-2); }
+.ak-kopfleiste[data-navigation="flach"] .ak-pillen-schiene { flex-wrap: wrap; padding: var(--kopf-schiene-innen, 0px); gap: 2px; border-radius: var(--r2); background: var(--kopf-schiene, none); box-shadow: none; }
+.ak-kopfleiste[data-navigation="flach"] .ak-pille { min-block-size: calc(var(--knopf-hoehe) - 2 * var(--kopf-schiene-innen, 0px)); padding: 0 var(--a4); border-radius: var(--r2); font-size: var(--gross); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-2); }
 .ak-kopfleiste[data-navigation="flach"] .ak-pille:hover { color: var(--text); }
-.ak-kopfleiste[data-navigation="flach"] .ak-pille[aria-current="page"] { color: var(--text); font-weight: 600; background-color: var(--flaeche-2); background-image: none; box-shadow: none; }
+@media (min-width: 701px) { .ak-kopfleiste[data-navigation="flach"] .ak-pille > i { display: none; } }
+.ak-kopfleiste[data-navigation="flach"] .ak-pille[aria-current="page"] { color: var(--wahl-text, var(--text)); font-weight: 600; background-color: var(--wahl, var(--flaeche-2)); background-image: none; box-shadow: none; }
+.ak-kopfleiste[data-navigation="flach"] .rund:not(.aktiv) { background-color: var(--kopf-taste, var(--flaeche-2)); }
+.ak-kopfleiste[data-navigation="flach"] .rund.aktiv { background-color: var(--wahl, var(--akzent-weich)); color: var(--wahl-text, var(--akzent)); }
