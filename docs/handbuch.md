@@ -17,7 +17,7 @@ stand: b03506a
 ## Zweck
 
 Der Appkern ist kein Dienst, sondern der Unterbau, auf dem die Neubau-Apps stehen ([[Fundus]], [[Assistent]],
-[[Vertonung]], [[Transkription]] und weitere). Er bringt die Bausteine, die jede App gleich braucht: Anmeldung mit dem
+[[Vertonung]] und weitere). Er bringt die Bausteine, die jede App gleich braucht: Anmeldung mit dem
 Konto der [[Kellerwolke]], Zugang zur Ablage mit App-Schlüssel, die Fassade zur [[Leitstelle]], Aufträge mit Phasen
 und Fortsetzung nach einem Neustart, Einstellungen mit verdeckten Schlüsseln, Protokoll, die Sicherung der Datenbank
 nach einer Regel für alle Apps (wöchentlich, vor dem Ausrollen nur nach 24 Stunden, nie ohne Änderung, höchstens drei
