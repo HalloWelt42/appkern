@@ -231,6 +231,7 @@ a.herkunft i { font-size: var(--marke); }
 .mobil .t-kopf.mit-aktionen { gap: 6px; padding-inline: 12px 8px; }
 .mobil .t-kopf.mit-aktionen h1 { font-size: max(17px, var(--gross)); }
 .mobil .t-kopf > .t-aktionen, .mobil .t-kopf > .pille, .mobil .t-kopf > .rund { flex: none; }
+.mobil button.pille { border: 0; }
 .mobil .t-aktionen { display: flex; align-items: center; gap: 4px; }
 .mobil .t-inhalt { overflow-y: auto; overflow-x: clip; padding: 0 var(--rahmen-rand) var(--rahmen-rand); }
 .mobil .t-reiter { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--leiste); box-shadow: 0 -1px 0 var(--rand); }
@@ -246,14 +247,15 @@ a.herkunft i { font-size: var(--marke); }
 .mobil .t-kopf.eigen { gap: 0; padding-inline: 6px; }
 .mobil .t-kopf.eigen .pille { min-width: 36px; height: 44px; padding: 0 8px; justify-content: center; background: none; }
 .mobil .t-kopf.eigen .pille .punkt { display: none; }
-/* quer: Reiter untereinander, die offene Seite als Fläche; darunter Fassung und Störung, wenn der Kopf fehlt (UEB-5) */
-.mobil[data-quer] .t-reiter { display: flex; flex-direction: column; gap: 4px; padding-block-end: 8px; padding-inline-end: 6px; background: none; box-shadow: none; }
-.mobil[data-quer] .t-reiter > button { flex: 0 1 48px; min-height: 44px; border-radius: var(--r2); }
-.mobil[data-quer] .t-reiter > button.aktiv { background: var(--wahl); color: var(--wahl-text); }
+/* quer: Reiter untereinander, die offene Seite als Fläche (sichtbar 34, tippbar 44); darunter Fassung und Störung, wenn der Kopf fehlt (UEB-5) */
+.mobil[data-quer] .t-reiter { display: flex; flex-direction: column; gap: 2px; padding-block-end: 8px; padding-inline-end: 6px; background: none; box-shadow: none; }
+.mobil[data-quer] .t-reiter > button { flex: 0 1 44px; min-height: 44px; }
+.mobil[data-quer] .t-reiter > button, .mobil .t-reiter .t-seitenfuss .pille { border: 5px solid transparent; background-clip: padding-box; border-radius: calc(var(--r2) + 5px); }
+.mobil[data-quer] .t-reiter > button.aktiv { background-color: var(--wahl); color: var(--wahl-text); }
 .mobil .t-seitenfuss { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.mobil .t-reiter .t-seitenfuss .pille { flex-direction: row; height: 44px; min-width: 44px; padding: 0 6px; justify-content: center; border-radius: var(--r2); }
-.mobil .t-reiter .t-seitenfuss .pille.warn { color: var(--warn); background: var(--warn-weich); }
-.mobil .t-reiter .t-seitenfuss .pille.aktiv { color: var(--akzent); background: var(--akzent-weich); }
+.mobil .t-reiter .t-seitenfuss .pille { flex-direction: row; height: 44px; min-width: 44px; padding: 0 3px; justify-content: center; }
+.mobil .t-reiter .t-seitenfuss .pille.warn { color: var(--warn); background-color: var(--warn-weich); }
+.mobil .t-reiter .t-seitenfuss .pille.aktiv { color: var(--akzent); background-color: var(--akzent-weich); }
 .mobil .t-seitenfuss .pille .punkt { display: none; }
 .mobil .t-reiter .t-seitenfuss :is(.vermisst, .ak-fassungsmarke) { flex-direction: row; height: auto; }
 .mobil .t-reiter .t-seitenfuss .vermisst { min-width: 44px; min-height: 44px; color: var(--warn); }

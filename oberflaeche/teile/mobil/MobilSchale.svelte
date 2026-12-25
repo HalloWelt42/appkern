@@ -82,15 +82,15 @@
   <Vermisst />
   {#if !verbindung.ok}
     <!-- die App antwortet nicht: rotes Licht im Kopf, ein Druck fragt sofort nach; kein Band darunter (KINO-229) -->
-    <button class="pille warn" style="border:0" title="{verbindung.meldung}: erneut versuchen" aria-label="{verbindung.meldung}: erneut versuchen"
+    <button class="pille warn" title="{verbindung.meldung}: erneut versuchen" aria-label="{verbindung.meldung}: erneut versuchen"
             onclick={() => pruefen()}><span class="punkt"></span><i class="fa-solid fa-plug-circle-xmark" aria-hidden="true"></i></button>
   {:else if stoerung}
     <!-- schmal nur Licht und Zeichen, damit der Titel Platz behält; der Name steht im Hinweis und für Vorleser -->
-    <button class="pille warn" style="border:0" title="{stoerung.text}: {stoerung.hinweis}"
+    <button class="pille warn" title="{stoerung.text}: {stoerung.hinweis}"
             aria-label="{stoerung.text}: {stoerung.hinweis}" onclick={() => gehe(stoerung.ziel)}><span class="punkt"></span>
       <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></button>
   {/if}
-  {#if offen && seite !== "auftraege"}<button class="pille aktiv" style="border:0" onclick={() => gehe("auftraege")}><i class="fa-solid fa-gears"></i>{offen}</button>{/if}
+  {#if offen && seite !== "auftraege"}<button class="pille aktiv" onclick={() => gehe("auftraege")}><i class="fa-solid fa-gears"></i>{offen}</button>{/if}
 {/snippet}
 
 <div class="mobil" data-rahmen="app" data-eingeklappt={weg || undefined} data-quer={seitlich || undefined} data-dicht={dicht || undefined}>

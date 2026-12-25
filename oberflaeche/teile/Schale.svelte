@@ -68,7 +68,7 @@
       document.documentElement.style.setProperty("--symbol-flaeche", `linear-gradient(135deg, ${farbe}, color-mix(in srgb, ${farbe} 72%, #000))`);
     }
   });
-  geraetStarten();
+  geraetStarten(untrack(() => telefonQuer.length > 0));
   // Ein Seitenwechsel beendet kurze Wiedergaben (Abschnitt, Probe); der große Spieler hält von selbst an
   $effect(() => {
     void navigation.teile.join("/");
