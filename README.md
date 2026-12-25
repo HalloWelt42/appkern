@@ -119,6 +119,10 @@ eigene Arten: `SchluesselUngueltig`, `NichtErlaubt`, `KeinModell`, `Gesperrt` un
 `Retry-After`), `DienstWeg`, `DienstFehler`, `Abgebrochen`, `Ungueltig`, `NichtGefunden`, `NichtErreichbar`. Die Tests
 laufen gegen eine nachgestellte Fassade, nie gegen die echte Leitstelle.
 
+Geht die Gegenseite still verloren (Neustart, Netz weg), endet der Aufruf nach etwa zwei Minuten mit `NichtErreichbar`,
+lange Arbeit stört das nicht (`appkern.leitung`). Gerüst, Verbund und Zugang tun das von selbst. Reicht eine App einen
+eigenen Client hinein, baut sie ihn mit `arbeitsleitung(ARBEIT, verify=...)`.
+
 Weitere Verbindungen einer App (andere Apps, Dienste am Mac) meldet sie mit `geruest.verbindung_anmelden(name, pruefung)` an;
 sie stehen neben Kellerwolke und Leitstelle in `/api/v1/verbindungen` und in der Fußleiste der Schale. Kommt die App ohne
 eine aus, ist sie wahlweise (`wahlweise=True`, ebenso `geruest.verbund.anmelden(..., wahlweise=True)`, für die Leitstelle

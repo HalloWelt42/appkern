@@ -8,6 +8,8 @@ Rechner und Zeitpunkt (Leitstelle docs/ARBEITSLOGIK.md). Masse und wichtig komme
 Regeln aus der Anbindung, hier an einer Stelle umgesetzt:
 - keine Lese-Zeitgrenze für Arbeit (nur 10 s für den Verbindungsaufbau); ein wartender Auftrag meldet sich im Strom
   mit `Wartet`, abbrechen ist Sache des Menschen oder der Leitstelle;
+- eine tote Gegenseite fällt trotzdem auf (`appkern.leitung`), der Aufruf endet dann mit `NichtErreichbar`; ein eigener
+  `client` der App braucht dafür `arbeitsleitung(ARBEIT, ...)`;
 - keine Wiederholung von selbst; Fehler kommen als eigene Arten (siehe fehler.py) mit dem Wortlaut der Leitstelle;
 - ein in der Leitstelle abgebrochener Auftrag liefert seinen bisherigen Text (`abgebrochen=True`), nie nichts;
 - Gesundheitsprüfung nur über `modelle()`, das lädt nie ein Modell.
@@ -31,6 +33,7 @@ from urllib.parse import quote
 
 import httpx
 
+from ..leitung import arbeitsleitung
 from .fehler import LeitstellenFehler, NichtErreichbar, fehler_aus
 from .modelle import (
     Bild, Bildablage, Bilder, Bildereignis, ChatAntwort, DienstEintrag, Einbettungen, Einordnung, Einschaetzung, Ende, Ereignis, Modell, Nachricht, Prioritaet, Rechnet,
@@ -121,7 +124,7 @@ class Leitstelle:
         self.app = app
         self.extern = tuple(extern)
         self._schluessel_kopf = {"Authorization": f"Bearer {schluessel}"}
-        self._client = client or httpx.AsyncClient(timeout=ARBEIT)
+        self._client = client or arbeitsleitung(ARBEIT)
         self._eigener_client = client is None
         self._vorgabe: Callable[[], tuple[Sequence[str], Prioritaet | None]] | None = None
 

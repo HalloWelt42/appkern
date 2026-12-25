@@ -55,6 +55,7 @@ from appkern.einstellungen.api import einstellungs_router
 from appkern.kellerwolke import Ich, Kellerwolke, KellerwolkeFehler, NichtErreichbar, NichtGefunden, SchluesselUngueltig
 from appkern.leitstelle import Einschaetzung, Leitstelle, LeitstellenFehler, geduld_setzen
 from appkern.leitstelle.zugang import ARBEIT
+from appkern.leitung import arbeitsleitung
 from appkern.protokoll import Protokoll
 from appkern.protokoll.api import protokoll_router
 from appkern.verbund import Verbund
@@ -455,7 +456,7 @@ class Geruest(Generic[E]):
             logger.warning("Zertifikatsstelle nicht lesbar: %s", f)
             pruefung = True
         kurz = httpx.AsyncClient(timeout=httpx.Timeout(30.0, read=300.0), verify=pruefung, transport=self._transport)
-        lang = httpx.AsyncClient(timeout=ARBEIT, verify=pruefung, transport=self._transport)
+        lang = arbeitsleitung(ARBEIT, verify=pruefung, transport=self._transport)
         self._clients = [kurz, lang]
         kw_schluessel = stand.kellerwolke_schluessel.get_secret_value()
         self.kellerwolke = Kellerwolke(stand.kellerwolke_adresse, kw_schluessel, client=kurz) \

@@ -29,6 +29,7 @@ from fastapi.responses import Response, StreamingResponse
 from starlette.background import BackgroundTask
 
 from appkern.einstellungen import Angebot, Option
+from appkern.leitung import arbeitsleitung
 from appkern.sitzungskopf import KOPF
 
 if TYPE_CHECKING:
@@ -94,7 +95,7 @@ class Verbund:
                 pruefung = True
             if self._client is not None:
                 self._alte.append(self._client)
-            self._client = httpx.AsyncClient(timeout=ARBEIT, verify=pruefung, transport=self.transport)
+            self._client = arbeitsleitung(ARBEIT, verify=pruefung, transport=self.transport)
             self._stand = stand
         return self._client
 
