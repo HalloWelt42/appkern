@@ -8,10 +8,12 @@ import { leisteSchliessen } from "./leiste.svelte";
 
 // `titel`: setzt eine Seite, die einen Teil zeigt (etwa ein Transkript), für den Kopf am Telefon; `kennzeichen` daneben
 // sagt, woher das Gezeigte kommt (etwa "Kellerwolke"); `aktionen`: Knöpfe der Seite in derselben Zeile des Kopfs am
-// Telefon (der Titel wird dann kleiner und kürzt sich). Jeder Ortswechsel leert alles wieder.
+// Telefon (der Titel wird dann kleiner und kürzt sich); `kopf`: die Seite füllt den Kopf am Telefon selbst, statt Titel und
+// Aktionen, und setzt die Marken der Schale (Fassung, Störung, Aufträge), die sie bekommt, an ihre Stelle (UEB-5). Jeder
+// Ortswechsel leert alles wieder.
 export const navigation = $state<{ seite: string; teile: string[]; suche: string; titel: string;
-  kennzeichen: { symbol: string; text: string } | null; aktionen: Snippet | null }>({ seite: "", teile: [], suche: "", titel: "",
-  kennzeichen: null, aktionen: null });
+  kennzeichen: { symbol: string; text: string } | null; aktionen: Snippet | null; kopf: Snippet<[Snippet]> | null }>({ seite: "", teile: [], suche: "", titel: "",
+  kennzeichen: null, aktionen: null, kopf: null });
 
 function zerlegen(pfad: string): string[] {
   return pfad
@@ -38,6 +40,7 @@ function lesen(): void {
     navigation.titel = "";
     navigation.kennzeichen = null;
     navigation.aktionen = null;
+    navigation.kopf = null;
     leisteSchliessen();
   }
   navigation.seite = seite;

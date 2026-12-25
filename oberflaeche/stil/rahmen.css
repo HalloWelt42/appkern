@@ -55,6 +55,8 @@
 [data-rahmen="kopf"], [data-rahmen="fuss"] { transition: height .2s ease; }
 [data-rahmen="app"][data-eingeklappt] > [data-rahmen="kopf"] { height: env(safe-area-inset-top); overflow: hidden; }
 [data-rahmen="app"][data-eingeklappt] > [data-rahmen="fuss"] { height: 0; overflow: hidden; }
+/* Dicht (UEB-5, Option der Schale): Kopf und Fußleiste so niedrig, wie der Finger es zulässt */
+:root:has([data-rahmen="app"][data-dicht]) { --rahmen-kopf: 44px; --rahmen-fuss: 44px; }
 /* Quer mit Reitern an der Seite (UEB-5, Option der Schale): quer ist die Breite reichlich und die Höhe knapp, darum steht
    die Leiste links über die ganze Höhe; der Kopf (wenn die Seite ihn braucht) und der Inhalt teilen sich den Rest */
 :root:has([data-rahmen="app"][data-quer]) { --rahmen-fuss: 0px; }

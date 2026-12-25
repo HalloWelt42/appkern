@@ -240,6 +240,12 @@ a.herkunft i { font-size: var(--marke); }
 .mobil .t-reiter-name { max-width: 100%; padding-inline: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mobil .t-reiter.nur-symbole .t-reiter-name { display: none; }      /* HELF-313: Name nur noch für Vorleser und Tooltip */
 .mobil .t-reiter button.aktiv { color: var(--akzent); font-weight: 600; }
+/* dicht: die Symbole etwas höher, damit sie nicht auf dem Home-Balken stehen */
+.mobil[data-dicht]:not([data-quer]) .t-reiter button { padding-bottom: 6px; }
+/* die Seite füllt den Kopf selbst (navigation.kopf): Marken nur als Zeichen, alles in einer Reihe */
+.mobil .t-kopf.eigen { gap: 0; padding-inline: 6px; }
+.mobil .t-kopf.eigen .pille { min-width: 36px; height: 44px; padding: 0 8px; justify-content: center; background: none; }
+.mobil .t-kopf.eigen .pille .punkt { display: none; }
 /* quer: Reiter untereinander, die offene Seite als Fläche; darunter Fassung und Störung, wenn der Kopf fehlt (UEB-5) */
 .mobil[data-quer] .t-reiter { display: flex; flex-direction: column; gap: 4px; padding-block-end: 8px; padding-inline-end: 6px; background: none; box-shadow: none; }
 .mobil[data-quer] .t-reiter > button { flex: 0 1 48px; min-height: 44px; border-radius: var(--r2); }

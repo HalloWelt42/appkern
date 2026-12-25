@@ -25,9 +25,10 @@
   // Hochrollen wiederkommen, etwa im Lesefluss (HELF-537); der sichere Rand oben bleibt frei
   // `quer`: am quer gehaltenen Telefon stehen die Reiter links statt unten (UEB-5), damit die knappe Höhe dem Inhalt
   // bleibt; die genannten Seiten kommen dann auch ohne Kopf aus, seine Marken stehen unter den Reitern
-  let { bereiche, oeffnen, einstellungen = [], auftraegeReiter = true, reiterNamen = true, einklappen = [], quer = [] }: {
+  // `dicht`: niedriger Kopf und niedrige Reiter nur mit Symbolen, damit der Inhalt mehr Zeilen bekommt (UEB-5)
+  let { bereiche, oeffnen, einstellungen = [], auftraegeReiter = true, reiterNamen = true, einklappen = [], quer = [], dicht = false }: {
     bereiche: Bereich[]; oeffnen?: (a: Anfrage) => Promise<string> | string; einstellungen?: EinstellungsReiter[];
-    auftraegeReiter?: boolean; reiterNamen?: boolean; einklappen?: string[]; quer?: string[] } = $props();
+    auftraegeReiter?: boolean; reiterNamen?: boolean; einklappen?: string[]; quer?: string[]; dicht?: boolean } = $props();
 
   onMount(() => {
     const a = verfolgen();
@@ -92,9 +93,13 @@
   {#if offen && seite !== "auftraege"}<button class="pille aktiv" style="border:0" onclick={() => gehe("auftraege")}><i class="fa-solid fa-gears"></i>{offen}</button>{/if}
 {/snippet}
 
-<div class="mobil" data-rahmen="app" data-eingeklappt={weg || undefined} data-quer={seitlich || undefined}>
+<div class="mobil" data-rahmen="app" data-eingeklappt={weg || undefined} data-quer={seitlich || undefined} data-dicht={dicht || undefined}>
   {#if !ohneKopf}
-  <div class="t-kopf" data-rahmen="kopf" use:fest={"oben"} class:mit-aktionen={!!navigation.aktionen} inert={weg || undefined}>
+  <div class="t-kopf" data-rahmen="kopf" use:fest={"oben"} class:mit-aktionen={!!navigation.aktionen} class:eigen={!!navigation.kopf} inert={weg || undefined}>
+    {#if navigation.kopf}
+      <h1 class="ak-unsichtbar">{navigation.titel || titel}</h1>
+      {@render navigation.kopf(marken)}
+    {:else}
     {#if bereich && navigation.teile.length}
       <button class="rund" aria-label="Zurück" onclick={() => (bereich.zurueck ? zurueck(bereich.zurueck) : gehe(seite))}><i class="fa-solid fa-chevron-left"></i></button>
     {:else if unterMehr}<button class="rund" aria-label="Zurück" onclick={() => gehe("mehr")}><i class="fa-solid fa-chevron-left"></i></button>{/if}
@@ -102,6 +107,7 @@
     {#if navigation.kennzeichen}<span class="pille"><i class="fa-solid {navigation.kennzeichen.symbol}"></i>{navigation.kennzeichen.text}</span>{/if}
     {#if navigation.aktionen}<span class="t-aktionen">{@render navigation.aktionen()}</span>{/if}
     {@render marken()}
+    {/if}
   </div>
   {/if}
   <!-- eine neue Fassung zeigt die Fassungsmarke im Kopf, dazu kurz ein Toast; kein Band mehr (KINO-234) -->
@@ -122,7 +128,7 @@
   </div>
   <!-- am Telefon stehen die Toasts über den Reitern unten, oben lägen sie auf den Knöpfen der Seite -->
   <Toasts unten />
-  <nav class="t-reiter" class:nur-symbole={!reiterNamen || seitlich} data-rahmen={seitlich ? "seite" : "fuss"} use:fest={"unten"} inert={(weg && !seitlich) || undefined}>
+  <nav class="t-reiter" class:nur-symbole={!reiterNamen || seitlich || dicht} data-rahmen={seitlich ? "seite" : "fuss"} use:fest={"unten"} inert={(weg && !seitlich) || undefined}>
     {#each reiter as b (b.schluessel)}
       <button class:aktiv={seite === b.schluessel} aria-label={b.kurz ?? b.titel} title={b.kurz ?? b.titel} onclick={() => umschalten(b.schluessel)}><i class="fa-solid {b.symbol}"></i><span class="t-reiter-name">{b.kurz ?? b.titel}</span></button>
     {/each}
