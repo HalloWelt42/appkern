@@ -19,10 +19,10 @@ const VORSCHAU = "vorschau.jpg";
 
 // Vorrat für den Betrieb ohne Netz: was eine Seite zum Laufen braucht. Schriften in alten Formaten holt kein Browser, der
 // Hintergrunddienste kennt; sehr große Dateien soll niemand ungefragt laden.
-const VORRAT = /\.(html|js|mjs|css|wasm|woff2|json|webmanifest|svg|png|webp|jpg|ico|mp3|md|txt)$/;
+const VORRAT = /\.(html|js|mjs|css|wasm|woff2|json|webmanifest|svg|png|webp|jpg|ico|mp3|md|txt|bin)$/;
 const VORRAT_GRENZE = 3_000_000;
 const NIE_IM_VORRAT = new Set(["dienst.js", "404.html", "daten/sterne.json", VORSCHAU]);
-const PRUEFSUMME_IM_NAMEN = /[-.][\w-]{8,}\.(js|css|wasm|woff2|svg|png|webp|jpg|mp3|json)$/;
+const PRUEFSUMME_IM_NAMEN = /[-.][\w-]{8,}\.(js|css|wasm|woff2|svg|png|webp|jpg|mp3|json|bin)$/;
 const GEBAUT = /^(assets|_app|_astro)\//;
 
 /** @param {string} text */

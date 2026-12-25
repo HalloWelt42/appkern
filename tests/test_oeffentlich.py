@@ -54,12 +54,12 @@ def test_vorschau_ergaenzt_nur_was_fehlt(tmp_path):
 
 
 def test_dienst_kennt_den_vorrat(tmp_path):
-    _seite(tmp_path, {"index.html": KOPF.format(mehr=""), "404.html": KOPF.format(mehr=""), "assets/index-BABXdf1F.js": "1",
+    _seite(tmp_path, {"index.html": KOPF.format(mehr=""), "404.html": KOPF.format(mehr=""), "assets/index-BABXdf1F.js": "1", "assets/sterne-BABXdf1F.bin": "3",
                       "assets/alt-BABXdf1F.woff": "2", "daten/liste.json": "[]", "daten/sterne.json": "{}", "gross.mp3": "x" * 3_000_001})
     _bauen(tmp_path, "--dienst")
     dienst = (tmp_path / "dienst.js").read_text(encoding="utf-8")
-    assert sorted(_wert(dienst, "DATEIEN")) == ["assets/index-BABXdf1F.js", "daten/liste.json", "index.html", "oeffentlich/seite.js"]
-    assert _wert(dienst, "FEST") == ["assets/index-BABXdf1F.js"]
+    assert sorted(_wert(dienst, "DATEIEN")) == ["assets/index-BABXdf1F.js", "assets/sterne-BABXdf1F.bin", "daten/liste.json", "index.html", "oeffentlich/seite.js"]
+    assert _wert(dienst, "FEST") == ["assets/index-BABXdf1F.js", "assets/sterne-BABXdf1F.bin"]
     assert _wert(dienst, "PROJEKT") == "Probe" and "__" not in dienst
     # die Zahl der Sterne ändert sich täglich, der Dienst soll davon nicht neu werden
     (tmp_path / "daten/sterne.json").write_text('{"sterne": 5}', encoding="utf-8")
@@ -95,3 +95,29 @@ def test_seite_an_der_wurzel_der_domain(tmp_path):
     # In einem Projektordner zeigt die App weiter auch Adressen, die nur sie kennt
     assert beantwortet("https://hallowelt42.github.io/Probe/dienst.js", "/Probe/nur-in-der-app", "/Countdown/") == {
         "/Probe/nur-in-der-app": True, "/Countdown/": False}
+
+
+def test_vorrat_springt_ein_wenn_das_netz_haengt(tmp_path):
+    _seite(tmp_path, {"index.html": KOPF.format(mehr="")})
+    _bauen(tmp_path, "--dienst")
+    probe = """
+      let hoerer; const uhren = [];
+      globalThis.setTimeout = (f, _ms, ...w) => uhren.push(() => f(...w));
+      globalThis.self = { location: new URL("https://hallowelt42.github.io/Probe/dienst.js"), addEventListener: (art, f) => { if (art === "fetch") hoerer = f; } };
+      const [netz, vorrat] = process.argv.slice(2);
+      globalThis.fetch = () => netz === "haengt" ? new Promise(() => {}) : netz === "weg" ? Promise.reject(new TypeError("weg")) : Promise.resolve(new Response("netz"));
+      globalThis.caches = { open: async () => ({ match: async () => vorrat === "voll" ? new Response("vorrat") : undefined }) };
+      await import(process.argv[1]);
+      let antwort;
+      hoerer({ request: { url: "https://hallowelt42.github.io/Probe/", method: "GET", mode: "navigate", headers: new Headers() }, respondWith: (a) => (antwort = a) });
+      if (netz === "haengt") uhren.forEach((f) => f());
+      console.log(await antwort.then((a) => a.text(), () => "fehler"));"""
+
+    def antwort(netz, vorrat):
+        aus = subprocess.run(["node", "--input-type=module", "-e", probe, str(tmp_path / "dienst.js"), netz, vorrat], capture_output=True, text=True, check=True)
+        return aus.stdout.strip()
+
+    assert antwort("da", "voll") == "netz"
+    assert antwort("haengt", "voll") == "vorrat"
+    assert antwort("weg", "voll") == "vorrat"
+    assert antwort("weg", "leer") == "fehler"

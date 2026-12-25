@@ -3,7 +3,7 @@
  * ein: Pfad unter der Startseite -> Prüfsumme des Inhalts.
  *
  * Dateien mit Prüfsumme im Namen (FEST) ändern sich nie und kommen zuerst aus dem Vorrat. Alles andere kommt aus dem
- * Netz, solange es da ist, sonst aus dem Vorrat. Was nicht in der Liste steht und nicht zur Seite gehört, bleibt unberührt.
+ * Netz, solange es zügig antwortet, sonst aus dem Vorrat. Was nicht in der Liste steht und nicht zur Seite gehört, bleibt unberührt.
  * Eine Seite an der Wurzel der Domain ist auch für die Projektseiten daneben angemeldet; deren Adressen lässt er durch.
  */
 const PROJEKT = __PROJEKT__;
@@ -14,6 +14,8 @@ const VORRAT = `seite-${PROJEKT}`;
 const WURZEL = new URL("./", self.location).pathname;
 const START = "index.html";
 const GLEICHZEITIG = 6;
+/** So lange darf das Netz brauchen, bevor der Vorrat einspringt; draußen mit schwachem Empfang käme sonst lange nichts. */
+const GEDULD_MS = 3000;
 
 /** Dateien und Ordner der obersten Ebene, die zur Seite gehören */
 const EIGENE = new Set(Object.keys(DATEIEN).map((pfad) => pfad.split("/")[0]));
@@ -64,13 +66,18 @@ function seiteZu(pfad) {
 }
 
 async function ausDemNetz(anfrage, pfad) {
+  const netz = fetch(anfrage);
+  netz.catch(() => {});                // wird unten behandelt, auch wenn der Vorrat schneller war
+  const geduld = new Promise((fertig) => setTimeout(fertig, GEDULD_MS, null));
   try {
-    return await fetch(anfrage);
+    const antwort = await Promise.race([netz, geduld]);
+    if (antwort) return antwort;
   } catch (fehler) {
     const da = await vorhanden(anfrage, pfad);
     if (da) return da;
     throw fehler;
   }
+  return (await vorhanden(anfrage, pfad)) ?? netz;
 }
 
 async function ausDemVorrat(anfrage, pfad) {
