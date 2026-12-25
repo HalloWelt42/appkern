@@ -1,6 +1,7 @@
 """Tonarbeit: Rechnen (numpy), TonHier mit echtem ffmpeg, dasselbe über das Protokoll des Tondienstes (TonDienst gegen
 die Routen, über eine Leitstelle im Prozess), Datenarbeit an WAV und Abspielfassungen. Die Tonsignale entstehen hier."""
 
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -86,6 +87,18 @@ async def test_aufbereiten_ausgaben_und_messungen(tmp_path):
     assert erg.ausgaben[2].dauer_s == pytest.approx(2.3, abs=0.001)
     werte = await Ton().lesen(ziele[2], RATE)
     assert np.abs(werte[: int(0.1 * RATE)]).max() == 0.0 and np.abs(werte).max() == pytest.approx(0.25, abs=0.01)
+
+
+async def test_blenden_nimmt_lauten_ton(tmp_path):
+    """Eine laute Aufnahme liegt nach dem Entpacken über 1,0; Aneinanderhängen macht sie gleichmäßig leiser (HELF-657)"""
+    laut = tmp_path / "laut.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"sine=frequency=300:duration=1:sample_rate={RATE}",
+                    "-af", "volume=10", "-c:a", "pcm_f32le", str(laut)], check=True)
+    hier = TonHier()
+    assert rechnen.spitze(await hier.ton.lesen(laut, RATE)) > 1.0
+    d = await hier.blenden([laut, laut], Blenden(stuecke=[Stueck(datei=0), Stueck(datei=1)], blende_ms=0, format=S16), tmp_path / "ganz.wav")
+    assert d.dauer_s == pytest.approx(2.0, abs=0.01)
+    assert rechnen.spitze(await hier.ton.lesen(tmp_path / "ganz.wav", RATE)) == pytest.approx(1.0, abs=0.01)
 
 
 async def test_blenden_und_legen(tmp_path):

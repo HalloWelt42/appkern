@@ -301,7 +301,8 @@ class TonHier(Tonarbeit):
             von = round((s.von_s or 0.0) * rate)
             bis = w.size if s.bis_s is None else round(s.bis_s * rate)
             teile.append(w[von:bis])
-        werte = rechnen.blenden(teile, rate, auftrag.blende_ms)
+        # verlustbehafteter Ton liegt nach dem Entpacken oft knapp über 1,0: gleichmäßig leiser statt Fehler
+        werte = rechnen.begrenzen(rechnen.blenden(teile, rate, auftrag.blende_ms), 1.0)
         ziel.parent.mkdir(parents=True, exist_ok=True)
         await self.ton.schreiben(werte, rate, ziel, auftrag.format)
         return Datei(groesse=ziel.stat().st_size, dauer_s=round(werte.size / rate, 4))
