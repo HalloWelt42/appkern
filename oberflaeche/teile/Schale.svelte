@@ -39,6 +39,8 @@
   // `kopfNavigation` "zeile" (HELF-537): Bereiche in einer zweiten Kopfzeile, `kopfMitte` oben mittig, Fußleiste des
   // Hauses unten; `einklappen`: der Kopf der Form "kopf" weicht beim Rollen nach unten und kommt beim Hochrollen wieder.
   // `telefonEinklappen`: am Telefon weichen Kopf und Reiter so auf den genannten Seiten (Schlüssel der Bereiche).
+  // `telefonQuer`: am quer gehaltenen Telefon stehen die Reiter links statt unten (UEB-5), auf allen Seiten; auf den
+  // genannten (Schlüssel der Bereiche) entfällt dann auch der Kopf, Fassung und Störung stehen unter den Reitern.
   // `reiterNamen`: false zeigt die Reiter unten am Telefon nur mit Symbolen (HELF-313); Vorgabe mit Namen.
   // `telefon`: eigene Telefonform der App (eigener Kopf, ohne Reiterleiste; HELF-514). Sie gilt für die Seiten der App;
   // die Seiten des Hauses (Mehr, Einstellungen, Protokoll, Aufträge, Anfrage) zeigt weiter die gemeinsame Telefonform,
@@ -46,11 +48,11 @@
   // Rahmens (data-rahmen app, kopf, inhalt aus stil/rahmen.css: fest stehende Seite, Kopf unter der Statusleiste) und
   // erklärt eine eigene Kopfhöhe mit --rahmen-kopf an ihrer Wurzel; die Ansichtsprüfung (--rahmen) misst sie daran.
   let { bereiche = [], fassung, ruhig, oeffnen, einstellungen = [], ansicht = {}, kopf, kopfMitte, navigation: navZusatz, fuss,
-        auftraegeReiter = true, reiterNamen = true, telefon, form = "leiste", schriftzug, unterzeile, praegung, zeichen, marke, auftraegeTitel, kopfNavigation = "pillen", einklappen = false, telefonEinklappen = [] }: {
+        auftraegeReiter = true, reiterNamen = true, telefon, form = "leiste", schriftzug, unterzeile, praegung, zeichen, marke, auftraegeTitel, kopfNavigation = "pillen", einklappen = false, telefonEinklappen = [], telefonQuer = [] }: {
     bereiche?: Bereich[]; fassung: string; ruhig?: () => boolean; oeffnen?: (a: Anfrage) => Promise<string> | string;
     einstellungen?: EinstellungsReiter[]; ansicht?: AnzeigeVorgabe; kopf?: Snippet; kopfMitte?: Snippet; navigation?: Snippet;
     fuss?: Snippet; auftraegeReiter?: boolean; reiterNamen?: boolean; telefon?: Snippet; form?: "leiste" | "kopf"; schriftzug?: string; unterzeile?: string;
-    praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string; auftraegeTitel?: string; kopfNavigation?: "pillen" | "schlicht" | "zeile" | "flach"; einklappen?: boolean; telefonEinklappen?: string[] } = $props();
+    praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string; auftraegeTitel?: string; kopfNavigation?: "pillen" | "schlicht" | "zeile" | "flach"; einklappen?: boolean; telefonEinklappen?: string[]; telefonQuer?: string[] } = $props();
 
   const HAUSSEITEN = new Set(["mehr", "einstellungen", "protokoll", "auftraege", "anfrage"]);
   const eigeneTelefonform = $derived(!!telefon && !HAUSSEITEN.has(navigation.seite));
@@ -96,7 +98,7 @@
 {:else if geraet.mobil && eigeneTelefonform}
   {@render telefon?.()}
 {:else if geraet.mobil}
-  <MobilSchale bereiche={bereiche.filter((b) => b.geraete !== "rechner")} {oeffnen} {einstellungen} {auftraegeReiter} {reiterNamen} einklappen={telefonEinklappen} />
+  <MobilSchale bereiche={bereiche.filter((b) => b.geraete !== "rechner")} {oeffnen} {einstellungen} {auftraegeReiter} {reiterNamen} einklappen={telefonEinklappen} quer={telefonQuer} />
 {:else if form === "kopf"}
   <KopfRechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {fuss} {schriftzug} {unterzeile} {praegung} {zeichen} {marke} {auftraegeTitel} {kopfNavigation} {auftraegeReiter} {kopfMitte} {einklappen} />
 {:else}

@@ -21,6 +21,7 @@
      data-rahmen="kopf"    Kopf (Höhe und oberer Innenabstand kommen von hier; die App setzt nur padding-inline)
      data-rahmen="inhalt"  der Teil dazwischen; er selbst oder seine Teile rollen
      data-rahmen="fuss"    Fußleiste (Reiter), wenn es eine gibt
+     data-rahmen="seite"   quer gehalten statt der Fußleiste: die Reiter links (dann data-quer an der Wurzel, Kopf entbehrlich)
    Schwebende Ebenen (Auswahltafeln, Vollbild) richten sich nach --rahmen-kopf-unten, --rahmen-fuss und
    --rahmen-sicher-oben, nie nach env() oder eigenen Zahlen.
    Apps mit der Schale bekommen das über stil.css, Apps mit eigener Schale über leitstand.css oder
@@ -30,6 +31,7 @@
 :root {
   --rahmen-kopf: 48px;     /* Kopf ohne den sicheren Rand */
   --rahmen-fuss: 56px;     /* Fußleiste */
+  --rahmen-seite: 50px;    /* Leiste links, quer gehalten (data-quer) */
   --rahmen-sicher-oben: env(safe-area-inset-top);                               /* für Ebenen über der App */
   --rahmen-kopf-unten: calc(var(--rahmen-kopf) + env(safe-area-inset-top));     /* Unterkante des Kopfs */
   --rahmen-rand: 12px;     /* Seitenrand am Telefon (HELF-70): einmal außen, Karten und Kästen setzen keinen eigenen
@@ -53,6 +55,17 @@
 [data-rahmen="kopf"], [data-rahmen="fuss"] { transition: height .2s ease; }
 [data-rahmen="app"][data-eingeklappt] > [data-rahmen="kopf"] { height: env(safe-area-inset-top); overflow: hidden; }
 [data-rahmen="app"][data-eingeklappt] > [data-rahmen="fuss"] { height: 0; overflow: hidden; }
+/* Quer mit Reitern an der Seite (UEB-5, Option der Schale): quer ist die Breite reichlich und die Höhe knapp, darum steht
+   die Leiste links über die ganze Höhe; der Kopf (wenn die Seite ihn braucht) und der Inhalt teilen sich den Rest */
+:root:has([data-rahmen="app"][data-quer]) { --rahmen-fuss: 0px; }
+[data-rahmen="app"][data-quer] {
+  display: grid; grid-template: auto minmax(0, 1fr) / var(--rahmen-seite) minmax(0, 1fr);
+  padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+}
+[data-rahmen="app"][data-quer] > * { grid-column: 2; }
+[data-rahmen="app"][data-quer] > [data-rahmen="inhalt"] { grid-row: 2; }
+[data-rahmen="app"][data-quer] > .ak-toast-anker { grid-row: 2; align-self: end; }
+[data-rahmen="app"][data-quer] > [data-rahmen="seite"] { grid-area: 1 / 1 / -1 / 2; min-height: 0; margin: 0; padding-top: max(8px, env(safe-area-inset-top)); }
 @media (prefers-reduced-motion: reduce) { [data-rahmen="kopf"], [data-rahmen="fuss"] { transition: none; } }
 
 /* Tippen ohne Zoom (HELF-69): auf Geräten mit Finger jedes Eingabefeld 17 px (Hausregel; unter 16 px vergrößert iOS beim

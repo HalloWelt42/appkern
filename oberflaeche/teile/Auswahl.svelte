@@ -48,11 +48,13 @@
     offen = !offen;
   }
 
-  /** Liste waagrecht einpassen: mittig unter dem Knopf (schmal: mittig im Fenster), innerhalb des Fensters */
+  /** Liste einpassen: mittig unter dem Knopf (schmal: mittig im Fenster), innerhalb des Fensters und nie höher als der
+      Platz auf ihrer Seite des Knopfs, sonst wären in flachen Fenstern (Telefon quer) Einträge unerreichbar (UEB-5) */
   function einpassen(liste: HTMLElement) {
     const fenster = window.innerWidth;
     liste.style.maxWidth = `${fenster - 2 * RAND}px`;
     const r = wurzel.getBoundingClientRect();
+    liste.style.maxHeight = `${Math.min(LISTE_MAX, (oben ? r.top : window.innerHeight - r.bottom) - RAND)}px`;
     const breite = liste.getBoundingClientRect().width;
     const gewuenscht = fenster <= SCHMAL ? (fenster - breite) / 2 : r.left + r.width / 2 - breite / 2;
     const links = Math.min(Math.max(gewuenscht, RAND), fenster - RAND - breite);

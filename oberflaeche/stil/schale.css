@@ -240,6 +240,18 @@ a.herkunft i { font-size: var(--marke); }
 .mobil .t-reiter-name { max-width: 100%; padding-inline: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mobil .t-reiter.nur-symbole .t-reiter-name { display: none; }      /* HELF-313: Name nur noch für Vorleser und Tooltip */
 .mobil .t-reiter button.aktiv { color: var(--akzent); font-weight: 600; }
+/* quer: Reiter untereinander, die offene Seite als Fläche; darunter Fassung und Störung, wenn der Kopf fehlt (UEB-5) */
+.mobil[data-quer] .t-reiter { display: flex; flex-direction: column; gap: 4px; padding-block-end: 8px; padding-inline-end: 6px; background: none; box-shadow: none; }
+.mobil[data-quer] .t-reiter > button { flex: 0 1 48px; min-height: 44px; border-radius: var(--r2); }
+.mobil[data-quer] .t-reiter > button.aktiv { background: var(--wahl); color: var(--wahl-text); }
+.mobil .t-seitenfuss { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mobil .t-reiter .t-seitenfuss .pille { flex-direction: row; height: 44px; min-width: 44px; padding: 0 6px; justify-content: center; border-radius: var(--r2); }
+.mobil .t-reiter .t-seitenfuss .pille.warn { color: var(--warn); background: var(--warn-weich); }
+.mobil .t-reiter .t-seitenfuss .pille.aktiv { color: var(--akzent); background: var(--akzent-weich); }
+.mobil .t-seitenfuss .pille .punkt { display: none; }
+.mobil .t-reiter .t-seitenfuss :is(.vermisst, .ak-fassungsmarke) { flex-direction: row; height: auto; }
+.mobil .t-reiter .t-seitenfuss .vermisst { min-width: 44px; min-height: 44px; color: var(--warn); }
+.mobil .t-seitenfuss .ak-fassungsmarke { white-space: normal; flex-wrap: wrap; justify-content: center; }
 .mobil .t-gruppe { font-size: var(--marke); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); padding: 16px 4px 6px; }
 .mobil .t-liste { background: var(--flaeche); border-radius: var(--r3); overflow: hidden; }
 .mobil .t-zeile { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 12px; width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; }

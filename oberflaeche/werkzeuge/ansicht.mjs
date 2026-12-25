@@ -349,10 +349,12 @@ const MESSEN = `(() => {
       spalten.push(weg(tab) + " Spalte " + (spalte + 1) + ": Zahlen enden bei " + Math.round(Math.min(...xs)) + " bis " + Math.round(Math.max(...xs)) + " px; gleicher Innenabstand und rechtsbündig");
   }
   // Symbolknöpfe einer Gruppe (Knöpfe ohne eigenen Text) in einer Zeilenanordnung (flex) auf mehreren Zeilen; ein Raster
-  // (grid, etwa eine Farbpalette) ordnet mehrere Zeilen selbst in Spalten, darf aber nicht zu einer Säule werden
+  // (grid, etwa eine Farbpalette) ordnet mehrere Zeilen selbst in Spalten, darf aber nicht zu einer Säule werden. Eine als Spalte erklärte Leiste
+  // (flex-direction column, etwa die Reiter quer am Telefon, UEB-5) steht mit Absicht untereinander
   for (const g of document.querySelectorAll("body *")) {
     const anordnung = stil(g).display;
     if (!sichtbar(g) || !(anordnung.includes("flex") || anordnung.includes("grid"))) continue;
+    if (anordnung.includes("flex") && stil(g).flexDirection.startsWith("column")) continue;
     const k = [...g.children].filter(sichtbar);
     const knoepfe = k.filter((x) => (x.tagName === "BUTTON" || x.getAttribute("role") === "button" || x.matches("a.knopf")) && !(x.innerText || "").trim());
     if (knoepfe.length < 2) continue;
@@ -485,8 +487,9 @@ const RAHMEN = `(() => {
   const a = app.getBoundingClientRect();
   if (Math.abs(a.top) > 1 || Math.abs(a.bottom - H) > 1) b.push("App nicht schirmhoch (" + Math.round(a.top) + " bis " + Math.round(a.bottom) + " statt 0 bis " + H + " px)");
   const kopf = app.querySelector('[data-rahmen="kopf"]');
-  if (!kopf) b.push("kein Kopf mit data-rahmen=kopf");
-  else {
+  const seite = app.querySelector('[data-rahmen="seite"]');      // quer: Reiter links, der Kopf ist dann entbehrlich (UEB-5)
+  if (!kopf && !seite) b.push("kein Kopf mit data-rahmen=kopf");
+  else if (kopf) {
     const k = kopf.getBoundingClientRect();
     const hoehe = soll("--rahmen-kopf") + oben;
     if (Math.abs(k.top) > 1) b.push("Kopf beginnt " + Math.round(k.top) + " px unter dem oberen Rand (seine Fläche gehört unter die Statusleiste)");
@@ -516,12 +519,23 @@ const RAHMEN = `(() => {
       if (t && !fuss.contains(t)) { b.push("Fußleiste verdeckt von " + weg(t)); break; }
     }
   }
+  if (seite) {
+    const s = seite.getBoundingClientRect();
+    if (Math.abs(s.top) > 1 || Math.abs(s.bottom - H) > 1) b.push("Leiste links nicht schirmhoch (" + Math.round(s.top) + " bis " + Math.round(s.bottom) + " statt 0 bis " + H + " px)");
+    if (seite.scrollHeight > seite.clientHeight + 1 || seite.scrollWidth > seite.clientWidth + 1) b.push("Leiste links läuft über");
+    for (const e of seite.querySelectorAll("button")) {
+      const r = e.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!t || !seite.contains(t)) { b.push("Leiste links verdeckt von " + (t ? weg(t) : "dem Rand")); break; }
+    }
+  }
   // Nutzbare Breite (HELF-70): der breiteste sichtbare Teil des Inhalts (Fläche mit Grund, Rand oder Schatten, Text,
   // Eingabe) gegen die Schirmbreite; Seitenrand plus Kartenrand plus Innenrand darf nicht zu viel verschenken
   const inhalt = app.querySelector('[data-rahmen="inhalt"]');
   if (!inhalt) b.push("kein Inhalt mit data-rahmen=inhalt");
   else {
-    const W = innerWidth - seitlich;          // die sicheren Ränder quer zählen nicht als verschenkt (KINO-57)
+    const W = innerWidth - seitlich - (seite?.getBoundingClientRect().width ?? 0);          // die sicheren Ränder quer zählen nicht als verschenkt (KINO-57)
     let breitest = 0, welches = null;
     for (const e of inhalt.querySelectorAll("*")) {
       const s = getComputedStyle(e);

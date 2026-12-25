@@ -509,8 +509,9 @@ def test_rahmen_ist_die_eine_wahrheit_der_telefonansicht():
     assert '@import "./rahmen.css";' in (wurzel / "stil" / "alles.css").read_text()
     assert '@import "./rahmen.css";' in (wurzel / "stil" / "leitstand.css").read_text()
     schale = (wurzel / "teile" / "mobil" / "MobilSchale.svelte").read_text()
-    for teil in ("app", "kopf", "inhalt", "fuss"):
+    for teil in ("app", "kopf", "inhalt"):
         assert f'data-rahmen="{teil}"' in schale
+    assert 'data-rahmen={seitlich ? "seite" : "fuss"}' in schale      # quer stehen die Reiter links (UEB-5)
     for datei in (wurzel / "stil").glob("*.css"):
         if datei.name != "rahmen.css":
             text = datei.read_text()
