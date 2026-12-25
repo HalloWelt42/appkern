@@ -689,6 +689,14 @@ mit Finger 17 px (kein Zoom beim Tippen, Zoomen mit zwei Fingern bleibt). Eine T
 Rändern wie am iPhone (`tools/ansicht.sh <adresse> --rahmen`), das Ausrollen verlangt einen befundfreien Lauf für den Stand
 von `frontend/` (Apps ohne Telefonansicht: `"rahmen": false` in `ansicht.json`). Nach Änderungen an viewport, Statusleiste
 oder Manifest die Web-App auf dem iPhone neu zum Home-Bildschirm hinzufügen, sonst zeigt iOS den alten Stand.
+Ebenen über dem ganzen Schirm (Spieler, Vollansicht) halten oben `--rahmen-sicher-oben` frei: unter der Statusleiste kommt
+keine Berührung an.
+
+Nach dem Drehen richtet sich die Telefonansicht selbst neu aus (`lib/ausrichten.ts`): iOS behält sonst mitunter
+Vergrößerung oder Verschiebung der alten Lage, und Tippen trifft daneben. Der Baustein setzt Vergrößerung und Rollstand
+des Rahmens zurück, wartet dabei auf eine offene Tastatur und schreibt nur bei einem Befund einen Eintrag ins Protokoll
+(`anzeige.drehen`, als Warnung, wenn etwas versetzt blieb). Er startet mit `geraetStarten`, also in jeder App mit der
+Schale; eine App mit eigener Schale ruft einmal `ausrichtenStarten()` auf.
 
 Die Adresse im Browser ist ein echter Pfad: der erste Teil wählt den Bereich (`/transkripte`), weitere Teile liest die
 Seite aus `navigation.teile` (`/transkripte/<kennung>`); Zurück und Vor im Browser funktionieren, das Backend liefert

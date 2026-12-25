@@ -1,3 +1,5 @@
+import { ausrichtenStarten } from "./ausrichten";
+
 // Telefon oder Rechner: eigene Ansicht fürs Telefon. Mit Maus (feiner Zeiger) erst bis 600 Pixel Breite, damit ein
 // schmales Fenster oder eine vergrößerte Seite am Rechner die Rechneransicht behält; mit dem Finger (grober Zeiger)
 // wie bisher bis 760 Pixel, und flach im Querformat.
@@ -14,4 +16,5 @@ export function geraetStarten(flacheFenster = false): void {
   const lesen = () => { geraet.mobil = mobil.matches; geraet.quer = mobil.matches && quer.matches; };
   lesen();
   for (const m of [mobil, quer]) m.addEventListener("change", lesen);
+  ausrichtenStarten();
 }

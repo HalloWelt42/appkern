@@ -11,6 +11,7 @@ const NAMEN: Record<string, string> = {
   "anmeldung.abgemeldet": "Abgemeldet",
   "einstellung.geaendert": "Einstellungen geändert",
   "app.eingerichtet": "App eingerichtet",
+  "anzeige.drehen": "Nach dem Drehen neu ausgerichtet",
   "app.oberflaeche_veraltet": "Oberfläche nicht neu gebaut",
 };
 

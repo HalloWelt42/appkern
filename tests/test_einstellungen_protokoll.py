@@ -338,3 +338,21 @@ async def test_protokoll_quittieren(db):
     seite = await p.liste()
     assert seite.gesamt == 3 and await p.offene() == 0
     assert all(e.quittiert_am for e in seite.eintraege if e.stufe != "info")
+
+
+async def test_protokoll_drehen_am_telefon(db):
+    """KINO-252: was nach dem Drehen versetzt war, steht lesbar im Protokoll; bleibt etwas versetzt, als Warnung."""
+    p = Protokoll(db)
+    await p.starten()
+    app = FastAPI()
+    app.include_router(protokoll_router(p))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        behoben = {"haltung": "hoch", "als_app": True, "vorher": ["Seite um 0/47 px gerollt"], "nachher": [], "fenster": "390 x 844"}
+        assert (await c.post("/api/v1/protokoll/drehen", json=behoben)).status_code == 204
+        assert (await c.post("/api/v1/protokoll/drehen", json=behoben | {"beruehrung_px": -47})).status_code == 204
+        assert (await c.post("/api/v1/protokoll/drehen", json=behoben | {"haltung": "schief"})).status_code == 422
+    eintraege = (await p.liste(ereignis="anzeige.drehen")).eintraege
+    assert sorted(e.stufe for e in eintraege) == ["info", "warnung"]
+    warnung = next(e for e in eintraege if e.stufe == "warnung")
+    assert "Berührungen -47 px daneben" in warnung.text and warnung.daten["fenster"] == "390 x 844"
+    assert next(e for e in eintraege if e.stufe == "info").text.endswith("sitzt wieder")

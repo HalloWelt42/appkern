@@ -11,7 +11,7 @@ from fastapi.params import Depends
 from .dienst import Protokoll
 from appkern.auftraege.modelle import Aufraeumen
 
-from .modelle import Seite, Stufe
+from .modelle import Drehbefund, Seite, Stufe
 
 
 def protokoll_router(protokoll: Protokoll, *, prefix: str = "/api/v1/protokoll",
@@ -40,6 +40,11 @@ def protokoll_router(protokoll: Protokoll, *, prefix: str = "/api/v1/protokoll",
     async def aufraeumen(stufen: list[Stufe] = Query(default=[]),
                          aelter_als_tage: int | None = Query(None, ge=0, le=36500)) -> Aufraeumen:
         return Aufraeumen(anzahl=await protokoll.loeschen(stufen=stufen, aelter_als_tage=aelter_als_tage))
+
+    # Drehen am Telefon (KINO-252): die Oberfläche richtet sich selbst neu aus und meldet, was versetzt war
+    @router.post("/drehen", status_code=204)
+    async def drehen(befund: Drehbefund) -> None:
+        await protokoll.eintragen("anzeige.drehen", befund.als_text(), stufe=befund.stufe, daten=befund.model_dump())
 
     # Quittieren (KINO-121): mit einem Klick erledigt; der Eintrag bleibt im Verlauf
     @router.post("/quittieren", response_model=Aufraeumen)

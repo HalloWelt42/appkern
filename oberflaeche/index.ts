@@ -83,6 +83,8 @@ export { abbrechen as auftragAbbrechen, verfolgen as auftraegeVerfolgen, wiederh
 export { fassungVerfolgen } from "./lib/fassung.svelte";
 export { navigationStarten } from "./lib/navigation.svelte";
 export { geraetStarten } from "./lib/geraet.svelte";
+// nach dem Drehen neu ausrichten (KINO-252): steckt in geraetStarten; Apps, die das nicht rufen, starten es selbst
+export { ausrichtenStarten } from "./lib/ausrichten";
 export { pruefen as verbindungenPruefen, verbindungen, verbindungenVerfolgen } from "./lib/verbindungen.svelte";
 export { ANTWORTET_NICHT, KEINE_VERBINDUNG } from "./lib/erreichbar.svelte";
 export { takt, type Takt } from "./lib/takt";
