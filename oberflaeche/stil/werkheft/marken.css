@@ -1,0 +1,30 @@
+/* Marken des Werkhefts: hier stehen nur Farben, Ecken und die Tastenhöhe */
+
+/* Ausnahme: Farbwelt Werkheft vom Nutzer gewählt (UEB-2, HELF-630) */
+:root, [data-theme="hell"] {
+  --hg: #f3ecdf; --leiste: #f3ecdf; --bereich: #f8f2e7; --flaeche: #fffdf8; --karte: #fffdf8; --flaeche-2: #ece3d3;
+  --karte-2: #ece3d3; --karte-3: #e0d5c0; --mulde: #e6dcc9;
+  --text: #221e2b; --text-2: #575160; --text-3: #6a6373; --rand: #e6dcc9; --rand-stark: #cfc3ac;
+  --akzent: #0d6558; --akzent-weich: #d3ebe3; --akzent-flaeche: #117a6b; --auf-akzent: #ffffff; --warn: #a8400f;
+  --wahl: #221e2b; --wahl-text: #ffffff; --kopf-schiene: #e6dcc9; --kopf-taste: #fffdf8;
+  --s1: #0d6558; --s2: #b03a20; --s3: #3b55a8; --s4: #7a5200; --s5: #7a3a96; --s6: #555e00;    /* Rollen als Schrift */
+  --wh-feld-1: #c5eadb; --wh-feld-2: #ffc4b3; --wh-feld-3: #cddcff; --wh-feld-4: #ffd98a; --wh-feld-5: #e8d3f6; --wh-feld-6: #dfe6a4;
+  --wh-mark: #ffe3a1; --wh-jetzt: #e6ecfb; --wh-haupt: #c9472c; --wh-haupt-ueber: #b33c23; --wh-auf-haupt: #ffffff;
+  --wh-schatten: 0 1px 2px rgb(84 64 26 / .14);
+}
+/* Ausnahme: dunkle Fassung derselben Farbwelt (UEB-2) */
+[data-theme="dunkel"] {
+  --hg: #1c1924; --leiste: #1c1924; --bereich: #211d2a; --flaeche: #272331; --karte: #272331; --flaeche-2: #37314a;
+  --karte-2: #37314a; --karte-3: #443d59; --mulde: #15121b;
+  --text: #f5f0e8; --text-2: #c2bac9; --text-3: #a69dae; --rand: #3b3548; --rand-stark: #514962;
+  --akzent: #4fd0b9; --akzent-weich: #1d4a42; --akzent-flaeche: #14806f; --auf-akzent: #ffffff; --warn: #ffa76b;
+  --wahl: #f5f0e8; --wahl-text: #221e2b; --kopf-schiene: #100e15; --kopf-taste: #332e40;
+  --s1: #6fdcc6; --s2: #ff9d86; --s3: #a9bfff; --s4: #ffd27a; --s5: #dcb0ff; --s6: #d3dc7a;
+  --wh-feld-1: #1d5b4e; --wh-feld-2: #74382a; --wh-feld-3: #34467c; --wh-feld-4: #6b4f14; --wh-feld-5: #563b72; --wh-feld-6: #4d5418;
+  --wh-mark: #54431a; --wh-jetzt: #2d3554; --wh-haupt: #c9472c; --wh-haupt-ueber: #d9573b; --wh-auf-haupt: #ffffff;
+  --wh-schatten: none;
+}
+/* Ausnahme: Ecken des Entwurfs Werkheft, vom Nutzer gewählt (UEB-2) */
+:root { --r1: 4px; --r2: 6px; --r3: 8px; --kopf-schiene-innen: 3px; --kopf-schatten: none; --wh-sicht: 34px; --wh-griff: calc((44px - var(--wh-sicht)) / 2); }
+/* Ausnahme: eine Tastenhöhe in jeder Schriftstufe; die Schrift wächst, die Tasten nicht mit (HELF-630) */
+:root[data-schrift] { --knopf-hoehe: 36px; }

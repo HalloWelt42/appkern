@@ -3,12 +3,13 @@
   // Verbindungen, Anzeige, Konto.
   import { anzeige, anzeigeSetzen, THEMEN } from "../../lib/anzeige.svelte";
   import { auftraege as stand } from "../../lib/auftraege.svelte";
+  import { hilfe as fenster } from "../../lib/hilfe.svelte";
   import { gehe } from "../../lib/navigation.svelte";
   import { abmelden, ohneAnmeldung, sitzung } from "../../lib/sitzung.svelte";
   import type { Bereich } from "../../lib/typen";
   import { verbindungen } from "../../lib/verbindungen.svelte";
 
-  let { weitere, auftraege = false }: { weitere: Bereich[]; auftraege?: boolean } = $props();
+  let { weitere, auftraege = false, hilfe = false }: { weitere: Bereich[]; auftraege?: boolean; hilfe?: boolean } = $props();
   const offen = $derived(stand.laufen + stand.warten);
   const konto = $derived(sitzung.konto!);
   const app = $derived(sitzung.app!);
@@ -25,6 +26,9 @@
   {#if auftraege}
     <button class="t-zeile" onclick={() => gehe("auftraege")}><i class="fa-solid fa-list-check"></i><span class="t-text"><span class="t-name">Aufträge</span></span>
       {#if offen}<span class="t-zahl">{offen}</span>{/if}<i class="fa-solid fa-chevron-right" style="font-size:15px; width:auto"></i></button>
+  {/if}
+  {#if hilfe}
+    <button class="t-zeile" onclick={() => fenster.zeigen()}><i class="fa-solid fa-circle-question"></i><span class="t-text"><span class="t-name">Hilfe</span></span><i class="fa-solid fa-chevron-right" style="font-size:15px; width:auto"></i></button>
   {/if}
   <button class="t-zeile" onclick={() => gehe("protokoll")}><i class="fa-solid fa-clock-rotate-left"></i><span class="t-text"><span class="t-name">Protokoll</span></span><i class="fa-solid fa-chevron-right" style="font-size:15px; width:auto"></i></button>
   <button class="t-zeile" onclick={() => gehe("einstellungen")}><i class="fa-solid fa-sliders"></i><span class="t-text"><span class="t-name">Einstellungen</span></span><i class="fa-solid fa-chevron-right" style="font-size:15px; width:auto"></i></button>

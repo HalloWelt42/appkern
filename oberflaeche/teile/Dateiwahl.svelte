@@ -14,6 +14,7 @@
   import { gehe, navigation } from "../lib/navigation.svelte";
   import type { Auftrag, Seite, WahlEintrag, WahlSeite, WahlZweck } from "../lib/typen";
   import { groesse } from "../lib/zeit";
+  import Nachladen from "./Nachladen.svelte";
 
   // `ordner`: der gezeigte Ordner (null: "Meine Dateien"); `kette` meldet den Weg dorthin an die Seite (Chips, Hoch).
   let { zweck, ordner, suche = "", kette = $bindable([]), optionen }: {
@@ -26,8 +27,8 @@
   let fehler = $state("");
   let meldung = $state("");
   let startet = $state(false);
-  const SEITE = 100;   // Zeilen je Seite; ein Ordner kann groß sein
-  let ab = $state(0);
+  const SCHRITT = 100;   // so viele Zeilen kommen beim Rollen dazu; ein Ordner kann groß sein (HELF-630: kein Blättern)
+  let bis = $state(SCHRITT);
 
   const waehlbar = (e: WahlEintrag) =>
     e.typ === "datei" && (zweck.waehlbar ?? ((x: WahlEintrag) => istMedium(x.inhaltstyp)))(e, begleiter[e.id] ?? []);
@@ -74,7 +75,7 @@
     return je;
   });
   const sichtbar = $derived((seite?.eintraege ?? []).filter((e) => !e.haupt_id && (!suche.trim() || e.name.toLowerCase().includes(suche.trim().toLowerCase()))));
-  const zeilen = $derived(sichtbar.slice(ab, ab + SEITE));
+  const zeilen = $derived(sichtbar.slice(0, bis));
   const ordnerZeilen = $derived(zeilen.filter((e) => e.typ === "ordner"));
   const wahlZeilen = $derived(zeilen.filter(waehlbar));
 
@@ -82,7 +83,7 @@
   $effect(() => {
     if (suche !== letzteSuche) {
       letzteSuche = suche;
-      ab = 0;
+      bis = SCHRITT;
     }
   });
 
@@ -154,13 +155,8 @@
     {#if s === "laeuft"}<i class="fa-solid fa-circle-notch fa-spin"></i>{/if} {standText(e)}</span>
 {/snippet}
 
-{#snippet seitenzeile()}
-  {#if sichtbar.length > SEITE}
-    <div class="seitenzeile"><span>{ab + 1} bis {Math.min(ab + SEITE, sichtbar.length)} von {sichtbar.length}</span>
-      <button class="knopf" disabled={ab === 0} onclick={() => (ab = Math.max(0, ab - SEITE))}><i class="fa-solid fa-chevron-left"></i> Zurück</button>
-      <button class="knopf" disabled={ab + SEITE >= sichtbar.length} onclick={() => (ab += SEITE)}>Weiter <i class="fa-solid fa-chevron-right"></i></button>
-    </div>
-  {/if}
+{#snippet mehrZeilen()}
+  {#if sichtbar.length > zeilen.length}<Nachladen geladen={zeilen.length} gesamt={sichtbar.length} einheit="gezeigt" onmehr={() => (bis += SCHRITT)} />{/if}
 {/snippet}
 
 {#snippet startknopf()}
@@ -199,7 +195,7 @@
         <div class="leer">{seite ? zweck.woerter.leer : "Lädt ..."}</div>
       {/each}
     </div>
-    {@render seitenzeile()}
+    {@render mehrZeilen()}
     {#if gewaehlt.length}
       <div class="t-spieler t-wahlleiste">
         <b>{gewaehlt.length} gewählt</b>
@@ -252,5 +248,5 @@
   {#if wahlZeilen.some((e) => stand(e) === "offen")}
     <p class="leer" style="padding:14px">{zweck.woerter.anleitung}</p>
   {/if}
-  {@render seitenzeile()}
+  {@render mehrZeilen()}
 {/if}

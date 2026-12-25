@@ -19,10 +19,10 @@
   import Fuss from "./Fuss.svelte";
   import { einklappenVerfolgen, kopfZeigen, kopfZustand } from "../lib/einklappen.svelte";
 
-  let { bereiche, oeffnen, einstellungen = [], kopf, fuss, schriftzug, unterzeile, praegung, zeichen, marke, auftraegeTitel, kopfNavigation = "pillen", auftraegeReiter = true, kopfMitte, einklappen = false }: {
+  let { bereiche, oeffnen, einstellungen = [], kopf, fuss, schriftzug, unterzeile, praegung, zeichen, marke, auftraegeTitel, kopfNavigation = "pillen", auftraegeReiter = true, kopfMitte, einklappen = false, hilfe = false }: {
     bereiche: Bereich[]; oeffnen?: (a: Anfrage) => Promise<string> | string; einstellungen?: EinstellungsReiter[];
     kopf?: Snippet; fuss?: Snippet; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string; auftraegeTitel?: string;
-    kopfNavigation?: "pillen" | "schlicht" | "zeile" | "flach"; auftraegeReiter?: boolean; kopfMitte?: Snippet; einklappen?: boolean } = $props();
+    kopfNavigation?: "pillen" | "schlicht" | "zeile" | "flach"; auftraegeReiter?: boolean; kopfMitte?: Snippet; einklappen?: boolean; hilfe?: boolean } = $props();
   let mitte = $state<HTMLElement>();
   onMount(() => (einklappen ? einklappenVerfolgen(() => mitte) : undefined));
 
@@ -42,7 +42,7 @@
 </script>
 
 <div class="fenster-voll ak-kopfschale" data-navigation={kopfNavigation}>
-  <Kopfleiste {bereiche} {seite} {schriftzug} {unterzeile} {praegung} {zeichen} {marke} {auftraegeTitel} navigation={kopfNavigation} rechts={kopf} mitte={kopfMitte} {auftraegeReiter}
+  <Kopfleiste {bereiche} {seite} {schriftzug} {unterzeile} {praegung} {zeichen} {marke} {auftraegeTitel} navigation={kopfNavigation} rechts={kopf} mitte={kopfMitte} {auftraegeReiter} mitHilfe={hilfe}
              eingeklappt={einklappen && kopfZustand.eingeklappt} />
   <!-- keine Verbindung zur App zeigt nur der Kopf mit Neuversuch; ein Band darunter sagte dasselbe (KINO-229) -->
   <!-- eine neue Fassung zeigt die Fassungsmarke im Kopf, dazu kurz ein Toast; kein Band mehr (KINO-234). Die zweite

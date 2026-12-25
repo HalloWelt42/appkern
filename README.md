@@ -577,6 +577,15 @@ In `package.json` der App: `"appkern-oberflaeche": "github:HalloWelt42/appkern"`
   minimieren, groß, Suche über alle Themen oder eines mit Zähler und Markierung, Lage und Thema gemerkt, am Telefon
   immer groß). `<Hilfepunkt thema abschnitt />` ist der i-Knopf am Bedienelement, `hilfe.umschalten()` der Knopf Hilfe.
   Stile: `appkern-oberflaeche/hilfe.css` (in `stil.css` schon enthalten).
+  In der Schale genügt `hilfe` an `<Schale>`: Taste im Kopf, Eintrag unter Mehr und das Fenster kommen mit.
+- **Werkheft** (UEB-2, HELF-630): warmes Papier, dunkle Tinte, vier Farbfelder. Laden mit
+  `import "appkern-oberflaeche/werkheft.css"` nach `stil.css`. Es setzt die Marken um und bringt Bausteine mit dem Kürzel
+  `wh-`: `wh-taste` (`haupt`, `quadrat`, `still`, `an`), `wh-wahl` (Reiter und Filter), `wh-feld` mit `data-farbe="1"` bis
+  `"6"` (Auswahl mit Vorsatz, `zweizeilig`), `wh-suche`, `wh-eingabe`, `wh-schreibfeld`, `wh-blatt` (die Fläche, die rollt),
+  `wh-dateien` (Dateiwahl als dichte Liste), `wh-kopfzeile` (Telefon hochkant), `wh-querleiste` (Telefon quer). Tasten sind
+  am Rechner überall 36 Pixel hoch, am Telefon sichtbar 34 und tippbar 44, in jeder Schriftstufe. `<Tafel titel
+  onschliessen>` schwebt über dem Blatt, die Taste dazu trägt `data-tafeltaste`. `<Spieler flach>` ist die Leiste dazu:
+  Säulen in den Farben der `spur`, `tempo` von außen stellbar, `zusatz` für eigene Tasten.
 - **Suchfeld**: `<Suchfeld bind:wert ... />` ist der Baustein `.suche` mit dem X am Ende, das leert wie getippt
   (Ereignis `input`); weitere Eigenschaften und `{@attach ...}` gehen an das Eingabefeld.
 - **Stufenwahl**: `<Stufenwahl wert optionen beschriftung onwahl />` ist die Knopfleiste `.stufen.stufenwahl` mit genau
@@ -729,7 +738,7 @@ Marker, Tempo, Tasten; `kompakt` für das Telefon), `Rueckfrage` (vor dem Lösch
 (`marke`, `genau`, `lesen`, `groesse`, `SPRACHEN`, Sprecherfarben `farbe`), Adressen in die Kellerwolke
 (`inKellerwolke`, `zurueckZurKellerwolke`) und die Namen der Begleiter-Rollen (`ROLLEN`, `daneben`).
 
-`Dateiwahl` blättert durch die Kellerwolke und lässt Dateien für Aufträge der App wählen; was wählbar ist, woran ein
+`Dateiwahl` führt durch die Ordner der Kellerwolke, lädt lange Ordner beim Rollen nach und lässt Dateien für Aufträge der App wählen; was wählbar ist, woran ein
 laufender Auftrag und ein fertiges Ergebnis zu erkennen sind, die Wörter und das Starten beschreibt die App als
 `WahlZweck`, ihre Einstellungen reicht sie als Snippet `optionen` herein. `Rekorder` nimmt im Browser auf (Pegel, Marker,
 Mikrofon wechseln, Live-Mitschrift, jedes Stück sofort im Gerätespeicher); die App richtet das Aufnehmen einmal mit

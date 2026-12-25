@@ -13,6 +13,7 @@
   import Anmeldung from "./Anmeldung.svelte";
   import AppWeg from "./AppWeg.svelte";
   import Einrichtung from "./Einrichtung.svelte";
+  import Hilfe from "./Hilfe.svelte";
   import KopfRechner from "./KopfRechner.svelte";
   import Rechner from "./Rechner.svelte";
   import MobilSchale from "./mobil/MobilSchale.svelte";
@@ -41,6 +42,9 @@
   // `telefonEinklappen`: am Telefon weichen Kopf und Reiter so auf den genannten Seiten (Schlüssel der Bereiche).
   // `telefonQuer`: am quer gehaltenen Telefon stehen die Reiter links statt unten (UEB-5), auf allen Seiten; auf den
   // genannten (Schlüssel der Bereiche) entfällt dann auch der Kopf, Fassung und Störung stehen unter den Reitern.
+  // Der Eintrag "seite/*" nimmt auch ihren Unterseiten den Kopf; sie bieten dann selbst den Weg zurück (HELF-630).
+  // `hilfe`: Taste Hilfe im Kopf und Eintrag unter Mehr, das Fenster bringt die Schale mit; die Themen meldet die App mit
+  // `hilfeThemen` an (HELF-630).
   // `telefonDicht`: am Telefon niedriger Kopf und niedrige Reiter nur mit Symbolen, für Seiten, die Zeilen brauchen (UEB-5).
   // `reiterNamen`: false zeigt die Reiter unten am Telefon nur mit Symbolen (HELF-313); Vorgabe mit Namen.
   // `telefon`: eigene Telefonform der App (eigener Kopf, ohne Reiterleiste; HELF-514). Sie gilt für die Seiten der App;
@@ -49,11 +53,11 @@
   // Rahmens (data-rahmen app, kopf, inhalt aus stil/rahmen.css: fest stehende Seite, Kopf unter der Statusleiste) und
   // erklärt eine eigene Kopfhöhe mit --rahmen-kopf an ihrer Wurzel; die Ansichtsprüfung (--rahmen) misst sie daran.
   let { bereiche = [], fassung, ruhig, oeffnen, einstellungen = [], ansicht = {}, kopf, kopfMitte, navigation: navZusatz, fuss,
-        auftraegeReiter = true, reiterNamen = true, telefon, form = "leiste", schriftzug, unterzeile, praegung, zeichen, marke, auftraegeTitel, kopfNavigation = "pillen", einklappen = false, telefonEinklappen = [], telefonQuer = [], telefonDicht = false }: {
+        auftraegeReiter = true, reiterNamen = true, telefon, form = "leiste", schriftzug, unterzeile, praegung, zeichen, marke, auftraegeTitel, kopfNavigation = "pillen", einklappen = false, telefonEinklappen = [], telefonQuer = [], telefonDicht = false, hilfe = false }: {
     bereiche?: Bereich[]; fassung: string; ruhig?: () => boolean; oeffnen?: (a: Anfrage) => Promise<string> | string;
     einstellungen?: EinstellungsReiter[]; ansicht?: AnzeigeVorgabe; kopf?: Snippet; kopfMitte?: Snippet; navigation?: Snippet;
     fuss?: Snippet; auftraegeReiter?: boolean; reiterNamen?: boolean; telefon?: Snippet; form?: "leiste" | "kopf"; schriftzug?: string; unterzeile?: string;
-    praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string; auftraegeTitel?: string; kopfNavigation?: "pillen" | "schlicht" | "zeile" | "flach"; einklappen?: boolean; telefonEinklappen?: string[]; telefonQuer?: string[]; telefonDicht?: boolean } = $props();
+    praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string; auftraegeTitel?: string; kopfNavigation?: "pillen" | "schlicht" | "zeile" | "flach"; einklappen?: boolean; telefonEinklappen?: string[]; telefonQuer?: string[]; telefonDicht?: boolean; hilfe?: boolean } = $props();
 
   const HAUSSEITEN = new Set(["mehr", "einstellungen", "protokoll", "auftraege", "anfrage"]);
   const eigeneTelefonform = $derived(!!telefon && !HAUSSEITEN.has(navigation.seite));
@@ -99,10 +103,10 @@
 {:else if geraet.mobil && eigeneTelefonform}
   {@render telefon?.()}
 {:else if geraet.mobil}
-  <MobilSchale bereiche={bereiche.filter((b) => b.geraete !== "rechner")} {oeffnen} {einstellungen} {auftraegeReiter} {reiterNamen} einklappen={telefonEinklappen} quer={telefonQuer} dicht={telefonDicht} />
+  <MobilSchale bereiche={bereiche.filter((b) => b.geraete !== "rechner")} {oeffnen} {einstellungen} {auftraegeReiter} {reiterNamen} einklappen={telefonEinklappen} quer={telefonQuer} dicht={telefonDicht} {hilfe} />
 {:else if form === "kopf"}
-  <KopfRechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {fuss} {schriftzug} {unterzeile} {praegung} {zeichen} {marke} {auftraegeTitel} {kopfNavigation} {auftraegeReiter} {kopfMitte} {einklappen} />
+  <KopfRechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {fuss} {schriftzug} {unterzeile} {praegung} {zeichen} {marke} {auftraegeTitel} {kopfNavigation} {auftraegeReiter} {kopfMitte} {einklappen} {hilfe} />
 {:else}
   <Rechner bereiche={bereiche.filter((b) => b.geraete !== "telefon")} {oeffnen} {einstellungen} {kopf} {kopfMitte} navigation={navZusatz} {fuss} />
 {/if}
-{#if sitzung.angemeldet}<VorleseLeiste />{/if}
+{#if sitzung.angemeldet}<VorleseLeiste />{#if hilfe}<Hilfe />{/if}{/if}

@@ -18,12 +18,13 @@
   import type { Bereich, Tastenlicht } from "../lib/typen";
   import { stoerung as stoerungVon, verbindungen } from "../lib/verbindungen.svelte";
   import { fest } from "../lib/stelle.svelte";
+  import { hilfe } from "../lib/hilfe.svelte";
   import Fassungsmarke from "./Fassungsmarke.svelte";
 
   // `auftraegeReiter` false (KINO-125): keine eigene Taste für die Aufträge im Kopf; die App führt anders dorthin
-  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", zeichen = [], marke = "", auftraegeTitel = "Aufträge", rechts, mitte, navigation = "pillen", auftraegeReiter = true, eingeklappt = false }: {
+  let { bereiche, seite, schriftzug, unterzeile = "", praegung = "silber", zeichen = [], marke = "", auftraegeTitel = "Aufträge", rechts, mitte, navigation = "pillen", auftraegeReiter = true, eingeklappt = false, mitHilfe = false }: {
     bereiche: Bereich[]; seite: string; schriftzug?: string; unterzeile?: string; praegung?: "silber" | "gold" | "schlicht"; zeichen?: string[]; marke?: string;
-    auftraegeTitel?: string; rechts?: Snippet; mitte?: Snippet; navigation?: "pillen" | "schlicht" | "zeile" | "flach"; auftraegeReiter?: boolean; eingeklappt?: boolean } = $props();
+    auftraegeTitel?: string; rechts?: Snippet; mitte?: Snippet; navigation?: "pillen" | "schlicht" | "zeile" | "flach"; auftraegeReiter?: boolean; eingeklappt?: boolean; mitHilfe?: boolean } = $props();
   const zeile = $derived(navigation === "zeile");
   // in der Zeile: die erste Gruppe als Wörter, jede weitere als eigener Block mit Symbolen
   const gruppen = $derived.by(() => {
@@ -166,6 +167,8 @@
         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></button>
     {/if}
     {@render rechts?.()}
+    {#if mitHilfe}<button class="rund" type="button" class:aktiv={hilfe.offen} title="Hilfe" aria-label="Hilfe" aria-expanded={hilfe.offen} onclick={() => hilfe.umschalten()}>
+      <i class="fa-solid fa-circle-question"></i></button>{/if}
     <Darstellung />
     {#if !zeile}<button class="rund" type="button" class:aktiv={seite === "protokoll"} title="Protokoll: was in der App geschah" aria-label="Protokoll" onclick={() => umschalten("protokoll")}>
       <i class="fa-solid fa-clock-rotate-left"></i></button>

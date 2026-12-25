@@ -190,6 +190,8 @@ const MESSEN = `(() => {
     const s = stil(e);
     // Eingabefelder rollen ihren Text selbst; das ist kein Überlauf der Seite
     if (s.display === "none" || s.overflowX === "visible" || s.textOverflow === "ellipsis" || ["INPUT", "TEXTAREA", "SELECT"].includes(e.tagName)) continue;
+    // nur für Vorleseprogramme: ein Pixel groß und ganz weggeschnitten, das sieht niemand (HELF-630)
+    if (s.position === "absolute" && e.clientWidth <= 1 && e.clientHeight <= 1 && s.clipPath !== "none") continue;
     const eigenesRollfeld = (s.overflowX === "auto" || s.overflowX === "scroll") && e.scrollHeight <= e.clientHeight + 1;
     if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && !eigenesRollfeld) {
       // was am weitesten hinausragt (ohne den Rahmen selbst), damit der Befund die Ursache nennt

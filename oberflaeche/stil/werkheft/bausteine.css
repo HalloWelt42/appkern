@@ -1,0 +1,124 @@
+/* Bausteine des Werkhefts: Taste, Wahl, Suche, Farbfeld, Blatt, Tafel, Tasten am Telefon, flacher Spieler */
+.wh-zahl { font-variant-numeric: tabular-nums; }
+.wh-leise { color: var(--text-3); }
+.wh-luft { flex: 1; }
+
+/* == Taste == auf dem Grund wie Papier; auf dem Papier eine Stufe dunkler (--wh-taste-flaeche der Umgebung) */
+.wh-taste { height: var(--knopf-hoehe); padding: 0 var(--a3); border: 0; border-radius: var(--r2); background-color: var(--wh-taste-flaeche, var(--flaeche)); color: var(--text);
+  font: inherit; font-size: var(--gross); font-weight: 500; line-height: 1.2; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--a2); white-space: nowrap; cursor: pointer; flex: none; }
+.wh-taste:not(:disabled):hover { background-color: var(--wh-taste-ueber, var(--flaeche-2)); }
+.wh-taste:disabled { color: var(--text-3); cursor: default; }
+.wh-taste.quadrat { width: var(--knopf-hoehe); padding: 0; }
+.wh-taste.still { background-color: transparent; }
+.wh-taste.still:hover { background-color: var(--wh-taste-ueber, var(--flaeche-2)); }
+.wh-taste.an:not(:disabled) { background-color: var(--wahl); color: var(--wahl-text); }
+.wh-taste:is(.an, .haupt):disabled { background-color: var(--karte-3); color: var(--text-2); }
+.wh-taste.haupt:not(:disabled) { background-color: var(--wh-haupt); color: var(--wh-auf-haupt); }
+.wh-taste.haupt { font-weight: 600; }
+.wh-taste.haupt:not(:disabled):hover { background-color: var(--wh-haupt-ueber); }
+
+/* == Wahl == mehrere Möglichkeiten in einer Schiene, die gewählte dunkel */
+.wh-wahl { display: inline-flex; gap: 2px; height: var(--knopf-hoehe); padding: 3px; border-radius: var(--r2); background-color: var(--mulde); flex: none; }
+.wh-wahl button { height: 100%; padding: 0 var(--a3); border: 0; border-radius: var(--r1); background-color: transparent; color: var(--text-2); font: inherit; font-size: var(--gross); font-weight: 500; line-height: 1.2;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--a2); white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
+.wh-wahl button:hover { color: var(--text); }
+.wh-wahl button.an { background-color: var(--wahl); color: var(--wahl-text); font-weight: 600; }
+
+/* == Suche und Eingabe == gleich hoch wie die Tasten daneben */
+.wh-suche.suche { height: var(--knopf-hoehe); min-width: 0; padding-inline: var(--a3); border: 0; background: var(--flaeche); font-size: var(--gross); }
+.suche .leeren { flex: none; width: 28px; height: 28px; margin-inline-end: -8px; padding: 0; border: 0; border-radius: var(--r1); background: none; color: var(--text-3); font-size: var(--klein); cursor: pointer; }
+.suche .leeren:hover { color: var(--text); }
+.wh-eingabe { height: var(--knopf-hoehe); min-width: 0; padding: 0 var(--a3); border: 0; outline: 0; border-radius: var(--r2); background-color: var(--flaeche); color: var(--text); font: inherit; font-size: var(--gross); }
+.wh-eingabe::placeholder { color: var(--text-3); }
+
+/* == Farbfeld == eine Angabe, die ganze Fläche ist die Auswahl; einzeilig in Leisten, `zweizeilig` mit dem Namen darüber */
+.wh-feld { --wh-farbe: var(--flaeche); min-width: 0; height: var(--knopf-hoehe); border-radius: var(--r2); background-color: var(--wh-farbe); display: flex; }
+.wh-feld[data-farbe="1"] { --wh-farbe: var(--wh-feld-1); } .wh-feld[data-farbe="2"] { --wh-farbe: var(--wh-feld-2); } .wh-feld[data-farbe="3"] { --wh-farbe: var(--wh-feld-3); }
+.wh-feld[data-farbe="4"] { --wh-farbe: var(--wh-feld-4); } .wh-feld[data-farbe="5"] { --wh-farbe: var(--wh-feld-5); } .wh-feld[data-farbe="6"] { --wh-farbe: var(--wh-feld-6); }
+.wh-feld:hover { background-color: color-mix(in srgb, var(--wh-farbe) 90%, var(--text)); }
+.wh-feld > .auswahl { width: 100%; min-width: 0; }
+.wh-feld .auswahl-knopf { width: 100%; height: 100%; padding: 0 var(--a3); border: 0; background: none; gap: var(--a2); font-size: var(--gross); }
+.wh-feld .auswahl-vorsatz { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.wh-feld .auswahl-text { flex: 0 1 auto; text-align: start; }
+.wh-feld .auswahl-pfeil { margin-inline-start: auto; color: inherit; opacity: .6; }
+.wh-feld .auswahl-liste button { font-size: var(--gross); }
+.wh-feld.zweizeilig { height: 46px; }
+.wh-feld.zweizeilig .auswahl-knopf { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 var(--a2); line-height: 1.2; }
+.wh-feld.zweizeilig .auswahl-vorsatz { font-size: var(--klein); font-weight: 400; text-align: start; color: color-mix(in srgb, var(--text) 82%, var(--wh-farbe)); }
+.wh-feld.zweizeilig .auswahl-text { grid-column: 1; grid-row: 2; font-weight: 600; }
+.wh-feld.zweizeilig .auswahl-pfeil { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+/* dasselbe Feld zum Schreiben */
+.wh-schreibfeld { display: grid; align-content: center; min-width: 0; min-height: 46px; padding: var(--a1) var(--a3); border-radius: var(--r2); background-color: var(--bereich); line-height: 1.2; }
+.wh-schreibfeld > span { font-size: var(--klein); color: var(--text-2); }
+.wh-schreibfeld > :is(input, textarea) { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: var(--gross); font-weight: 600; resize: none; }
+.wh-schreibfeld > textarea { font-weight: 400; line-height: 1.4; }
+.wh-schreibfeld:focus-within { background-color: var(--flaeche-2); }
+
+/* == Blatt == Papier auf dem Grund, rollt in sich */
+.wh-blatt { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: clip; margin-inline: var(--a4); background-color: var(--flaeche); border-radius: var(--r3) var(--r3) 0 0; box-shadow: var(--wh-schatten);
+  --wh-taste-flaeche: var(--flaeche-2); --wh-taste-ueber: var(--karte-3); }
+
+/* == Dateien == die Dateiwahl (teile/Dateiwahl.svelte) als dichte Liste auf dem Blatt; die Wahl zeigt die Fläche */
+.wh-dateien { padding-block-end: var(--a3); }
+.wh-dateien .hinweis-band { margin: 0; padding: var(--a2) var(--a3); border-radius: 0; background-color: transparent; color: var(--text-3); font-size: var(--klein); }
+.wh-dateien :is(.zeile, .t-zeile) { min-height: 46px; margin: 0; padding: 3px var(--a3); border: 0; border-block-start: 1px solid var(--rand); border-radius: 0; background: none; box-shadow: none; outline: 0; line-height: 1.25; }
+.wh-dateien .zeile { grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 0 var(--a3); }
+.wh-dateien .zeile .art { width: 28px; height: 28px; background: none; }
+.wh-dateien .zeile:not(.nicht-waehlbar):hover { background-color: var(--bereich); }
+.wh-dateien :is(.zeile, .t-zeile).gewaehlt, .wh-dateien .zeile.gewaehlt:hover { background-color: var(--akzent-weich); }
+.wh-dateien :is(.zeile .name, .t-name) { font-weight: 500; }
+.wh-dateien :is(.zeile .meta, .t-meta) { margin: 0; }
+.wh-dateien :is(.t-liste, .t-ansicht) { margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.wh-dateien .t-gruppe { margin: 0; padding: var(--a2) var(--a3) var(--a1); }
+.wh-dateien :is(.optionen, .t-wahlleiste) { position: sticky; z-index: 3; margin: 0; padding: var(--a1) var(--a3); border-radius: 0; background-color: var(--flaeche-2); box-shadow: none; }
+.wh-dateien .optionen { inset-block-start: 0; min-height: 46px; }
+.wh-dateien .t-wahlleiste { inset: auto 0 calc(-1 * var(--a3)); }
+.wh-dateien .knopf { height: var(--knopf-hoehe); min-height: 0; padding: 0 var(--a3); border: 0; border-radius: var(--r2); font-size: var(--gross); }
+.wh-dateien .knopf.primaer { background: var(--wh-haupt); color: var(--wh-auf-haupt); }
+
+/* == Tafel == schwebt über dem Blatt; ein Tipp daneben schließt sie (teile/Tafel.svelte) */
+.wh-tafel { position: absolute; z-index: 7; max-height: calc(100% - 16px); overflow-y: auto; display: grid; gap: var(--a2); align-content: start; padding: var(--a3); background-color: var(--flaeche); border-radius: var(--r3);
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--schattenfarbe) 34%, transparent); --wh-taste-flaeche: var(--flaeche-2); --wh-taste-ueber: var(--karte-3); }
+[data-theme="dunkel"] .wh-tafel { background-color: var(--karte-2); --wh-taste-flaeche: var(--karte-3); --wh-taste-ueber: var(--flaeche); --mulde: var(--bereich); }
+/* offene Listen dürfen über den Rand der Tafel stehen */
+.wh-tafel:has(.auswahl-liste) { overflow: visible; }
+.wh-tafel-titel { margin: 0; font-size: var(--gross); font-weight: 600; line-height: 1.3; }
+.wh-tafel-zeile { display: flex; align-items: center; gap: var(--a2); min-width: 0; }
+
+/* == Telefon == Tasten sichtbar 34, tippbar 44; hochkant im Kopf der App, quer rechts neben dem Blatt */
+:is(.wh-kopfzeile, .wh-querleiste, .wh-telefon) :is(.wh-taste, .wh-eingabe) { height: 44px; border: var(--wh-griff) solid transparent; background-clip: padding-box; border-radius: calc(var(--r2) + var(--wh-griff)); }
+:is(.wh-kopfzeile, .wh-querleiste, .wh-telefon) .wh-taste { padding-inline: 8px; }
+:is(.wh-kopfzeile, .wh-querleiste, .wh-telefon) .wh-taste.quadrat { width: 44px; padding: 0; }
+:is(.wh-kopfzeile, .wh-querleiste, .wh-telefon) .wh-wahl { height: 44px; padding-block: 0; border-block: var(--wh-griff) solid transparent; background-clip: padding-box; border-radius: calc(var(--r2) + var(--wh-griff)); }
+:is(.wh-kopfzeile, .wh-querleiste, .wh-telefon) .wh-wahl button { flex: 1 1 auto; height: 44px; margin-block: calc(-1 * var(--wh-griff)); padding-inline: 8px; border: calc(var(--wh-griff) + 3px) solid transparent; border-inline-width: 0; background-clip: padding-box; border-radius: calc(var(--r1) + var(--wh-griff)); }
+.wh-kopfzeile { flex: 1; min-width: 0; display: flex; align-items: center; color: var(--text); }
+.wh-kopfzeile > .wh-taste { flex: 0 0 auto; }
+.wh-kopfzeile > .wh-taste.quadrat { flex: 0 1 44px; min-width: 36px; border-inline-width: 4px; }
+.wh-kopfzeile > .wh-taste.quadrat:not(.an, .haupt) { background-color: transparent; }
+.wh-kopfzeile > b { flex: 1; min-width: 0; padding-inline: 2px 6px; font-size: calc(var(--gross) + 1px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wh-kopfzeile > .wh-wahl { flex: 0 1 auto; min-width: 0; margin-inline-end: auto; }
+/* im Kopf trägt die gewählte Möglichkeit ihren Namen, die anderen ihr Zeichen */
+.wh-kopfzeile > .wh-wahl button.an > i { display: none; }
+.wh-kopfzeile > .wh-wahl button { padding-inline: 7px; }
+/* sehr schmale Telefone: alle Möglichkeiten nur als Zeichen, die Fläche zeigt die Wahl */
+@media (max-width: 374px) {
+  .wh-kopfzeile > .wh-wahl .wh-wort { display: none; }
+  .wh-kopfzeile > .wh-wahl button.an > i { display: inline; }
+}
+.wh-kopfzeile .wh-suche.suche { flex: 1; height: var(--wh-sicht); margin-inline: 4px; }
+.wh-querleiste { position: absolute; inset-block: 0; right: 0; z-index: 6; width: 50px; padding-block: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.wh-querleiste > .wh-taste { width: 44px; padding: 0; gap: 2px; flex: 0 1 44px; min-height: 36px; }
+.wh-vierfarben { display: grid; grid-template-columns: 11px 11px; gap: 3px; }
+.wh-vierfarben s { height: 11px; border-radius: 3px; background-color: var(--wh-feld-1); }
+.wh-vierfarben s:nth-child(2) { background-color: var(--wh-feld-2); } .wh-vierfarben s:nth-child(3) { background-color: var(--wh-feld-3); } .wh-vierfarben s:nth-child(4) { background-color: var(--wh-feld-4); }
+
+/* == Flacher Spieler == eine Leiste auf dem Grund, die Wellenform trägt die Farben der Rollen (Spieler `flach`) */
+.spieler.flach { flex: none; position: static; display: flex; align-items: center; gap: var(--a2); height: 56px; padding: 0 var(--a4); background: none; box-shadow: none; }
+.spieler.flach .welle { flex: 1; min-width: 60px; height: 34px; margin-inline: var(--a1); }
+.spieler.flach .leinwand { inset: 0; height: 100%; }
+.spieler.flach .abspielkopf { top: 0; bottom: 0; }
+.spieler.flach .zeitangabe { font-family: inherit; font-size: var(--gross); color: var(--text); font-variant-numeric: tabular-nums; }
+.spieler.flach .zeitangabe span { color: var(--text-3); }
+.spieler.flach.eng { height: 46px; padding: 0; gap: 0; }
+.spieler.flach.eng .zeitangabe { font-size: var(--klein); padding-inline-end: var(--a1); }
+.spieler.flach .wh-tempo { width: 6.2em; }

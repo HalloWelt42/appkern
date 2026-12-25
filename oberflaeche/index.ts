@@ -21,6 +21,7 @@ export { default as Gestaltung } from "./teile/Gestaltung.svelte";
 export { default as Hilfe } from "./teile/Hilfe.svelte";
 export { default as Hilfepunkt } from "./teile/Hilfepunkt.svelte";
 export { default as Suchfeld } from "./teile/Suchfeld.svelte";
+export { default as Tafel } from "./teile/Tafel.svelte";
 export { default as EinstellungsZeile } from "./teile/EinstellungsZeile.svelte";
 export { default as PaarListe } from "./teile/PaarListe.svelte";
 export { default as VorleseKnopf } from "./teile/VorleseKnopf.svelte";

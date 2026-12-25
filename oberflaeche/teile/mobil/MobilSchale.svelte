@@ -24,11 +24,12 @@
   // `einklappen`: Seiten (Schlüssel der Bereiche), auf denen Kopf und Reiter beim Rollen nach unten weichen und beim
   // Hochrollen wiederkommen, etwa im Lesefluss (HELF-537); der sichere Rand oben bleibt frei
   // `quer`: am quer gehaltenen Telefon stehen die Reiter links statt unten (UEB-5), damit die knappe Höhe dem Inhalt
-  // bleibt; die genannten Seiten kommen dann auch ohne Kopf aus, seine Marken stehen unter den Reitern
+  // bleibt; die genannten Seiten ("seite/*": ihre Unterseiten) kommen dann auch ohne Kopf aus, seine Marken stehen unter
+  // den Reitern
   // `dicht`: niedriger Kopf und niedrige Reiter nur mit Symbolen, damit der Inhalt mehr Zeilen bekommt (UEB-5)
-  let { bereiche, oeffnen, einstellungen = [], auftraegeReiter = true, reiterNamen = true, einklappen = [], quer = [], dicht = false }: {
+  let { bereiche, oeffnen, einstellungen = [], auftraegeReiter = true, reiterNamen = true, einklappen = [], quer = [], dicht = false, hilfe = false }: {
     bereiche: Bereich[]; oeffnen?: (a: Anfrage) => Promise<string> | string; einstellungen?: EinstellungsReiter[];
-    auftraegeReiter?: boolean; reiterNamen?: boolean; einklappen?: string[]; quer?: string[]; dicht?: boolean } = $props();
+    auftraegeReiter?: boolean; reiterNamen?: boolean; einklappen?: string[]; quer?: string[]; dicht?: boolean; hilfe?: boolean } = $props();
 
   onMount(() => {
     const a = verfolgen();
@@ -49,7 +50,7 @@
   // ein Seitenwechsel zeigt Kopf und Reiter wieder
   $effect(() => { void seite; void navigation.teile.join("/"); kopfZeigen(); });
   const seitlich = $derived(geraet.quer && quer.length > 0);
-  const ohneKopf = $derived(seitlich && quer.includes(seite) && !navigation.teile.length);
+  const ohneKopf = $derived(seitlich && quer.includes(navigation.teile.length ? `${seite}/*` : seite));
   const bereich = $derived(bereiche.find((b) => b.schluessel === seite));
   const unterMehr = $derived(seite === "protokoll" || seite === "einstellungen" || (seite === "auftraege" && !auftraegeReiter)
                              || weitere.some((b) => b.schluessel === seite));
@@ -121,7 +122,7 @@
     {:else if seite === "einstellungen"}
       <Einstellungen reiter={einstellungen} />
     {:else if seite === "mehr"}
-      <MobilMehr {weitere} auftraege={!auftraegeReiter} />
+      <MobilMehr {weitere} auftraege={!auftraegeReiter} {hilfe} />
     {:else}
       <MobilAuftraege />
     {/if}

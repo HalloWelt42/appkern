@@ -1,0 +1,6 @@
+/* Werkheft (UEB-2, HELF-630): warmes Papier, dunkle Tinte, vier Farbfelder; gewählt für Übersetzer und Vertonung. Eine App
+   lädt es nach stil.css (`appkern-oberflaeche/werkheft.css`): es setzt die Marken des Appkerns um und bringt die Bausteine
+   der Seiten mit, alle mit dem Kürzel wh-. Eine Tastenhöhe je Bereich: am Rechner --knopf-hoehe, am Telefon sichtbar
+   --wh-sicht und mit durchsichtigem Rand 44 Pixel tippbar. */
+@import "./werkheft/marken.css";
+@import "./werkheft/bausteine.css";

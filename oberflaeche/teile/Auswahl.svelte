@@ -4,6 +4,7 @@
   // für die Liste (etwa in einer Leiste am unteren Rand) und ist darüber mehr, klappt sie nach oben auf (GSP-5). Die
   // Liste steht mittig unter dem Knopf, in schmalen Fenstern (Telefon) mittig im Fenster, immer mit Abstand zum Rand und
   // nie breiter als das Fenster (RAD-92).
+  // `vorsatz` nennt im Knopf vor dem Wert, was hier gewählt wird; `kurz` an einer Möglichkeit ist ihr Name im Knopf (HELF-630).
   let {
     wert = $bindable(),
     optionen,
@@ -11,14 +12,16 @@
     titel = "",
     klein = false,
     platzhalter = "",
+    vorsatz = "",
     onwahl,
   }: {
     wert: T;
-    optionen: { wert: T; titel: string; hinweis?: string; aufgabe?: string }[];
+    optionen: { wert: T; titel: string; kurz?: string; hinweis?: string; aufgabe?: string }[];
     symbol?: string;
     titel?: string;
     klein?: boolean;
     platzhalter?: string;
+    vorsatz?: string;
     onwahl?: (w: T) => void;
   } = $props();
 
@@ -31,7 +34,7 @@
   const SCHMAL = 600;
   let wurzel: HTMLElement;
   const gewaehlt = $derived(optionen.find((o) => o.wert === wert));
-  const anzeige = $derived(gewaehlt?.titel ?? "");
+  const anzeige = $derived(gewaehlt?.kurz ?? gewaehlt?.titel ?? "");
 
   function waehlen(w: T) {
     wert = w;
@@ -71,7 +74,7 @@
 <span class="auswahl" bind:this={wurzel}>
   <button class="auswahl-knopf" class:klein type="button" title={titel || undefined} aria-haspopup="listbox" aria-expanded={offen}
           onclick={umschalten}>
-    {#if symbol}<i class="fa-solid {symbol}"></i>{/if}{#if anzeige}<span class="auswahl-text">{anzeige}{#if gewaehlt?.aufgabe}<span class="auswahl-aufgabe">{` · ${gewaehlt.aufgabe}`}</span>{/if}</span>{:else if platzhalter}<span class="auswahl-text platzhalter">{platzhalter}</span>{/if}<i class="fa-solid fa-chevron-down auswahl-pfeil"></i>
+    {#if symbol}<i class="fa-solid {symbol}"></i>{/if}{#if vorsatz}<span class="auswahl-vorsatz">{vorsatz}</span>{/if}{#if anzeige}<span class="auswahl-text">{anzeige}{#if gewaehlt?.aufgabe}<span class="auswahl-aufgabe">{` · ${gewaehlt.aufgabe}`}</span>{/if}</span>{:else if platzhalter}<span class="auswahl-text platzhalter">{platzhalter}</span>{/if}<i class="fa-solid fa-chevron-down auswahl-pfeil"></i>
   </button>
   {#if offen}
     <span class="auswahl-liste" class:oben role="listbox" use:einpassen>
