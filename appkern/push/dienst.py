@@ -12,7 +12,7 @@ import json
 import logging
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime
 from urllib.parse import urlsplit
 
@@ -181,9 +181,10 @@ class Push:
         await self.db.ausfuehren("UPDATE appkern_push_abos SET name = ? WHERE konto = ? AND name IS NOT ?", (name, konto, name))
 
     async def geraete(self, konto: str) -> list[Geraet]:
+        """Geräte einer Person, `konto` wie beim Senden als Kennung oder Name."""
         await self._bereit()
-        zeilen = await self.db.zeilen("SELECT endpunkt, geraet, angelegt, zuletzt FROM appkern_push_abos WHERE konto = ? "
-                                      "ORDER BY angelegt", (konto,))
+        zeilen = await self.db.zeilen("SELECT endpunkt, geraet, angelegt, zuletzt FROM appkern_push_abos "
+                                      "WHERE konto = ? OR name = ? ORDER BY angelegt", (konto, konto))
         return [Geraet(id=geraet_id(z["endpunkt"]), name=z["geraet"], angelegt=z["angelegt"], zuletzt=z["zuletzt"])
                 for z in zeilen]
 
@@ -196,12 +197,14 @@ class Push:
                 return True
         return False
 
-    async def senden(self, konto: str, m: Mitteilung) -> Versand:
-        """An alle Geräte der Person, `konto` als Kennung oder Name. Scheitert nie: Fehler stehen im Ergebnis und im
-        Protokoll der App."""
+    async def senden(self, konto: str, m: Mitteilung, geraete: Collection[str] | None = None) -> Versand:
+        """An alle Geräte der Person, `konto` als Kennung oder Name; mit `geraete` nur an die mit diesen Kennungen (aus
+        `geraete()`). Scheitert nie: Fehler stehen im Ergebnis und im Protokoll der App."""
         await self._bereit()
         abos = await self.db.zeilen("SELECT endpunkt, p256dh, auth FROM appkern_push_abos WHERE konto = ? OR name = ?",
                                     (konto, konto))
+        if geraete is not None:
+            abos = [a for a in abos if geraet_id(a["endpunkt"]) in geraete]
         ergebnis = Versand()
         if not abos:
             return ergebnis

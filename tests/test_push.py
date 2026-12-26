@@ -97,6 +97,12 @@ async def test_abo_versand_und_wegfall(umgebung):
 
     assert (await c.post("/api/v1/push/probe", headers=h)).json() == {"zugestellt": 1, "entfernt": 0, "fehler": 0}
     assert dienste.telefon.angekommen[-1]["text"] == "Probe: Mitteilungen kommen auf diesem Gerät an."
+    # HELF-726: nur an gewählte Geräte, die Person als Kennung oder mit ihrem Namen
+    vorher = len(dienste.telefon.angekommen)
+    assert [g.id for g in await geruest.push.geraete("chef")] == [telefon["id"]]
+    assert (await geruest.push.senden("1", Mitteilung(titel="Nur dort"), ["anderes"])).zugestellt == 0
+    assert (await geruest.push.senden("chef", Mitteilung(titel="Hier"), [telefon["id"], "anderes"])).zugestellt == 1
+    assert [a["titel"] for a in dienste.telefon.angekommen[vorher:]] == ["Hier"]
     # KINO-123: an alle Geräte aller Konten, für Hinweise der App selbst
     v = await geruest.push.an_alle(Mitteilung(titel="Kinosaal: 3 neu", url="/einstellungen/hinweise"))
     assert (v.zugestellt, v.fehler) == (1, 0) and dienste.telefon.angekommen[-1]["titel"] == "Kinosaal: 3 neu"
