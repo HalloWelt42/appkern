@@ -762,6 +762,10 @@ Eine Spracheingabe ohne Datei nutzt dieselbe Aufnahme ohne den Rekorder: `aufneh
 vor (`new Tonwahl(app)` merkt sie je Gerät und kennt Verbrauch, freien Platz und Restzeit); FLAC und WAV schneidet der Rekorder
 verlustfrei als WAV mit, das gewünschte Ziel steht an der Aufnahme als `ziel`, umwandeln muss es die App. Nimmt das Gerät
 nichts mehr an, bleiben die weiteren Stücke im Arbeitsspeicher und `aufnahme.fehler` sagt es (HELF-713).
+Mit `server: { pfad, angaben }` geht jedes Stück schon während der Aufnahme ans Backend der App (Weg und Antworten stehen
+in `lib/stueckversand.ts`); `aufnahme.gesichert` sagt, ob alles bis eben dort liegt. Nach `aufnahmeBeenden` setzt
+`aufnahmeAbschliessen(id)` dort zusammen und liefert die Kennung, `aufnahmenNachreichen()` holt beim Öffnen und nach einer
+Störung nach, was liegen blieb, und `aufnahmeVerwerfen(id)` verwirft auch dort (HELF-719).
 `einzelton.umschalten(kennung, adresse)` spielt kurze Töne im Tippen (am iPhone sonst stumm), `vorleser.umschalten(kennung,
 pfad, daten)` liest einen Strom der Vertonung vor (POST an einen Weg der App, je Zeile `satz` mit Base64-WAV,
 `ende`, `fehler`): Satz für Satz lückenlos in einem AudioContext, `vorleser.satz` zum Mitlesen (gestellt nach der Uhr des Tons), `vorleser.stelle()` für die

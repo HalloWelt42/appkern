@@ -64,7 +64,7 @@ export { einstellungen, einstellungenLaden, einstellungenSpeichern, einstellungS
 export { push, pushAusschalten, pushEinschalten, pushGeraete, pushGeraetEntfernen, pushGeraetName, pushLage, pushProbe, pushStarten,
          type PushGeraet, type PushLage, type PushVersand } from "./lib/push.svelte";
 export { hochladen, uploadEntfernen, uploads, type Upload } from "./lib/hochladen.svelte";
-export { abbrechen as aufnahmeAbbrechen, alsDatei as aufnahmeAlsDatei, aufnahme, aufnahmeEinrichten, beenden as aufnahmeBeenden,
+export { abbrechen as aufnahmeAbbrechen, abschliessen as aufnahmeAbschliessen, nachreichen as aufnahmenNachreichen, alsDatei as aufnahmeAlsDatei, aufnahme, aufnahmeEinrichten, beenden as aufnahmeBeenden,
          geraeteLaden, gespeicherte as gespeicherteAufnahmen, markerSetzen as aufnahmeMarker, mitschriftAbwarten,
          pause as aufnahmePause, quelleWechseln, starten as aufnehmen,
          tonFortsetzen as aufnahmeFortsetzen, verwerfen as aufnahmeVerwerfen, type AufnahmeEinrichtung, type Gespeichert,

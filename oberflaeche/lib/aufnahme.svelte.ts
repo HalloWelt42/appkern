@@ -5,6 +5,8 @@
 // Der Rekorder liefert alle zwei Sekunden ein Stück, das sofort in den Gerätespeicher (IndexedDB) geht: eine Aufnahme
 // übersteht ein Neuladen oder einen Absturz und lässt sich danach noch hochladen. Nach dem Beenden wird sie eine Datei;
 // erst wenn sie in der Kellerwolke liegt, verschwindet sie vom Gerät. Transkribiert wird nur, wenn der Nutzer es will.
+// Nennt die App einen Weg (`server`), geht jedes Stück zusätzlich gleich ans Backend (stueckversand.ts): dann übersteht die
+// Aufnahme auch ein verlorenes Gerät. Ohne Verbindung läuft sie weiter und das Fehlende kommt nach.
 // Die Live-Mitschrift schneidet den Ton an Sprechpausen in Stücke (höchstens 15 s), wandelt sie in 16 kHz WAV und
 // schickt sie nacheinander an den Hördienst der App (Feld "datei", Antwort {text}); der Text erscheint, während weiter
 // aufgenommen wird. Ohne Hördienst gibt es keine Live-Mitschrift. Eine Spracheingabe (nur Text, keine Datei) beendet,
@@ -13,6 +15,7 @@
 import { token } from "./api.svelte";
 import { arbeit } from "./arbeit.svelte";
 import { mitschnitt, wavKopf, type PcmArt } from "./pcm";
+import { abschliessen as abschliessenAufServer, Stueckversand, verwerfenAufServer, type Lesen } from "./stueckversand";
 import { tonZiel, verlustfrei, type TonWahl, type TonZiel } from "./tonwahl.svelte";
 
 const STUECK_MS = 2000;
@@ -29,11 +32,17 @@ const PEGEL_UNTEN_DB = -60;
 const STILL_DB = -50;
 const STILL_MELDEN_MS = 3000;
 
+// `name` ist der getippte ohne Endung; leer gilt der vorgeschlagene. Alles Weitere reicht der Baustein nur durch.
+export type ServerAngaben = { name?: string } & Record<string, unknown>;
+
 export interface AufnahmeEinrichtung {
   app: string;              // Name der App: Gerätespeicher "<app>-aufnahmen", gemerktes Mikrofon "<app>_mikrofon"
   hoeren: string | null;    // Hördienst der App für die Live-Mitschrift (Pfad unter /api/v1, etwa "/hoeren"); null: ohne
   name: string;             // Anfang vorgeschlagener Namen ("Sprachnotiz 2026-10-18 14-05")
   ton?: () => TonWahl;      // Format, Qualität und Kanäle (Tonwahl); ohne: wie der Browser es von sich aus macht
+  // Stücke schon während der Aufnahme ans Backend: Weg unter /api/v1 und was es außer Name, Typ, Format und Marken wissen
+  // muss (der getippte Name, der Ordner); ohne bleibt die Aufnahme bis zum Hochladen nur auf dem Gerät
+  server?: { pfad: string; angaben: () => ServerAngaben };
 }
 
 let einrichtung: AufnahmeEinrichtung | null = null;
@@ -62,6 +71,8 @@ export interface Gespeichert {
   marker: { zeit: number; titel: string }[];
   groesse: number;
   pcm?: PcmArt;             // unveränderter Ton: die Stücke sind PCM, den Kopf der WAV-Datei setzt `alsDatei`
+  angaben?: ServerAngaben;  // was die App dem Backend dazu sagt (`server.angaben`), Stand beim letzten Stück
+  behalten?: boolean;       // beendet oder schon zum Teil beim Backend: wird von selbst nachgereicht
   ziel?: TonZiel;           // das gewählte Format; schreibt der Browser ein anderes, wandelt die App nach dem Hochladen um
 }
 
@@ -90,6 +101,8 @@ export const aufnahme = $state({
   marker: [] as { zeit: number; titel: string }[],
   name: "",
   fehler: "",
+  // ob alles bis eben auch beim Backend liegt; null, wenn die App das nicht nutzt oder es sich noch nicht gezeigt hat
+  gesichert: null as boolean | null,
   geraete: [] as { id: string; name: string; kanaele: number | null }[],   // kanaele: höchstens, null wenn unbekannt
   geraet: "",
   hoerbar: false,           // die App hat einen Hördienst: Live-Mitschrift möglich
@@ -115,6 +128,9 @@ let aktuell: Gespeichert | null = null;
 let takt: ReturnType<typeof setInterval> | null = null;
 let zuletzt = 0;
 let schreiben: Promise<void> = Promise.resolve();
+let versand: Stueckversand | null = null;
+let reihe: (IDBValidKey | Blob)[] = [];         // die Stücke der laufenden Aufnahme: Schlüssel im Gerätespeicher oder sie selbst
+let freigeben: (() => void) | null = null;
 
 // --- Gerätespeicher ---------------------------------------------------------------------------------------------
 
@@ -153,23 +169,30 @@ function merken(a: Gespeichert): Promise<unknown> {
 }
 
 // Als Bytes, nicht als Blob: den nimmt Safari in privaten Fenstern nicht an. Ältere Aufnahmen liegen noch als Blob.
-async function stueckAblegen(id: string, daten: Blob): Promise<void> {
+async function stueckAblegen(id: string, daten: Blob): Promise<IDBValidKey> {
   const bytes = await daten.arrayBuffer();
-  await vorgang(["stuecke"], "readwrite", (t) => t.objectStore("stuecke").add({ aufnahme: id, daten: bytes }));
+  return (await vorgang<IDBValidKey>(["stuecke"], "readwrite", (t) => t.objectStore("stuecke").add({ aufnahme: id, daten: bytes }))) as IDBValidKey;
 }
 
 // Nimmt das Gerät nichts mehr an (Speicher voll), bleiben dieses und alle weiteren Stücke im Arbeitsspeicher der Seite
 const nurHier = new Map<string, { info: Gespeichert; stuecke: Blob[] }>();
 
 async function sichern(a: Gespeichert, daten: Blob): Promise<void> {
+  await aufsGeraet(a, daten);
+  versand?.bereit(reihe.length);
+}
+
+async function aufsGeraet(a: Gespeichert, daten: Blob): Promise<void> {
   const rest = nurHier.get(a.id);
   if (rest) {
     rest.stuecke.push(daten);
+    reihe.push(daten);
     return;
   }
   try {
-    await stueckAblegen(a.id, daten);
+    reihe.push(await stueckAblegen(a.id, daten));
   } catch {
+    reihe.push(daten);
     nurHier.set(a.id, { info: a, stuecke: [daten] });
     aufnahme.fehler = "Dieses Gerät kann nichts mehr ablegen, vielleicht ist der Speicher voll. Die Aufnahme läuft weiter, bleibt aber nur erhalten, solange diese Seite offen ist.";
     return;
@@ -195,8 +218,123 @@ export async function alsDatei(id: string): Promise<{ daten: Blob; info: Gespeic
 }
 
 export async function verwerfen(id: string): Promise<void> {
+  await vomGeraet(id);
+  const pfad = einrichtung?.server?.pfad;
+  if (!pfad) return;
+  verworfenMerken([...verworfene(), id]);              // ohne Verbindung holt es `nachreichen` nach
+  void verworfeneMelden(pfad);
+}
+
+async function vomGeraet(id: string): Promise<void> {
   if (nurHier.delete(id)) return ausAblage(id).catch(() => undefined);
   return ausAblage(id);
+}
+
+const verworfenMerker = () => `${eingerichtet().app}_verworfen`;
+
+function verworfene(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(verworfenMerker()) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
+function verworfenMerken(ids: string[]): void {
+  try {
+    if (ids.length) localStorage.setItem(verworfenMerker(), JSON.stringify([...new Set(ids)]));
+    else localStorage.removeItem(verworfenMerker());
+  } catch {
+    // ohne Speicher nur dieser eine Versuch
+  }
+}
+
+async function verworfeneMelden(pfad: string): Promise<void> {
+  for (const id of verworfene()) {
+    try {
+      await verwerfenAufServer(`${pfad}/${id}`);
+      verworfenMerken(verworfene().filter((x) => x !== id));
+    } catch {
+      return;
+    }
+  }
+}
+
+// --- Backend (nur mit `server`) ----------------------------------------------------------------------------------
+
+const mitEndung = (name: string | undefined, bisher: string) => (name?.trim() ? `${name.trim()}${bisher.slice(bisher.lastIndexOf("."))}` : bisher);
+const kopf = (a: Gespeichert) => ({ ...a.angaben, name: mitEndung(a.angaben?.name, a.name), typ: a.typ, marker: $state.snapshot(a.marker), ...(a.pcm ? { pcm: a.pcm } : {}),
+  ...(a.ziel ? { ziel: a.ziel } : {}) });
+
+const lesenAus = (r: (IDBValidKey | Blob)[]): Lesen => async (nr) => {
+  const s = r[nr];
+  if (s instanceof Blob) return s;
+  const satz = (await vorgang(["stuecke"], "readonly", (t) => t.objectStore("stuecke").get(s))) as { daten: Blob | ArrayBuffer } | undefined;
+  if (!satz) throw new Error("Ein Stück der Aufnahme fehlt auf diesem Gerät");
+  return satz.daten;
+};
+
+const unterwegs = new Map<string, Promise<string | null>>();
+
+/** Bringt eine beendete oder liegen gebliebene Aufnahme ganz zum Backend und lässt sie dort zusammensetzen. Liefert ihre
+ *  Kennung in der App; erst dann verschwindet sie vom Gerät. Läuft das für sie schon, gilt dasselbe Ergebnis. */
+export function abschliessen(id: string): Promise<string | null> {
+  return unterwegs.get(id) ?? einmal(id, () => gesperrt(id, {}, () => hinbringen(id)));
+}
+
+function einmal(id: string, tun: () => Promise<string | null>): Promise<string | null> {
+  const lauf = tun().finally(() => unterwegs.delete(id));
+  unterwegs.set(id, lauf);
+  return lauf;
+}
+
+async function hinbringen(id: string): Promise<string | null> {
+  const server = eingerichtet().server;
+  if (!server) throw new Error("Für diese Aufnahme ist kein Backend eingerichtet");
+  const hier = nurHier.get(id);
+  const info = hier?.info ?? ((await vorgang(["aufnahmen"], "readonly", (t) => t.objectStore("aufnahmen").get(id))) as Gespeichert | undefined);
+  if (!info) return null;
+  const abgelegt = (await vorgang(["stuecke"], "readonly", (t) => t.objectStore("stuecke").index("aufnahme").getAllKeys(id)).catch(() => [])) as IDBValidKey[];
+  const alle = [...(abgelegt ?? []), ...(hier?.stuecke ?? [])];
+  const kennung = await abschliessenAufServer(`${server.pfad}/${id}`, kopf({ ...info, angaben: info.angaben ?? server.angaben() }), alle.length, lesenAus(alle));
+  await vomGeraet(id);
+  return kennung;
+}
+
+/** Holt nach, was liegen blieb: verworfene Aufnahmen beim Backend verwerfen, abgerissene und beendete ganz hinbringen.
+ *  Was in einem anderen Fenster noch läuft, bleibt in Ruhe. Liefert die Kennungen der angekommenen. */
+export async function nachreichen(): Promise<string[]> {
+  const pfad = einrichtung?.server?.pfad;
+  if (!pfad) return [];
+  await verworfeneMelden(pfad);
+  const da: string[] = [];
+  for (const a of (await gespeicherte()).filter((x) => x.behalten)) {
+    if (unterwegs.has(a.id)) continue;
+    const kennung = await einmal(a.id, () => gesperrt(a.id, { ifAvailable: true }, () => hinbringen(a.id))).catch(() => null);
+    if (kennung) da.push(kennung);                      // sonst bleibt sie auf dem Gerät und in der Liste
+  }
+  return da;
+}
+
+const sperre = (id: string) => `${eingerichtet().app}-${id}`;
+
+/** Nur ein Fenster zugleich darf an eine Aufnahme; mit `ifAvailable` lässt es sie sonst liegen */
+async function gesperrt(id: string, art: LockOptions, tun: () => Promise<string | null>): Promise<string | null> {
+  if (!navigator.locks) return tun();
+  return navigator.locks.request(sperre(id), art, async (frei) => (frei ? tun() : null));
+}
+
+function versandStarten(a: Gespeichert): void {
+  const server = einrichtung?.server;
+  if (!server) return;
+  void navigator.locks?.request(sperre(a.id), () => new Promise<void>((ok) => (freigeben = ok)));
+  versand = new Stueckversand(`${server.pfad}/${a.id}`, () => {
+    a.angaben = server.angaben();
+    return kopf(a);
+  }, lesenAus(reihe), (ok) => {
+    aufnahme.gesichert = ok;
+    if (ok) a.behalten = true;
+  });
 }
 
 async function ausAblage(id: string): Promise<void> {
@@ -386,7 +524,7 @@ export async function starten(): Promise<void> {
   schreiber ??= browserSchreiber(ton, wunsch, ablegen);
   anschliessen(strom);
   const name = vorschlagName();
-  aktuell = { id: `${Date.now()}`, name: `${name}${schreiber.endung}`, typ: schreiber.typ,
+  aktuell = { id: crypto.randomUUID(), name: `${name}${schreiber.endung}`, typ: schreiber.typ,
     beginn: Date.now(), dauer_ms: 0, marker: [], groesse: 0, ...(schreiber.pcm ? { pcm: schreiber.pcm } : {}), ...(wunsch ? { ziel: wunsch } : {}) };
   aufnahme.groesse = 0;
   aufnahme.name = name;
@@ -394,7 +532,11 @@ export async function starten(): Promise<void> {
   lauf++;
   aufnahme.mitschrift = [];
   aufnahme.liveStand = "";
+  reihe = [];
+  aufnahme.gesichert = null;
+  if (einrichtung?.server) aktuell.angaben = einrichtung.server.angaben();
   await merken(aktuell).catch(() => undefined);      // geht es nicht, meldet es das erste Stück
+  versandStarten(aktuell);
   schreiber.starten();
   aufnahme.laeuft = true;
   aufnahme.pausiert = false;
@@ -473,6 +615,11 @@ export async function beenden(name: string): Promise<{ daten: Blob; info: Gespei
   a.dauer_ms = aufnahme.dauer_ms;
   const endung = a.name.slice(a.name.lastIndexOf("."));
   a.name = `${name.trim() || aufnahme.name}${endung}`;
+  await versand?.halt();
+  if (einrichtung?.server) {
+    a.angaben = einrichtung.server.angaben();
+    a.behalten = true;
+  }
   await merken(a).catch(() => undefined);
   aufraeumen();
   return alsDatei(a.id);
@@ -484,6 +631,7 @@ export async function abbrechen(): Promise<void> {
   const a = aktuell;
   await schreiber.halt();
   await schreiben;
+  await versand?.halt();
   lauf++;
   aufraeumen();
   aufnahme.mitschrift = [];
@@ -492,6 +640,9 @@ export async function abbrechen(): Promise<void> {
 }
 
 function aufraeumen(): void {
+  freigeben?.();
+  freigeben = null;
+  versand = null;
   strom?.getTracks().forEach((t) => t.stop());
   abgriff?.port.close();
   void ton?.close();
