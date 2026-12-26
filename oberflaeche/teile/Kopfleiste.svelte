@@ -58,13 +58,14 @@
   // ändert und der Kopf nie hin und her kippt; neu gemessen, wenn sich Fenster, Schrift oder ein Teil ändern.
   let kopf = $state<HTMLElement>();
   let eng = $state(false);
+  let abstand = 0;      // zwischen den Teilen, wenn alles in einer Zeile steht; zweizeilig ist er kleiner (HELF-713)
   function messen(): void {
     if (!kopf) return;
     hoehe = kopf.offsetHeight;
     if (zeile) { eng = false; return; }
     const s = getComputedStyle(kopf);
     const platz = kopf.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
-    const spalte = parseFloat(s.columnGap) || 0;
+    if (!kopf.hasAttribute("data-eng")) abstand = parseFloat(s.columnGap) || 0;
     const breite = (el: Element | null) => (el instanceof HTMLElement ? el.scrollWidth : 0);
     const schiene = kopf.querySelector<HTMLElement>(".ak-pillen-schiene");
     let nav = 0;
@@ -77,7 +78,7 @@
     const marke = breite(kopf.querySelector(".ak-kopf-marke")), rechts = breite(kopf.querySelector(".ak-kopf-rechts"));
     // "flach": die Navigation steht gleich hinter dem Schriftzug, nicht mittig; es zählt die Summe der drei Teile (UEB-2)
     const seiten = navigation === "flach" ? marke + rechts : 2 * Math.max(marke, rechts);
-    eng = nav > 0 && nav + seiten + 2 * spalte > platz + 1;
+    eng = nav > 0 && nav + seiten + 2 * abstand > platz + 1;
   }
   $effect(() => {
     if (!kopf) return;

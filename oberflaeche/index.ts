@@ -69,6 +69,8 @@ export { abbrechen as aufnahmeAbbrechen, alsDatei as aufnahmeAlsDatei, aufnahme,
          pause as aufnahmePause, quelleWechseln, starten as aufnehmen,
          tonFortsetzen as aufnahmeFortsetzen, verwerfen as aufnahmeVerwerfen, type AufnahmeEinrichtung, type Gespeichert,
          type LiveStueck, type NachDerAufnahme } from "./lib/aufnahme.svelte";
+export { TON_FORMATE, TON_STUFEN, Tonwahl, tonVerbrauch, tonwahlLesen, tonZiel, verlustfrei, type TonFormat, type TonStufe, type TonWahl,
+         type TonZiel } from "./lib/tonwahl.svelte";
 export { farbe, genau, groesse, lesen, marke, sprache, SPRACHEN } from "./lib/zeit";
 export type * from "./lib/typen";
 export { anpassen as bildwahlAnpassen, dauerText, endformat, endformatAusVerhaeltnis, flaechenBereich, formatFrei, festeSchritte, formate as bildformate, pixel as bildpixel, schaetzung as bildschaetzung,

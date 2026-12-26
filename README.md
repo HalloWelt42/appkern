@@ -758,7 +758,10 @@ Mikrofon wechseln, Live-Mitschrift, jedes Stück sofort im Gerätespeicher); die
 `danach` an, was damit geschehen soll. Liegengebliebene Aufnahmen holt `gespeicherteAufnahmen` und `aufnahmeAlsDatei`.
 Eine Spracheingabe ohne Datei nutzt dieselbe Aufnahme ohne den Rekorder: `aufnehmen()` im Tippen, der Text wächst in
 `aufnahme.mitschrift`, dann `aufnahmeBeenden(name)`, `mitschriftAbwarten()` für das letzte Stück und `aufnahmeVerwerfen(id)`;
-`aufnahmeAbbrechen()` verwirft ohne Text.
+`aufnahmeAbbrechen()` verwirft ohne Text. Format, Qualität, Kanäle, Rauschminderung und Lautstärkeausgleich gibt `ton: () => tonwahl.wahl`
+vor (`new Tonwahl(app)` merkt sie je Gerät und kennt Verbrauch, freien Platz und Restzeit); FLAC und WAV schneidet der Rekorder
+verlustfrei als WAV mit, das gewünschte Ziel steht an der Aufnahme als `ziel`, umwandeln muss es die App. Nimmt das Gerät
+nichts mehr an, bleiben die weiteren Stücke im Arbeitsspeicher und `aufnahme.fehler` sagt es (HELF-713).
 `einzelton.umschalten(kennung, adresse)` spielt kurze Töne im Tippen (am iPhone sonst stumm), `vorleser.umschalten(kennung,
 pfad, daten)` liest einen Strom der Vertonung vor (POST an einen Weg der App, je Zeile `satz` mit Base64-WAV,
 `ende`, `fehler`): Satz für Satz lückenlos in einem AudioContext, `vorleser.satz` zum Mitlesen (gestellt nach der Uhr des Tons), `vorleser.stelle()` für die
